@@ -22,6 +22,7 @@ impl<T> OrderedViews<T>
 where
     T: View,
 {
+    /// constructs OrderedViews from Vec in event-order (nearest-to-farthest)
     pub fn new(ov: Vec<T>) -> Self {
         let draw_order = ov.iter().map(|e| *e.uuid()).rev().collect();
         let views = ov
@@ -195,7 +196,6 @@ where
         Ok(Self::new(
             <Vec<T>>::deserialize(source, deserializer)?
                 .into_iter()
-                .rev()
                 .collect(),
         ))
     }
