@@ -543,7 +543,7 @@ impl TabViewer for NHContext {
     type Tab = NHTab;
 
     fn id(&mut self, tab: &mut Self::Tab) -> egui::Id {
-        egui::Id::new(tab)
+        egui::Id::unique(tab)
     }
 
     fn title(&mut self, tab: &mut Self::Tab) -> WidgetText {
@@ -1700,7 +1700,7 @@ impl NHContext {
             ui.colored_label(egui::Color32::RED, &self.search_error);
         }
 
-        egui_ltreeview::TreeView::new(egui::Id::new("search results")).show(ui, |builder| {
+        egui_ltreeview::TreeView::new(egui::Id::unique("search results")).show(ui, |builder| {
             self.model_search_results.show(
                 builder,
                 &self.drawing_context,
@@ -4438,7 +4438,7 @@ impl eframe::App for NHApp {
                     .drawing_context
                     .translate_0("nh-window-svgexport"),
             )
-            .id(egui::Id::from("SVG Export Options"))
+            .id(egui::Id::unique("SVG Export Options"))
             .show(ui.ctx(), |ui| {
                 // Change options
                 ui.horizontal(|ui| {
@@ -4683,7 +4683,7 @@ impl eframe::App for NHApp {
         }
 
         if let Some(custom_modal) = self.context.custom_modal.as_mut() {
-            let result = egui::Modal::new("Custom Modal".into())
+            let result = egui::Modal::new(egui::Id::unique("Custom Modal"))
                 .show(ui.ctx(), |ui| {
                     custom_modal.show(&mut self.context.drawing_context, ui, &mut commands)
                 })
@@ -4761,7 +4761,7 @@ impl eframe::App for NHApp {
                 };
             }
 
-            egui::Modal::new("Confirm Modal Window".into()).show(ui.ctx(), |ui| {
+            egui::Modal::new(egui::Id::unique("Confirm Modal Window")).show(ui.ctx(), |ui| {
                 if let ProjectCommand::SimpleProjectCommand(SimpleProjectCommand::FocusedDiagramCommand(
                     DiagramCommand::DeleteSelectedElements(k, u),
                 )) = confirm_reason

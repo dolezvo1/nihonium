@@ -163,7 +163,7 @@ impl<S: Clone, DomainT: Domain> ToolPalette<S, DomainT> {
         egui::ScrollArea::neither()
             .max_height(400.0)
             .show(ui, |ui| {
-                let (_r, a) = egui_ltreeview::TreeView::new(ui.id().with("toolbar items"))
+                let (_r, a) = egui_ltreeview::TreeView::new(ui.scope_id().with("toolbar items"))
                     .allow_multi_selection(false)
                     .show(ui, |b| {
                         b.dir(TreeElement::Root, "Toolbar root");
