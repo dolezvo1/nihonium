@@ -30,9 +30,9 @@ mod domains;
 
 use crate::common::canvas::{HeaderMode, Highlight, MeasuringCanvas, SVGCanvas};
 use crate::common::controller::{
-    ColorBundle, ColorHierarchyNode, DeleteKind, DiagramCommand, DiagramController, LabelProvider,
-    ModifierKeys, ModifierSettings, TOOL_PALETTE_MAX_HEIGHT, TOOL_PALETTE_MIN_HEIGHT,
-    UnintendedDeleteBehavior,
+    CollapseMode, ColorBundle, ColorHierarchyNode, DeleteKind, DiagramCommand, DiagramController,
+    LabelProvider, ModifierKeys, ModifierSettings, TOOL_PALETTE_MAX_HEIGHT,
+    TOOL_PALETTE_MIN_HEIGHT, UnintendedDeleteBehavior,
 };
 use crate::common::diagram_settings::{DiagramSettings, ShowSettingsResult};
 use crate::common::entity::EntityUuid;
@@ -992,47 +992,14 @@ impl NHContext {
             NewFolder {
                 target: FolderUuid,
             },
-            CollapseAt(
-                /*collapse:*/ Option<bool>,
-                /*recurse:*/ bool,
-                FolderUuid,
-            ),
+            CollapseAt {
+                collapse: CollapseMode,
+                recurse: bool,
+                target: FolderUuid,
+            },
             RenameElements(EntityUuid),
             DeleteElements(EntityUuid),
         }
-
-        let mut top_bar_action = None;
-
-        ui.horizontal(|ui| {
-            if ui
-                .button(translate!("nh-tab-projecthierarchy-newfolder"))
-                .clicked()
-            {
-                top_bar_action = Some(ContextMenuAction::NewFolder {
-                    target: FolderUuid::nil(),
-                });
-            }
-            if ui
-                .button(translate!("nh-tab-projecthierarchy-collapseall"))
-                .clicked()
-            {
-                top_bar_action = Some(ContextMenuAction::CollapseAt(
-                    Some(true),
-                    true,
-                    FolderUuid::nil(),
-                ));
-            }
-            if ui
-                .button(translate!("nh-tab-projecthierarchy-uncollapseall"))
-                .clicked()
-            {
-                top_bar_action = Some(ContextMenuAction::CollapseAt(
-                    Some(false),
-                    true,
-                    FolderUuid::nil(),
-                ));
-            }
-        });
 
         fn hierarchy(
             builder: &mut egui_ltreeview::TreeViewBuilder<EntityUuid>,
@@ -1051,24 +1018,16 @@ impl NHContext {
                             .context_menu(|ui| {
                                 ui.set_min_width(MIN_MENU_WIDTH);
 
-                                if uuid.is_nil() && ui.button(gdc.translate_0("nh-edit")).clicked()
-                                {
-                                    commands.push(ProjectCommand::OpenAndFocusTab(
-                                        NHTab::ProjectSettings,
-                                        None,
-                                    ));
+                                if uuid.is_nil() {
+                                    if ui.button(gdc.translate_0("nh-edit")).clicked() {
+                                        commands.push(ProjectCommand::OpenAndFocusTab(
+                                            NHTab::ProjectSettings,
+                                            None,
+                                        ));
+                                    }
+                                    ui.separator();
                                 }
 
-                                if ui
-                                    .button(
-                                        gdc.translate_0("nh-tab-projecthierarchy-togglecollapse"),
-                                    )
-                                    .clicked()
-                                {
-                                    *cma = Some(ContextMenuAction::CollapseAt(None, false, *uuid));
-                                    ui.close();
-                                }
-                                ui.separator();
                                 if ui
                                     .button(gdc.translate_0("nh-tab-projecthierarchy-newfolder"))
                                     .clicked()
@@ -1081,15 +1040,28 @@ impl NHContext {
 
                                 if ui
                                     .button(
+                                        gdc.translate_0("nh-tab-projecthierarchy-togglecollapse"),
+                                    )
+                                    .clicked()
+                                {
+                                    *cma = Some(ContextMenuAction::CollapseAt {
+                                        collapse: CollapseMode::Toggle,
+                                        recurse: false,
+                                        target: *uuid,
+                                    });
+                                    ui.close();
+                                }
+                                if ui
+                                    .button(
                                         gdc.translate_0("nh-tab-projecthierarchy-collapsechildren"),
                                     )
                                     .clicked()
                                 {
-                                    *cma = Some(ContextMenuAction::CollapseAt(
-                                        Some(true),
-                                        true,
-                                        *uuid,
-                                    ));
+                                    *cma = Some(ContextMenuAction::CollapseAt {
+                                        collapse: CollapseMode::Collapse,
+                                        recurse: true,
+                                        target: *uuid,
+                                    });
                                     ui.close();
                                 }
                                 if ui
@@ -1100,11 +1072,11 @@ impl NHContext {
                                     )
                                     .clicked()
                                 {
-                                    *cma = Some(ContextMenuAction::CollapseAt(
-                                        Some(false),
-                                        true,
-                                        *uuid,
-                                    ));
+                                    *cma = Some(ContextMenuAction::CollapseAt {
+                                        collapse: CollapseMode::Uncollapse,
+                                        recurse: true,
+                                        target: *uuid,
+                                    });
                                     ui.close();
                                 }
                                 ui.separator();
@@ -1301,21 +1273,21 @@ impl NHContext {
                             .button(translate!("nh-tab-projecthierarchy-collapseall"))
                             .clicked()
                         {
-                            fallback_menu_action = Some(ContextMenuAction::CollapseAt(
-                                Some(true),
-                                true,
-                                FolderUuid::nil(),
-                            ));
+                            fallback_menu_action = Some(ContextMenuAction::CollapseAt {
+                                collapse: CollapseMode::Collapse,
+                                recurse: true,
+                                target: FolderUuid::nil(),
+                            });
                         }
                         if ui
                             .button(translate!("nh-tab-projecthierarchy-uncollapseall"))
                             .clicked()
                         {
-                            fallback_menu_action = Some(ContextMenuAction::CollapseAt(
-                                Some(false),
-                                true,
-                                FolderUuid::nil(),
-                            ));
+                            fallback_menu_action = Some(ContextMenuAction::CollapseAt {
+                                collapse: CollapseMode::Uncollapse,
+                                recurse: true,
+                                target: FolderUuid::nil(),
+                            });
                         }
 
                         if !selected_nodes.is_empty() {
@@ -1429,7 +1401,7 @@ impl NHContext {
                 std::iter::once(target).collect()
             }
         };
-        let context_menu_action = top_bar_action.or(fallback_menu_action).or(node_menu_action);
+        let context_menu_action = fallback_menu_action.or(node_menu_action);
         if let Some(c) = context_menu_action {
             match c {
                 ContextMenuAction::NewFolder { target: uuid } => {
@@ -1440,23 +1412,27 @@ impl NHContext {
                     );
                     self.set_has_unsaved_changes(true);
                 }
-                ContextMenuAction::CollapseAt(collapse, recurse, target) => {
+                ContextMenuAction::CollapseAt {
+                    collapse,
+                    recurse,
+                    target,
+                } => {
                     let mut f = |e: &HierarchyNode| {
                         if recurse {
                             e.for_each(&mut |e| {
                                 self.tree_view_state.set_openness(
                                     e.uuid(),
-                                    !collapse.unwrap_or_else(|| {
-                                        self.tree_view_state.is_open(&e.uuid()).unwrap_or(true)
-                                    }),
+                                    collapse.get_openness(
+                                        self.tree_view_state.is_open(&e.uuid()).unwrap_or(true),
+                                    ),
                                 )
                             })
                         } else {
                             self.tree_view_state.set_openness(
                                 e.uuid(),
-                                !collapse.unwrap_or_else(|| {
-                                    self.tree_view_state.is_open(&e.uuid()).unwrap_or(true)
-                                }),
+                                collapse.get_openness(
+                                    self.tree_view_state.is_open(&e.uuid()).unwrap_or(true),
+                                ),
                             );
                         }
                     };

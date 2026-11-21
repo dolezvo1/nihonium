@@ -2090,6 +2090,21 @@ where
     }
 }
 
+pub enum CollapseMode {
+    Collapse,
+    Uncollapse,
+    Toggle,
+}
+impl CollapseMode {
+    pub fn get_openness(&self, current: bool) -> bool {
+        match self {
+            CollapseMode::Collapse => false,
+            CollapseMode::Uncollapse => true,
+            CollapseMode::Toggle => !current,
+        }
+    }
+}
+
 impl<
     DomainT: Domain,
     AdapterT: ControllerAdapter<DomainT, DiagramViewT = DiagramViewT>,
@@ -2137,6 +2152,14 @@ where
             return;
         };
 
+        enum ContextMenuAction {
+            CollapseAt {
+                collapse: CollapseMode,
+                recurse: bool,
+                target: ModelUuid,
+            },
+        }
+
         struct HierarchyViewVisitor<'a, 'ui, ModelT>
         where
             ModelT: VisitableDiagram,
@@ -2144,6 +2167,7 @@ where
         {
             gdc: &'a GlobalDrawingContext,
             diagram_uuid: ViewUuid,
+            cma: Option<ContextMenuAction>,
             commands: &'a mut Vec<ProjectCommand>,
             is_represented: &'a dyn Fn(ModelUuid) -> bool,
             builder: &'a mut egui_ltreeview::TreeViewBuilder<'ui, ModelUuid>,
@@ -2204,6 +2228,44 @@ where
                             }
                             ui.separator();
                         }
+
+                        if ui
+                            .button(
+                                self.gdc
+                                    .translate_0("nh-tab-projecthierarchy-togglecollapse"),
+                            )
+                            .clicked()
+                        {
+                            self.cma = Some(ContextMenuAction::CollapseAt {
+                                collapse: CollapseMode::Toggle,
+                                recurse: false,
+                                target: *model_uuid,
+                            });
+                        }
+                        if ui
+                            .button(self.gdc.translate_0("nh-tab-projecthierarchy-collapseall"))
+                            .clicked()
+                        {
+                            self.cma = Some(ContextMenuAction::CollapseAt {
+                                collapse: CollapseMode::Collapse,
+                                recurse: true,
+                                target: *model_uuid,
+                            });
+                        }
+                        if ui
+                            .button(
+                                self.gdc
+                                    .translate_0("nh-tab-projecthierarchy-uncollapseall"),
+                            )
+                            .clicked()
+                        {
+                            self.cma = Some(ContextMenuAction::CollapseAt {
+                                collapse: CollapseMode::Uncollapse,
+                                recurse: true,
+                                target: *model_uuid,
+                            });
+                        }
+                        ui.separator();
 
                         if ui.button(self.gdc.translate_0("nh-edit-cut")).clicked() {
                             let model_uuid = (*model_uuid).into();
@@ -2327,22 +2389,7 @@ where
             }
         }
 
-        let mut set_state = None;
-        ui.horizontal(|ui| {
-            if ui
-                .button(gdc.translate_0("nh-tab-projecthierarchy-collapseall"))
-                .clicked()
-            {
-                set_state = Some(false);
-            }
-            if ui
-                .button(gdc.translate_0("nh-tab-projecthierarchy-uncollapseall"))
-                .clicked()
-            {
-                set_state = Some(true);
-            }
-        });
-
+        let mut node_menu_action = None;
         let (_r, a) = egui_ltreeview::TreeView::new(ui.make_persistent_id("model_hierarchy_view"))
             .show_state(ui, &mut self.tree_view_state, |builder| {
                 let r = view.read();
@@ -2352,6 +2399,7 @@ where
                 let mut hvv = HierarchyViewVisitor {
                     gdc,
                     diagram_uuid: *uuid,
+                    cma: None,
                     commands,
                     is_represented: &is_represented,
                     builder,
@@ -2359,6 +2407,7 @@ where
                 };
 
                 self.adapter.model().read().accept(&mut hvv);
+                node_menu_action = hvv.cma;
             });
 
         for e in a {
@@ -2372,16 +2421,28 @@ where
                     ]
                     .map(|e| {
                         ProjectCommand::SimpleProjectCommand(
-                            SimpleProjectCommand::FocusedDiagramCommand(e),
+                            SimpleProjectCommand::SpecificDiagramCommand(*uuid, e),
                         )
                     }),
                 );
+                commands.push(ProjectCommand::OpenAndFocusTab(
+                    NHTab::Diagram { uuid: *uuid },
+                    None,
+                ));
             }
         }
 
-        if let Some(b) = set_state {
+        if let Some(ContextMenuAction::CollapseAt {
+            collapse,
+            recurse,
+            target,
+        }) = node_menu_action
+        {
             struct StateChangeVisitor<'a, ModelT> {
-                set_open: bool,
+                target: ModelUuid,
+                collapse: CollapseMode,
+                recurse: bool,
+                currently_recursing: bool,
                 state: &'a mut egui_ltreeview::TreeViewState<ModelUuid>,
                 model: PhantomData<ModelT>,
             }
@@ -2393,13 +2454,30 @@ where
                 <ModelT as ContainerModel>::ElementT: VisitableElement,
             {
                 fn open_complex(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
-                    self.state.set_openness(*e.uuid(), self.set_open);
+                    if self.currently_recursing || *e.uuid() == self.target {
+                        self.state.set_openness(
+                            *e.uuid(),
+                            self.collapse
+                                .get_openness(self.state.is_open(&*e.uuid()).unwrap_or(true)),
+                        );
+                        self.currently_recursing = self.recurse;
+                    }
                 }
 
-                fn close_complex(&mut self, _e: &<ModelT as ContainerModel>::ElementT) {}
+                fn close_complex(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
+                    if *e.uuid() == self.target {
+                        self.currently_recursing = false;
+                    }
+                }
 
                 fn visit_simple(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
-                    self.state.set_openness(*e.uuid(), self.set_open);
+                    if self.currently_recursing || *e.uuid() == self.target {
+                        self.state.set_openness(
+                            *e.uuid(),
+                            self.collapse
+                                .get_openness(self.state.is_open(&*e.uuid()).unwrap_or(true)),
+                        );
+                    }
                 }
             }
 
@@ -2409,14 +2487,24 @@ where
                 <ModelT as ContainerModel>::ElementT: VisitableElement,
             {
                 fn open_diagram(&mut self, e: &ModelT) {
-                    self.state.set_openness(*e.uuid(), self.set_open);
+                    if self.currently_recursing || *e.uuid() == self.target {
+                        self.state.set_openness(
+                            *e.uuid(),
+                            self.collapse
+                                .get_openness(self.state.is_open(&*e.uuid()).unwrap_or(true)),
+                        );
+                        self.currently_recursing = self.recurse;
+                    }
                 }
 
                 fn close_diagram(&mut self, _e: &ModelT) {}
             }
 
             self.adapter.model().read().accept(&mut StateChangeVisitor {
-                set_open: b,
+                target,
+                collapse,
+                recurse,
+                currently_recursing: false,
                 state: &mut self.tree_view_state,
                 model: PhantomData,
             });
