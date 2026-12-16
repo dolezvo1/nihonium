@@ -3260,6 +3260,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
         let model = self.model.read();
         self.kind_buffer = model.kind;
         self.identifier_buffer = model.identifier.to_string();
+        self.name_buffer = model.name.to_string();
         self.comment_buffer = model.comment.to_string();
 
         // Structural refresh
