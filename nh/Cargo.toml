@@ -14,13 +14,13 @@ lalrpop-util = "0.23"
 derive_more = { version = "2.1", features = [ "from", "try_into", "not" ] }
 parking_lot = "0.13"
 serde = { version = "1.0", features = [ "derive", "rc" ] }
-eframe = { version = "0.37", features = ["persistence"] }
-egui_extras = { version = "0.37", features = ["serde", "image", "svg", "svg_text"] }
+eframe = { version = "0.38", features = ["persistence"] }
+egui_extras = { version = "0.38", features = ["serde", "image", "svg", "svg_text"] }
 image = { version = "0.25", features = ["jpeg", "png"] }
 resvg = "0.50"
 itertools = "0.15.0"
-egui_dock = { version = "0.22", features = ["serde"] }
-egui_ltreeview = "0.10"
+egui_dock = { version = "0.23", features = ["serde"] }
+egui_ltreeview = "0.11"
 rfd = "0.18"
 base64 = "0.23"
 inventory = "0.3"

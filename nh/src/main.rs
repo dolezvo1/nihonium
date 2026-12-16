@@ -1955,7 +1955,9 @@ impl NHContext {
                         egui_ltreeview::Action::Activate(_)
                         | egui_ltreeview::Action::Drag(_)
                         | egui_ltreeview::Action::DragExternal(_)
-                        | egui_ltreeview::Action::MoveExternal(_) => {}
+                        | egui_ltreeview::Action::MoveExternal(_)
+                        | egui_ltreeview::Action::DirOpened(_)
+                        | egui_ltreeview::Action::DirClosed(_) => {}
                     }
                 }
 
