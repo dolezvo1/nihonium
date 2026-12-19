@@ -829,7 +829,7 @@ impl DiagramSettings for DemoOfdSettings {
                                     .labeled_text_edit_singleline("Name", name)
                                     .changed();
                                 modified |= columns[1]
-                                    .labeled_text_edit_singleline("Properties", properties)
+                                    .labeled_text_edit_multiline("Properties", properties)
                                     .changed();
                                 modified |= columns[1].checkbox(internal, "internal").changed();
                             }
@@ -2415,6 +2415,7 @@ impl DemoOfdEntityView {
         event: Option<(NHShape, egui::Rect)>,
     ) -> TargettingStatus {
         const CORNER_RADIUS: egui::CornerRadius = egui::CornerRadius::same(10);
+        const PROPERTIES_OFFSET_Y: f32 = 4.0;
         let read = self.model.read();
 
         let event_size = if let Some(e) = event {
@@ -2429,7 +2430,7 @@ impl DemoOfdEntityView {
             canvas::CLASS_MIDDLE_FONT_SIZE,
         );
         let props_size = canvas.measure_text(
-            event_size.center_bottom(),
+            event_size.center_bottom() + (0.0, PROPERTIES_OFFSET_Y).into(),
             egui::Align2::CENTER_TOP,
             &read.properties,
             canvas::CLASS_ITEM_FONT_SIZE,
@@ -2466,7 +2467,7 @@ impl DemoOfdEntityView {
         );
 
         canvas.draw_text(
-            event_size.center_bottom(),
+            event_size.center_bottom() + (0.0, PROPERTIES_OFFSET_Y).into(),
             egui::Align2::CENTER_TOP,
             &read.properties,
             canvas::CLASS_ITEM_FONT_SIZE,
