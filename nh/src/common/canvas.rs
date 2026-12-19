@@ -1882,7 +1882,7 @@ impl<'a> InitiableNHCanvas for MeasuringCanvas<'a> {
     }
 }
 
-pub struct SVGCanvas<'a> {
+pub struct SvgCanvas<'a> {
     camera_offset: egui::Pos2,
     export_size: egui::Vec2,
     highlight_filter: Highlight,
@@ -1891,7 +1891,7 @@ pub struct SVGCanvas<'a> {
     element_buffer: Vec<String>,
 }
 
-fn html_entities(text: &str) -> String {
+fn replace_xml_special_characters(text: &str) -> String {
     text.replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
@@ -1899,7 +1899,7 @@ fn html_entities(text: &str) -> String {
         .replace("\"", "&quot;")
 }
 
-impl<'a> SVGCanvas<'a> {
+impl<'a> SvgCanvas<'a> {
     pub fn new(
         camera_offset: egui::Pos2,
         export_size: egui::Vec2,
@@ -1966,7 +1966,7 @@ impl<'a> SVGCanvas<'a> {
     }
 }
 
-impl<'a> NHCanvas for SVGCanvas<'a> {
+impl<'a> NHCanvas for SvgCanvas<'a> {
     fn ui_scale(&self) -> Option<f32> {
         None
     }
@@ -2113,27 +2113,22 @@ impl<'a> NHCanvas for SVGCanvas<'a> {
             egui::Color32::TRANSPARENT,
         );
 
-        let escaped = html_entities(text);
-        let escaped_lines: Vec<_> = escaped.split("\n").collect();
-        let initial_dx = (1.0 - escaped_lines.len() as f32) / 2.0;
+        let lines: Vec<_> = text.split("\n").collect();
         let mut tspans = String::new();
-        let mut next_offset_bonus = 0.0;
-        for (idx, line) in escaped_lines.into_iter().enumerate() {
+        let mut next_dy = (1.0 - lines.len() as f32) / 2.0;
+        for line in lines.into_iter() {
+            // Empty lines must be handled separately as empty tspans are ignored
             if line.is_empty() {
-                next_offset_bonus += 1.0;
-            } else {
-                tspans += &format!(
-                    r#"<tspan x="{}" dy="{}em">{}</tspan>"#,
-                    rect.center().x + self.camera_offset.x,
-                    if idx == 0 {
-                        initial_dx
-                    } else {
-                        1.0 + next_offset_bonus
-                    },
-                    line
-                );
-                next_offset_bonus = 0.0;
+                next_dy += 1.0;
+                continue;
             }
+            tspans += &format!(
+                r#"<tspan x="{}" dy="{}em">{}</tspan>"#,
+                rect.center().x + self.camera_offset.x,
+                next_dy,
+                replace_xml_special_characters(line),
+            );
+            next_dy = 1.0;
         }
         self.element_buffer.push(format!(r#"<text x="{}" y="{}" font-size="{}" fill="{}" text-anchor="middle" dominant-baseline="middle">{}</text>
 "#, rect.center().x + self.camera_offset.x, rect.center().y + self.camera_offset.y, font_size, text_color.to_hex(), tspans));
@@ -2161,7 +2156,7 @@ impl<'a> NHCanvas for SVGCanvas<'a> {
         ));
     }
 }
-impl<'a> InitiableNHCanvas for SVGCanvas<'a> {
+impl<'a> InitiableNHCanvas for SvgCanvas<'a> {
     fn clear(&mut self, color: egui::Color32) {
         self.draw_rectangle(
             egui::Rect::from_min_size(-1.0 * self.camera_offset, self.export_size),

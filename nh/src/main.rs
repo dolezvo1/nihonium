@@ -28,7 +28,7 @@ use rfd::FileHandle;
 mod common;
 mod domains;
 
-use crate::common::canvas::{HeaderMode, Highlight, MeasuringCanvas, SVGCanvas};
+use crate::common::canvas::{HeaderMode, Highlight, MeasuringCanvas, SvgCanvas};
 use crate::common::controller::{
     CollapseMode, ColorBundle, ColorHierarchyNode, DeleteKind, DiagramCommand, DiagramController,
     LabelProvider, ModifierKeys, ModifierSettings, TOOL_PALETTE_MAX_HEIGHT,
@@ -4618,7 +4618,7 @@ impl eframe::App for NHApp {
                         let canvas_size = measuring_canvas.bounds().size()
                             + egui::Vec2::new(2.0 * *padding_x, 2.0 * *padding_y);
                         let mut svg_canvas =
-                            SVGCanvas::new(canvas_offset, canvas_size, *highlight, ui.painter());
+                            SvgCanvas::new(canvas_offset, canvas_size, *highlight, ui.painter());
                         controller.draw_initialize(
                             v,
                             &self.context.drawing_context,
