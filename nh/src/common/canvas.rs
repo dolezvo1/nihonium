@@ -1945,7 +1945,7 @@ impl<'a> SVGCanvas<'a> {
         buffer.write_all(
             format!(
                 r#"<?xml version="1.0" encoding="UTF-8"?>
-<svg width="{}" height="{}" xmlns="http://www.w3.org/2000/svg">
+<svg font-family="Ubuntu Light,DejaVu Sans Condensed,Liberation Sans Narrow Bold,Arial Light,Calibri,Helvetica Light,sans-serif" width="{}" height="{}" xmlns="http://www.w3.org/2000/svg">
 "#,
                 self.export_size.x, self.export_size.y
             )
