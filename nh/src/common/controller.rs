@@ -235,6 +235,7 @@ pub enum Arrangement {
     SendToBack,
 }
 
+#[derive(Clone)]
 pub enum HierarchyNode {
     Folder(
         FolderUuid,

@@ -344,6 +344,8 @@ struct NHContext {
     pub diagram_controllers: HashMap<ViewUuid, ERef<dyn DiagramController>>,
     project_meta: ProjectMeta,
     project_hierarchy: HierarchyNode,
+    project_hierarchy_filter: String,
+    filtered_project_hierarchy: Option<Option<HierarchyNode>>,
     tree_view_state: TreeViewState<EntityUuid>,
     diagram_deserializers: HashMap<String, &'static DeserializeControllerF>,
     new_diagram_no: u32,
@@ -982,6 +984,47 @@ impl NHContext {
     }
 
     fn show_project_hierarchy(&mut self, ui: &mut egui::Ui) {
+        if self.filtered_project_hierarchy.is_none() {
+            fn h(
+                hn: &HierarchyNode,
+                resources: &HashMap<ResourceUuid, (String, Vec<u8>)>,
+                filter_string: &str,
+            ) -> Option<HierarchyNode> {
+                match hn {
+                    HierarchyNode::Folder(folder_uuid, folder_name, hierarchy_nodes) => {
+                        let matching_children: Vec<_> = hierarchy_nodes
+                            .iter()
+                            .flat_map(|e| h(e, resources, filter_string))
+                            .collect();
+                        match folder_name.contains(filter_string) || !matching_children.is_empty() {
+                            true => Some(HierarchyNode::Folder(
+                                *folder_uuid,
+                                folder_name.clone(),
+                                matching_children,
+                            )),
+                            false => None,
+                        }
+                    }
+                    HierarchyNode::Diagram(view_uuid, eref) => {
+                        match eref.read().view_name(view_uuid).contains(filter_string) {
+                            true => Some(hn.clone()),
+                            false => None,
+                        }
+                    }
+                    HierarchyNode::Resource(resource_uuid) => match resources.get(resource_uuid) {
+                        Some(e) if e.0.contains(filter_string) => Some(hn.clone()),
+                        _ => None,
+                    },
+                }
+            }
+
+            self.filtered_project_hierarchy = Some(h(
+                &self.project_hierarchy,
+                &self.drawing_context.raw_resources,
+                &self.project_hierarchy_filter,
+            ));
+        }
+
         macro_rules! translate {
             ($msg_name:expr) => {
                 self.drawing_context.translate_0($msg_name)
@@ -1247,7 +1290,11 @@ impl NHContext {
         let mut node_menu_commands = Vec::new();
         let mut actions_commands = Vec::new();
 
+        let tree_height =
+            (ui.available_height() - ui.spacing().interact_size.y - ui.spacing().item_spacing.y)
+                .max(0.0);
         egui::ScrollArea::vertical()
+            .max_height(tree_height)
             .auto_shrink(false)
             .show(ui, |ui| {
                 let id = ui.make_persistent_id("Project Hierarchy Tree View");
@@ -1315,15 +1362,17 @@ impl NHContext {
                         }
                     })
                     .show_state(ui, &mut self.tree_view_state, |builder| {
-                        hierarchy(
-                            builder,
-                            &self.drawing_context,
-                            &self.project_hierarchy,
-                            &self.drawing_context.raw_resources,
-                            &mut node_menu_action,
-                            &mut node_menu_commands,
-                            &FolderUuid::nil(),
-                        );
+                        if let Some(Some(fph)) = &self.filtered_project_hierarchy {
+                            hierarchy(
+                                builder,
+                                &self.drawing_context,
+                                fph,
+                                &self.drawing_context.raw_resources,
+                                &mut node_menu_action,
+                                &mut node_menu_commands,
+                                &FolderUuid::nil(),
+                            );
+                        }
                     });
 
                 macro_rules! node_to_tab {
@@ -1387,6 +1436,16 @@ impl NHContext {
                     }
                 }
             });
+
+        let filter_response = ui.add(
+            egui::TextEdit::singleline(&mut self.project_hierarchy_filter)
+                .hint_text("Filter…")
+                .desired_width(f32::INFINITY)
+                .return_key(None),
+        );
+        if filter_response.changed() {
+            self.filtered_project_hierarchy = None;
+        }
 
         let get_multiple_targets = |target| -> HashSet<EntityUuid> {
             if self
@@ -3444,11 +3503,13 @@ impl NHApp {
                 description: "".to_owned(),
                 author: "".to_owned(),
             },
+            project_hierarchy_filter: "".to_owned(),
             project_hierarchy: HierarchyNode::Folder(
                 FolderUuid::nil(),
                 "New Project".into(),
                 vec![],
             ),
+            filtered_project_hierarchy: None,
             tree_view_state: TreeViewState::default(),
             diagram_deserializers,
             new_diagram_no: 1,
@@ -3607,6 +3668,7 @@ impl NHApp {
         self.context
             .diagram_controllers
             .insert(view_uuid, controller);
+        self.context.filtered_project_hierarchy = None;
         self.context.set_has_unsaved_changes(true);
     }
 
@@ -3655,6 +3717,7 @@ impl NHApp {
 
         // Set modified flag
         if !all_to_delete.is_empty() {
+            self.context.filtered_project_hierarchy = None;
             self.context.set_has_unsaved_changes(true);
         }
     }
@@ -5255,6 +5318,7 @@ impl eframe::App for NHApp {
                         egui_ltreeview::DirPosition::Last,
                         HierarchyNode::Resource(uuid),
                     );
+                    self.context.filtered_project_hierarchy = None;
                     push_tab_to_best!(
                         self,
                         NHTab::Resource {
@@ -5292,6 +5356,7 @@ impl eframe::App for NHApp {
                         egui_ltreeview::DirPosition::After(old_uuid.into()),
                         HierarchyNode::Resource(new_uuid),
                     );
+                    self.context.filtered_project_hierarchy = None;
                     push_tab_to_best!(
                         self,
                         NHTab::Resource {
