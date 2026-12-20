@@ -835,7 +835,7 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
         &mut self,
         affected_models: &HashSet<ModelUuid>,
         label_provider: &mut LabelProvider,
-    );
+    ) -> bool;
 
     fn handle_input(
         &mut self,
@@ -1863,6 +1863,11 @@ pub trait ControllerAdapter<DomainT: Domain>:
     ) -> Option<ERef<Self::DiagramViewT>>;
 }
 
+enum ModelHierarchyNode {
+    Complex(Arc<ModelUuid>, Vec<ModelHierarchyNode>),
+    Simple(Arc<ModelUuid>),
+}
+
 #[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = Self::depends_on)]
 pub struct MultiDiagramController<
@@ -1882,6 +1887,10 @@ pub struct MultiDiagramController<
 
     #[serde(skip)]
     #[nh_context_serde(skip_and_default)]
+    temporaries: MultiDiagramControllerTemporaries<DomainT>,
+}
+
+struct MultiDiagramControllerTemporaries<DomainT: Domain> {
     undo_stack: Vec<(
         ViewUuid,
         InsensitiveCommand<
@@ -1898,8 +1907,6 @@ pub struct MultiDiagramController<
         >,
         Vec<(ModelUuid, DomainT::CommonElementT, BucketNoT, PositionNoT)>,
     )>,
-    #[serde(skip)]
-    #[nh_context_serde(skip_and_default)]
     redo_stack: Vec<(
         ViewUuid,
         InsensitiveCommand<
@@ -1909,9 +1916,21 @@ pub struct MultiDiagramController<
         >,
     )>,
 
-    #[serde(skip)]
-    #[nh_context_serde(skip_and_default)]
     tree_view_state: egui_ltreeview::TreeViewState<ModelUuid>,
+    model_hierarchy_filter: String,
+    filtered_model_hierarchy: Option<Option<ModelHierarchyNode>>,
+}
+
+impl<DomainT: Domain> Default for MultiDiagramControllerTemporaries<DomainT> {
+    fn default() -> Self {
+        Self {
+            undo_stack: Default::default(),
+            redo_stack: Default::default(),
+            tree_view_state: Default::default(),
+            model_hierarchy_filter: Default::default(),
+            filtered_model_hierarchy: Default::default(),
+        }
+    }
 }
 
 impl<
@@ -1927,9 +1946,7 @@ where
             uuid: uuid.into(),
             adapter,
             views: OrderedViewRefs::new(views),
-            undo_stack: Vec::new(),
-            redo_stack: Vec::new(),
-            tree_view_state: Default::default(),
+            temporaries: Default::default(),
         }
     }
 
@@ -2050,13 +2067,16 @@ where
 
             if !undo_accumulator.is_empty() || !removed_models.is_empty() {
                 if !changed {
-                    self.redo_stack.clear();
+                    self.temporaries.redo_stack.clear();
                 }
                 if push_to_undo_stack {
                     'outer: {
                         let unmerged = 'unmerged: {
-                            let Some(last) =
-                                self.undo_stack.last_mut().filter(|e| e.0 == *view_uuid)
+                            let Some(last) = self
+                                .temporaries
+                                .undo_stack
+                                .last_mut()
+                                .filter(|e| e.0 == *view_uuid)
                             else {
                                 break 'unmerged (*view_uuid, c, undo_accumulator, removed_models);
                             };
@@ -2069,7 +2089,7 @@ where
                             break 'outer;
                         };
 
-                        self.undo_stack.push(unmerged);
+                        self.temporaries.undo_stack.push(unmerged);
                     }
                 }
                 changed = true;
@@ -2149,6 +2169,91 @@ where
         commands: &mut Vec<ProjectCommand>,
         _affected_models: &mut HashSet<ModelUuid>,
     ) {
+        if self.temporaries.filtered_model_hierarchy.is_none() {
+            struct ModelHierarchyVisitor<'a, ModelT>
+            where
+                ModelT: VisitableDiagram,
+                <ModelT as ContainerModel>::ElementT: VisitableElement,
+            {
+                gdc: &'a GlobalDrawingContext,
+                filter_string: &'a str,
+                acc: Vec<Vec<ModelHierarchyNode>>,
+                filtered_model_hierarchy: Option<ModelHierarchyNode>,
+                model: PhantomData<ModelT>,
+            }
+
+            impl<'a, ModelT> ElementVisitor<<ModelT as ContainerModel>::ElementT>
+                for ModelHierarchyVisitor<'a, ModelT>
+            where
+                ModelT: VisitableDiagram,
+                <ModelT as ContainerModel>::ElementT: VisitableElement,
+            {
+                fn open_complex(&mut self, _e: &<ModelT as ContainerModel>::ElementT) {
+                    self.acc.push(Vec::new());
+                }
+
+                fn close_complex(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
+                    if let Some(last) = self.acc.pop()
+                        && (self
+                            .gdc
+                            .model_labels
+                            .get(&e.uuid())
+                            .contains(self.filter_string)
+                            || !last.is_empty())
+                        && let Some(p) = self.acc.last_mut()
+                    {
+                        p.push(ModelHierarchyNode::Complex(e.uuid(), last));
+                    }
+                }
+
+                fn visit_simple(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
+                    if self
+                        .gdc
+                        .model_labels
+                        .get(&e.uuid())
+                        .contains(self.filter_string)
+                        && let Some(p) = self.acc.last_mut()
+                    {
+                        p.push(ModelHierarchyNode::Simple(e.uuid()));
+                    }
+                }
+            }
+            impl<'a, ModelT> DiagramVisitor<ModelT> for ModelHierarchyVisitor<'a, ModelT>
+            where
+                ModelT: VisitableDiagram,
+                <ModelT as ContainerModel>::ElementT: VisitableElement,
+            {
+                fn open_diagram(&mut self, _e: &ModelT) {
+                    self.acc.push(Vec::new());
+                }
+
+                fn close_diagram(&mut self, e: &ModelT) {
+                    if let Some(last) = self.acc.pop()
+                        && (self
+                            .gdc
+                            .model_labels
+                            .get(&e.uuid())
+                            .contains(self.filter_string)
+                            || !last.is_empty())
+                    {
+                        self.filtered_model_hierarchy =
+                            Some(ModelHierarchyNode::Complex(e.uuid(), last));
+                    }
+                }
+            }
+
+            let mut mhv = ModelHierarchyVisitor {
+                gdc,
+                filter_string: &self.temporaries.model_hierarchy_filter,
+                acc: Vec::new(),
+                filtered_model_hierarchy: None,
+                model: PhantomData,
+            };
+            self.adapter.model().read().accept(&mut mhv);
+
+            self.temporaries.filtered_model_hierarchy = Some(mhv.filtered_model_hierarchy);
+        }
+
         let Some(view) = self.views.get(uuid).cloned() else {
             return;
         };
@@ -2161,40 +2266,35 @@ where
             },
         }
 
-        struct HierarchyViewVisitor<'a, 'ui, ModelT>
-        where
-            ModelT: VisitableDiagram,
-            <ModelT as ContainerModel>::ElementT: VisitableElement,
-        {
+        fn h<'a, 'ui>(
+            hn: &ModelHierarchyNode,
+            is_root: bool,
             gdc: &'a GlobalDrawingContext,
-            diagram_uuid: ViewUuid,
-            cma: Option<ContextMenuAction>,
+            diagram_uuid: &ViewUuid,
+            cma: &'a mut Option<ContextMenuAction>,
             commands: &'a mut Vec<ProjectCommand>,
-            is_represented: &'a dyn Fn(ModelUuid) -> bool,
+            is_represented_f: &'a dyn Fn(ModelUuid) -> bool,
             builder: &'a mut egui_ltreeview::TreeViewBuilder<'ui, ModelUuid>,
-            model: PhantomData<ModelT>,
-        }
-        impl<'a, 'ui, ModelT> HierarchyViewVisitor<'a, 'ui, ModelT>
-        where
-            ModelT: VisitableDiagram,
-            <ModelT as ContainerModel>::ElementT: VisitableElement,
-        {
-            fn repr_glyph(&self, m: &ModelUuid) -> &'static str {
-                if (self.is_represented)(*m) {
-                    "[x]"
-                } else {
-                    "[ ]"
-                }
-            }
-            fn show_element(&mut self, is_dir: bool, model_uuid: &ModelUuid) {
+        ) {
+            fn show_element<'a, 'ui>(
+                is_dir: bool,
+                model_uuid: &ModelUuid,
+                gdc: &'a GlobalDrawingContext,
+                diagram_uuid: &ViewUuid,
+                cma: &'a mut Option<ContextMenuAction>,
+                commands: &'a mut Vec<ProjectCommand>,
+                is_represented_f: &'a dyn Fn(ModelUuid) -> bool,
+                builder: &'a mut egui_ltreeview::TreeViewBuilder<'ui, ModelUuid>,
+            ) {
                 macro_rules! push_dia {
                     ($c:expr) => {
-                        self.commands.push(ProjectCommand::SimpleProjectCommand(
-                            SimpleProjectCommand::SpecificDiagramCommand(self.diagram_uuid, $c),
+                        commands.push(ProjectCommand::SimpleProjectCommand(
+                            SimpleProjectCommand::SpecificDiagramCommand(*diagram_uuid, $c),
                         ))
                     };
                 }
-                self.builder.node(
+                let is_represented = is_represented_f(*model_uuid);
+                builder.node(
                     if is_dir {
                         egui_ltreeview::NodeBuilder::dir(*model_uuid).activatable(true)
                     } else {
@@ -2202,16 +2302,18 @@ where
                     }
                     .label(format!(
                         "{} {}",
-                        self.repr_glyph(model_uuid),
-                        self.gdc.model_labels.get(model_uuid)
+                        match is_represented {
+                            true => "[x]",
+                            false => "[ ]",
+                        },
+                        gdc.model_labels.get(model_uuid)
                     ))
                     .context_menu(|ui| {
                         ui.set_min_width(crate::MIN_MENU_WIDTH);
 
-                        let is_represented = (self.is_represented)(*model_uuid);
                         if is_represented {
                             if ui
-                                .button(self.gdc.translate_0("nh-tab-modelhierarchy-jumpto"))
+                                .button(gdc.translate_0("nh-tab-modelhierarchy-jumpto"))
                                 .clicked()
                             {
                                 let model_uuid = (*model_uuid).into();
@@ -2231,36 +2333,30 @@ where
                         }
 
                         if ui
-                            .button(
-                                self.gdc
-                                    .translate_0("nh-tab-projecthierarchy-togglecollapse"),
-                            )
+                            .button(gdc.translate_0("nh-tab-projecthierarchy-togglecollapse"))
                             .clicked()
                         {
-                            self.cma = Some(ContextMenuAction::CollapseAt {
+                            *cma = Some(ContextMenuAction::CollapseAt {
                                 collapse: CollapseMode::Toggle,
                                 recurse: false,
                                 target: *model_uuid,
                             });
                         }
                         if ui
-                            .button(self.gdc.translate_0("nh-tab-projecthierarchy-collapseall"))
+                            .button(gdc.translate_0("nh-tab-projecthierarchy-collapseall"))
                             .clicked()
                         {
-                            self.cma = Some(ContextMenuAction::CollapseAt {
+                            *cma = Some(ContextMenuAction::CollapseAt {
                                 collapse: CollapseMode::Collapse,
                                 recurse: true,
                                 target: *model_uuid,
                             });
                         }
                         if ui
-                            .button(
-                                self.gdc
-                                    .translate_0("nh-tab-projecthierarchy-uncollapseall"),
-                            )
+                            .button(gdc.translate_0("nh-tab-projecthierarchy-uncollapseall"))
                             .clicked()
                         {
-                            self.cma = Some(ContextMenuAction::CollapseAt {
+                            *cma = Some(ContextMenuAction::CollapseAt {
                                 collapse: CollapseMode::Uncollapse,
                                 recurse: true,
                                 target: *model_uuid,
@@ -2268,7 +2364,7 @@ where
                         }
                         ui.separator();
 
-                        if ui.button(self.gdc.translate_0("nh-edit-cut")).clicked() {
+                        if ui.button(gdc.translate_0("nh-edit-cut")).clicked() {
                             let model_uuid = (*model_uuid).into();
                             push_dia!(DiagramCommand::HighlightAllElements(
                                 false,
@@ -2283,7 +2379,7 @@ where
                             ui.close();
                         }
 
-                        if ui.button(self.gdc.translate_0("nh-edit-copy")).clicked() {
+                        if ui.button(gdc.translate_0("nh-edit-copy")).clicked() {
                             let model_uuid = (*model_uuid).into();
                             push_dia!(DiagramCommand::HighlightAllElements(
                                 false,
@@ -2298,10 +2394,7 @@ where
                             ui.close();
                         }
 
-                        if ui
-                            .button(self.gdc.translate_0("nh-edit-pastehere"))
-                            .clicked()
-                        {
+                        if ui.button(gdc.translate_0("nh-edit-pastehere")).clicked() {
                             push_dia!(DiagramCommand::PasteClipboardElements(
                                 Some(*model_uuid),
                                 None
@@ -2313,7 +2406,7 @@ where
 
                         if !is_represented
                             && ui
-                                .button(self.gdc.translate_0("nh-tab-modelhierarchy-createview"))
+                                .button(gdc.translate_0("nh-tab-modelhierarchy-createview"))
                                 .clicked()
                         {
                             push_dia!(DiagramCommand::CreateViewFor(*model_uuid));
@@ -2322,7 +2415,7 @@ where
 
                         if is_represented
                             && ui
-                                .button(self.gdc.translate_0("nh-tab-modelhierarchy-deleteview"))
+                                .button(gdc.translate_0("nh-tab-modelhierarchy-deleteview"))
                                 .clicked()
                         {
                             push_dia!(DiagramCommand::DeleteViewFor(*model_uuid, false));
@@ -2330,7 +2423,7 @@ where
                         }
 
                         if ui
-                            .button(self.gdc.translate_0("nh-tab-modelhierarchy-deletemodel"))
+                            .button(gdc.translate_0("nh-tab-modelhierarchy-deletemodel"))
                             .clicked()
                         {
                             push_dia!(DiagramCommand::DeleteViewFor(*model_uuid, true));
@@ -2339,98 +2432,145 @@ where
                     }),
                 );
             }
-        }
-        impl<'a, 'ui, ModelT> ElementVisitor<<ModelT as ContainerModel>::ElementT>
-            for HierarchyViewVisitor<'a, 'ui, ModelT>
-        where
-            ModelT: VisitableDiagram,
-            <ModelT as ContainerModel>::ElementT: VisitableElement,
-        {
-            fn open_complex(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
-                self.show_element(true, &e.uuid());
-            }
-
-            fn close_complex(&mut self, _e: &<ModelT as ContainerModel>::ElementT) {
-                self.builder.close_dir();
-            }
-
-            fn visit_simple(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
-                self.show_element(false, &e.uuid());
-            }
-        }
-        impl<'a, 'ui, ModelT> DiagramVisitor<ModelT> for HierarchyViewVisitor<'a, 'ui, ModelT>
-        where
-            ModelT: VisitableDiagram,
-            <ModelT as ContainerModel>::ElementT: VisitableElement,
-        {
-            fn open_diagram(&mut self, e: &ModelT) {
-                let model_uuid = *e.uuid();
-                self.builder.node(
-                    egui_ltreeview::NodeBuilder::dir(model_uuid)
-                        .label(&*self.gdc.model_labels.get(&model_uuid))
-                        .context_menu(|ui| {
-                            if ui.button("Paste here").clicked() {
-                                self.commands.push(ProjectCommand::SimpleProjectCommand(
-                                    SimpleProjectCommand::SpecificDiagramCommand(
-                                        self.diagram_uuid,
-                                        DiagramCommand::PasteClipboardElements(
-                                            Some(model_uuid),
-                                            None,
+            match hn {
+                ModelHierarchyNode::Complex(model_uuid, model_hierarchy_nodes) if is_root => {
+                    let model_uuid = **model_uuid;
+                    builder.node(
+                        egui_ltreeview::NodeBuilder::dir(model_uuid)
+                            .label(&*gdc.model_labels.get(&model_uuid))
+                            .context_menu(|ui| {
+                                if ui.button("Paste here").clicked() {
+                                    commands.push(ProjectCommand::SimpleProjectCommand(
+                                        SimpleProjectCommand::SpecificDiagramCommand(
+                                            *diagram_uuid,
+                                            DiagramCommand::PasteClipboardElements(
+                                                Some(model_uuid),
+                                                None,
+                                            ),
                                         ),
-                                    ),
-                                ));
-                                ui.close();
-                            }
-                        }),
-                );
-            }
+                                    ));
+                                    ui.close();
+                                }
+                            }),
+                    );
 
-            fn close_diagram(&mut self, _e: &ModelT) {
-                self.builder.close_dir();
+                    for e in model_hierarchy_nodes {
+                        h(
+                            e,
+                            false,
+                            gdc,
+                            diagram_uuid,
+                            cma,
+                            commands,
+                            is_represented_f,
+                            builder,
+                        );
+                    }
+
+                    builder.close_dir();
+                }
+                ModelHierarchyNode::Complex(model_uuid, model_hierarchy_nodes) => {
+                    show_element(
+                        true,
+                        &**model_uuid,
+                        gdc,
+                        diagram_uuid,
+                        cma,
+                        commands,
+                        is_represented_f,
+                        builder,
+                    );
+
+                    for e in model_hierarchy_nodes {
+                        h(
+                            e,
+                            false,
+                            gdc,
+                            diagram_uuid,
+                            cma,
+                            commands,
+                            is_represented_f,
+                            builder,
+                        );
+                    }
+
+                    builder.close_dir()
+                }
+                ModelHierarchyNode::Simple(model_uuid) => {
+                    show_element(
+                        false,
+                        &**model_uuid,
+                        gdc,
+                        diagram_uuid,
+                        cma,
+                        commands,
+                        is_represented_f,
+                        builder,
+                    );
+                }
             }
         }
 
         let mut node_menu_action = None;
-        let (_r, a) = egui_ltreeview::TreeView::new(ui.make_persistent_id("model_hierarchy_view"))
-            .show_state(ui, &mut self.tree_view_state, |builder| {
-                let r = view.read();
-                let represented_models = r.represented_models();
-                let is_represented = |e: ModelUuid| represented_models.contains_key(&e);
+        let tree_height =
+            (ui.available_height() - ui.spacing().interact_size.y - ui.spacing().item_spacing.y)
+                .max(0.0);
+        egui::ScrollArea::vertical()
+            .max_height(tree_height)
+            .auto_shrink(false)
+            .show(ui, |ui| {
+                let (_r, a) =
+                    egui_ltreeview::TreeView::new(ui.make_persistent_id("model_hierarchy_view"))
+                        .show_state(ui, &mut self.temporaries.tree_view_state, |builder| {
+                            let r = view.read();
+                            let represented_models = r.represented_models();
+                            let is_represented = |e: ModelUuid| represented_models.contains_key(&e);
 
-                let mut hvv = HierarchyViewVisitor {
-                    gdc,
-                    diagram_uuid: *uuid,
-                    cma: None,
-                    commands,
-                    is_represented: &is_represented,
-                    builder,
-                    model: PhantomData,
-                };
+                            if let Some(Some(fmh)) = &self.temporaries.filtered_model_hierarchy {
+                                h(
+                                    fmh,
+                                    true,
+                                    gdc,
+                                    uuid,
+                                    &mut node_menu_action,
+                                    commands,
+                                    &is_represented,
+                                    builder,
+                                );
+                            }
+                        });
 
-                self.adapter.model().read().accept(&mut hvv);
-                node_menu_action = hvv.cma;
+                for e in a {
+                    if let egui_ltreeview::Action::Activate(activate) = e {
+                        let e = activate.selected[0].into();
+                        commands.extend(
+                            [
+                                DiagramCommand::HighlightAllElements(false, Highlight::SELECTED),
+                                DiagramCommand::HighlightElement(e, true, Highlight::SELECTED),
+                                DiagramCommand::PanToElement(e, true),
+                            ]
+                            .map(|e| {
+                                ProjectCommand::SimpleProjectCommand(
+                                    SimpleProjectCommand::SpecificDiagramCommand(*uuid, e),
+                                )
+                            }),
+                        );
+                        commands.push(ProjectCommand::OpenAndFocusTab(
+                            NHTab::Diagram { uuid: *uuid },
+                            None,
+                        ));
+                    }
+                }
             });
 
-        for e in a {
-            if let egui_ltreeview::Action::Activate(activate) = e {
-                let e = activate.selected[0].into();
-                commands.extend(
-                    [
-                        DiagramCommand::HighlightAllElements(false, Highlight::SELECTED),
-                        DiagramCommand::HighlightElement(e, true, Highlight::SELECTED),
-                        DiagramCommand::PanToElement(e, true),
-                    ]
-                    .map(|e| {
-                        ProjectCommand::SimpleProjectCommand(
-                            SimpleProjectCommand::SpecificDiagramCommand(*uuid, e),
-                        )
-                    }),
-                );
-                commands.push(ProjectCommand::OpenAndFocusTab(
-                    NHTab::Diagram { uuid: *uuid },
-                    None,
-                ));
-            }
+        let filter_response = ui.add(
+            egui::TextEdit::singleline(&mut self.temporaries.model_hierarchy_filter)
+                .hint_text("Filter…")
+                .desired_width(f32::INFINITY)
+                .return_key(None),
+        );
+        if filter_response.changed() {
+            self.temporaries.filtered_model_hierarchy = None;
         }
 
         if let Some(ContextMenuAction::CollapseAt {
@@ -2506,7 +2646,7 @@ where
                 collapse,
                 recurse,
                 currently_recursing: false,
-                state: &mut self.tree_view_state,
+                state: &mut self.temporaries.tree_view_state,
                 model: PhantomData,
             });
         }
@@ -2521,6 +2661,7 @@ where
     fn refresh_all_buffers(&mut self, label_provider: &mut LabelProvider) {
         self.views
             .draw_order_foreach_mut(|e| e.refresh_all_buffers(label_provider));
+        self.temporaries.filtered_model_hierarchy = None;
     }
 
     fn refresh_buffers(
@@ -2528,8 +2669,13 @@ where
         affected_models: &HashSet<ModelUuid>,
         label_provider: &mut LabelProvider,
     ) {
-        self.views
-            .draw_order_foreach_mut(|e| e.refresh_buffers(affected_models, label_provider));
+        let mut any_models_changed = false;
+        self.views.draw_order_foreach_mut(|e| {
+            any_models_changed |= e.refresh_buffers(affected_models, label_provider)
+        });
+        if any_models_changed {
+            self.temporaries.filtered_model_hierarchy = None;
+        }
     }
 
     fn handle_input(
@@ -2777,7 +2923,7 @@ where
     ) {
         self.cancel_tool();
         let Some((original_view, original_command, undo_commands, removed_models)) =
-            self.undo_stack.pop()
+            self.temporaries.undo_stack.pop()
         else {
             return;
         };
@@ -2788,15 +2934,17 @@ where
                 .write()
                 .insert_element_into(parent, b, Some(p), e);
         }
-        let redo_stack = std::mem::take(&mut self.redo_stack);
+        let redo_stack = std::mem::take(&mut self.temporaries.redo_stack);
         self.apply_commands(
             &original_view,
             undo_commands.into_iter().rev().collect(),
             false,
             affected_models,
         );
-        self.redo_stack = redo_stack;
-        self.redo_stack.push((original_view, original_command));
+        self.temporaries.redo_stack = redo_stack;
+        self.temporaries
+            .redo_stack
+            .push((original_view, original_command));
         commands.push(ProjectCommand::OpenAndFocusTab(
             NHTab::Diagram {
                 uuid: original_view,
@@ -2810,12 +2958,12 @@ where
         affected_models: &mut HashSet<ModelUuid>,
     ) {
         self.cancel_tool();
-        let Some((original_view, redo_command)) = self.redo_stack.pop() else {
+        let Some((original_view, redo_command)) = self.temporaries.redo_stack.pop() else {
             return;
         };
-        let redo_stack = std::mem::take(&mut self.redo_stack);
+        let redo_stack = std::mem::take(&mut self.temporaries.redo_stack);
         self.apply_commands(&original_view, vec![redo_command], true, affected_models);
-        self.redo_stack = redo_stack;
+        self.temporaries.redo_stack = redo_stack;
         commands.push(ProjectCommand::OpenAndFocusTab(
             NHTab::Diagram {
                 uuid: original_view,
@@ -2832,14 +2980,14 @@ where
     ) {
         let shortcut_text = gdc.shortcut_text(ui, DiagramCommand::UndoImmediate.into());
 
-        if self.undo_stack.is_empty() {
+        if self.temporaries.undo_stack.is_empty() {
             let mut button = egui::Button::new(gdc.translate_0("nh-edit-undo-nothingtoundo"));
             if let Some(shortcut_text) = shortcut_text {
                 button = button.shortcut_text(shortcut_text);
             }
             let _ = ui.add_enabled(false, button);
         } else {
-            for (ii, (v, c, _, _)) in self.undo_stack.iter().rev().enumerate() {
+            for (ii, (v, c, _, _)) in self.temporaries.undo_stack.iter().rev().enumerate() {
                 let mut button =
                     c.info_text(gdc, &self.views.get(v).unwrap().read().view_name(), |e| {
                         egui::Button::new(e)
@@ -2871,14 +3019,14 @@ where
     ) {
         let shortcut_text = gdc.shortcut_text(ui, DiagramCommand::RedoImmediate.into());
 
-        if self.redo_stack.is_empty() {
+        if self.temporaries.redo_stack.is_empty() {
             let mut button = egui::Button::new(gdc.translate_0("nh-edit-redo-nothingtoredo"));
             if let Some(shortcut_text) = shortcut_text {
                 button = button.shortcut_text(shortcut_text);
             }
             let _ = ui.add_enabled(false, button);
         } else {
-            for (ii, (v, c)) in self.redo_stack.iter().rev().enumerate() {
+            for (ii, (v, c)) in self.temporaries.redo_stack.iter().rev().enumerate() {
                 let mut button =
                     c.info_text(gdc, &self.views.get(v).unwrap().read().view_name(), |e| {
                         egui::Button::new(e)
@@ -2932,7 +3080,7 @@ where
             let view = self.views.get(uuid).unwrap();
 
             // TODO: make undoable
-            self.undo_stack.clear();
+            self.temporaries.undo_stack.clear();
 
             let new_view = view.read().shallow_copy();
             let new_view_uuid = *new_view.read().uuid();
@@ -3628,23 +3776,33 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
         self.adapter.model()
     }
 
-    fn refresh_buffers(&mut self, affected_models: &HashSet<ModelUuid>, lp: &mut LabelProvider) {
+    fn refresh_buffers(
+        &mut self,
+        affected_models: &HashSet<ModelUuid>,
+        lp: &mut LabelProvider,
+    ) -> bool {
+        let mut any_models_changed = false;
+
         // TODO: only do head_count when new model was added
         self.head_count();
 
         if affected_models.contains(&self.adapter.model_uuid()) {
+            any_models_changed = true;
             self.adapter.refresh_buffers();
             lp.insert(*self.adapter.model_uuid(), self.adapter.model_name());
         }
 
         for mk in affected_models.iter() {
-            if let Some(vk) = self.temporaries.flattened_represented_models.get(mk)
-                && let Some((v, _)) = self.temporaries.flattened_views.get_mut(vk)
-            {
-                v.refresh_buffers();
-                lp.insert(*v.model_uuid(), self.adapter.label_for(&v.model()));
+            if let Some(vk) = self.temporaries.flattened_represented_models.get(mk) {
+                any_models_changed = true;
+                if let Some((v, _)) = self.temporaries.flattened_views.get_mut(vk) {
+                    v.refresh_buffers();
+                    lp.insert(*v.model_uuid(), self.adapter.label_for(&v.model()));
+                }
             }
         }
+
+        any_models_changed
     }
     fn refresh_all_buffers(&mut self, label_provider: &mut LabelProvider) {
         // Full label_provider update
