@@ -996,7 +996,9 @@ impl NHContext {
                             .iter()
                             .flat_map(|e| h(e, resources, filter_string))
                             .collect();
-                        match folder_name.contains(filter_string) || !matching_children.is_empty() {
+                        match !matching_children.is_empty()
+                            || caseless::default_case_fold_str(&folder_name).contains(filter_string)
+                        {
                             true => Some(HierarchyNode::Folder(
                                 *folder_uuid,
                                 folder_name.clone(),
@@ -1006,13 +1008,19 @@ impl NHContext {
                         }
                     }
                     HierarchyNode::Diagram(view_uuid, eref) => {
-                        match eref.read().view_name(view_uuid).contains(filter_string) {
+                        match caseless::default_case_fold_str(&eref.read().view_name(view_uuid))
+                            .contains(filter_string)
+                        {
                             true => Some(hn.clone()),
                             false => None,
                         }
                     }
                     HierarchyNode::Resource(resource_uuid) => match resources.get(resource_uuid) {
-                        Some(e) if e.0.contains(filter_string) => Some(hn.clone()),
+                        Some(e)
+                            if caseless::default_case_fold_str(&e.0).contains(filter_string) =>
+                        {
+                            Some(hn.clone())
+                        }
                         _ => None,
                     },
                 }
@@ -1021,7 +1029,7 @@ impl NHContext {
             self.filtered_project_hierarchy = Some(h(
                 &self.project_hierarchy,
                 &self.drawing_context.raw_resources,
-                &self.project_hierarchy_filter,
+                &caseless::default_case_fold_str(&self.project_hierarchy_filter),
             ));
         }
 

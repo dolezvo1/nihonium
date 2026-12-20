@@ -2176,7 +2176,7 @@ where
                 <ModelT as ContainerModel>::ElementT: VisitableElement,
             {
                 gdc: &'a GlobalDrawingContext,
-                filter_string: &'a str,
+                filter_string: String,
                 acc: Vec<Vec<ModelHierarchyNode>>,
                 filtered_model_hierarchy: Option<ModelHierarchyNode>,
                 model: PhantomData<ModelT>,
@@ -2194,12 +2194,11 @@ where
 
                 fn close_complex(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
                     if let Some(last) = self.acc.pop()
-                        && (self
-                            .gdc
-                            .model_labels
-                            .get(&e.uuid())
-                            .contains(self.filter_string)
-                            || !last.is_empty())
+                        && (!last.is_empty()
+                            || caseless::default_case_fold_str(
+                                &self.gdc.model_labels.get(&e.uuid()),
+                            )
+                            .contains(&self.filter_string))
                         && let Some(p) = self.acc.last_mut()
                     {
                         p.push(ModelHierarchyNode::Complex(e.uuid(), last));
@@ -2207,11 +2206,8 @@ where
                 }
 
                 fn visit_simple(&mut self, e: &<ModelT as ContainerModel>::ElementT) {
-                    if self
-                        .gdc
-                        .model_labels
-                        .get(&e.uuid())
-                        .contains(self.filter_string)
+                    if caseless::default_case_fold_str(&self.gdc.model_labels.get(&e.uuid()))
+                        .contains(&self.filter_string)
                         && let Some(p) = self.acc.last_mut()
                     {
                         p.push(ModelHierarchyNode::Simple(e.uuid()));
@@ -2229,12 +2225,11 @@ where
 
                 fn close_diagram(&mut self, e: &ModelT) {
                     if let Some(last) = self.acc.pop()
-                        && (self
-                            .gdc
-                            .model_labels
-                            .get(&e.uuid())
-                            .contains(self.filter_string)
-                            || !last.is_empty())
+                        && (!last.is_empty()
+                            || caseless::default_case_fold_str(
+                                &self.gdc.model_labels.get(&e.uuid()),
+                            )
+                            .contains(&self.filter_string))
                     {
                         self.filtered_model_hierarchy =
                             Some(ModelHierarchyNode::Complex(e.uuid(), last));
@@ -2244,7 +2239,9 @@ where
 
             let mut mhv = ModelHierarchyVisitor {
                 gdc,
-                filter_string: &self.temporaries.model_hierarchy_filter,
+                filter_string: caseless::default_case_fold_str(
+                    &self.temporaries.model_hierarchy_filter,
+                ),
                 acc: Vec::new(),
                 filtered_model_hierarchy: None,
                 model: PhantomData,

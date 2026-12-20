@@ -22,6 +22,7 @@ itertools = "0.15.0"
 egui_dock = { version = "0.23", features = ["serde"] }
 egui_ltreeview = "0.11"
 rfd = "0.18"
+caseless = "0.2"
 base64 = "0.23"
 inventory = "0.3"
 toml = "1.1"
