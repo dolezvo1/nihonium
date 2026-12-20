@@ -2451,8 +2451,8 @@ impl DemoOfdEntityView {
 
         canvas.draw_line(
             [
-                egui::Pos2::new(self.bounds_rect.left(), event_size.bottom()),
-                egui::Pos2::new(self.bounds_rect.right(), event_size.bottom()),
+                egui::Pos2::new(self.bounds_rect.left(), event_size.bottom() + 2.0),
+                egui::Pos2::new(self.bounds_rect.right(), event_size.bottom() + 2.0),
             ],
             canvas::Stroke::new_dotted(1.0, egui::Color32::BLACK),
             canvas::Highlight::NONE,
