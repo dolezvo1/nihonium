@@ -61,7 +61,13 @@ impl<'a> ModelSearcher<'a> {
 
 fn check_model(expr: &ast::Expr, fields: &[&str]) -> bool {
     match expr {
-        ast::Expr::Literal(s) => fields.iter().any(|e| e.contains(s)),
+        ast::Expr::Literal {
+            search_term,
+            search_insensitively,
+        } => fields.iter().any(|e| match *search_insensitively {
+            true => caseless::default_case_fold_str(*e).contains(search_term),
+            false => e.contains(search_term),
+        }),
         ast::Expr::Not(expr) => !check_model(expr, fields),
         ast::Expr::Or(lhs, rhs) => check_model(lhs, fields) || check_model(rhs, fields),
         ast::Expr::And(lhs, rhs) => check_model(lhs, fields) && check_model(rhs, fields),
@@ -222,7 +228,13 @@ impl<'a> ResourceSearcher<'a> {
 
 fn check_resource(expr: &ast::Expr, contents: &str) -> bool {
     match expr {
-        ast::Expr::Literal(s) => contents.contains(s),
+        ast::Expr::Literal {
+            search_term,
+            search_insensitively,
+        } => match *search_insensitively {
+            true => caseless::default_case_fold_str(contents).contains(search_term),
+            false => contents.contains(search_term),
+        },
         ast::Expr::Not(expr) => !check_resource(expr, contents),
         ast::Expr::Or(lhs, rhs) => check_resource(lhs, contents) || check_resource(rhs, contents),
         ast::Expr::And(lhs, rhs) => check_resource(lhs, contents) && check_resource(rhs, contents),

@@ -17,15 +17,20 @@ pub Expr: Expr = {
 }
 
 Primary: Expr = {
-    Literal => Expr::Literal(<>),
+    <(search_term, search_insensitively):StringLiteral> => Expr::Literal { search_term, search_insensitively },
     "(" <Expr> ")",
 }
 
-Literal: String = { StringLiteral }
-//BareWord: String = <rs:r#"[^ ]*"#>;
-StringLiteral: String = <rs:r#""[^"]*""#> => {
+StringLiteral: (String, bool) = <rs:r#""[^"]*"i?"#> => {
+        let search_insensitively = rs.ends_with('i');
         let mut chars = rs.chars();
         chars.next();
+        if search_insensitively {
+            chars.next_back();
+        }
         chars.next_back();
-        chars.as_str().to_owned()
+        (match search_insensitively {
+            true => caseless::default_case_fold_str(chars.as_str()),
+            false => chars.as_str().to_owned(),
+        }, search_insensitively)
     };

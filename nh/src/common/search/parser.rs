@@ -14,19 +14,43 @@ mod test {
     use super::*;
 
     #[test]
-    fn test_literal() {
+    fn test_case_sensitive_literal() {
         let e = parse(r#""foo""#).unwrap();
-        assert_eq!(e, Expr::Literal("foo".to_owned()))
+        assert_eq!(
+            e,
+            Expr::Literal {
+                search_term: "foo".to_owned(),
+                search_insensitively: false
+            }
+        )
+    }
+
+    #[test]
+    fn test_case_insensitive_literal() {
+        let e = parse(r#""bar"i"#).unwrap();
+        assert_eq!(
+            e,
+            Expr::Literal {
+                search_term: "bar".to_owned(),
+                search_insensitively: true
+            }
+        )
     }
 
     #[test]
     fn test_and1() {
-        let e = parse(r#""foo" AND "bar""#).unwrap();
+        let e = parse(r#""foo"i AND "bar""#).unwrap();
         assert_eq!(
             e,
             Expr::And(
-                Box::new(Expr::Literal("foo".to_owned())),
-                Box::new(Expr::Literal("bar".to_owned())),
+                Box::new(Expr::Literal {
+                    search_term: "foo".to_owned(),
+                    search_insensitively: true
+                }),
+                Box::new(Expr::Literal {
+                    search_term: "bar".to_owned(),
+                    search_insensitively: false
+                }),
             )
         )
     }
@@ -37,8 +61,14 @@ mod test {
         assert_eq!(
             e,
             Expr::And(
-                Box::new(Expr::Literal("foo".to_owned())),
-                Box::new(Expr::Literal("bar".to_owned())),
+                Box::new(Expr::Literal {
+                    search_term: "foo".to_owned(),
+                    search_insensitively: false
+                }),
+                Box::new(Expr::Literal {
+                    search_term: "bar".to_owned(),
+                    search_insensitively: false
+                }),
             )
         )
     }
@@ -50,10 +80,19 @@ mod test {
             e,
             Expr::And(
                 Box::new(Expr::Or(
-                    Box::new(Expr::Literal("foo".to_owned())),
-                    Box::new(Expr::Literal("bar".to_owned())),
+                    Box::new(Expr::Literal {
+                        search_term: "foo".to_owned(),
+                        search_insensitively: false
+                    }),
+                    Box::new(Expr::Literal {
+                        search_term: "bar".to_owned(),
+                        search_insensitively: false
+                    }),
                 )),
-                Box::new(Expr::Not(Box::new(Expr::Literal("baz".to_owned())),)),
+                Box::new(Expr::Not(Box::new(Expr::Literal {
+                    search_term: "baz".to_owned(),
+                    search_insensitively: false
+                }),)),
             )
         )
     }

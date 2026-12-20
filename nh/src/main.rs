@@ -1705,7 +1705,7 @@ impl NHContext {
             match crate::common::search::parser::parse(&self.search_query) {
                 Err(e) => {
                     self.search_error = format!(
-                        "{e}\n\nHint:\nExpr := \"[^\"]*\" | ( Expr )\n\t\t\t| NOT Expr | Expr OR Expr | Expr AND? Expr"
+                        "{e}\n\nHint:\nExpr := \"[^\"]*\"i? | ( Expr )\n\t\t\t| NOT Expr | Expr OR Expr | Expr AND? Expr"
                     );
                 }
                 Ok(r) => {
