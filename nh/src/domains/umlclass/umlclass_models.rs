@@ -461,10 +461,10 @@ pub struct UmlClassDiagram {
 }
 
 impl UmlClassDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<UmlClassElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<UmlClassElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -832,15 +832,15 @@ pub struct UmlClassPackage {
 impl UmlClassPackage {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
-        stereotype: &str,
+        name: Arc<str>,
+        stereotype: Arc<str>,
         kind: UmlClassPackageKind,
         contained_elements: Vec<UmlClassElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
-            stereotype: stereotype.into(),
+            name,
+            stereotype,
             visibility: UFOption::None,
             kind,
             contained_elements,
@@ -970,17 +970,17 @@ pub struct UmlClassInstance {
 impl UmlClassInstance {
     pub fn new(
         uuid: ModelUuid,
-        instance_name: &str,
-        instance_type: &str,
-        stereotype: &str,
-        instance_slots: &str,
+        instance_name: Arc<str>,
+        instance_type: Arc<str>,
+        stereotype: Arc<str>,
+        instance_slots: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            instance_name: instance_name.into(),
-            instance_type: instance_type.into(),
-            stereotype: stereotype.into(),
-            instance_slots: instance_slots.into(),
+            instance_name,
+            instance_type,
+            stereotype,
+            instance_slots,
             comment: "".into(),
         }
     }
@@ -1085,20 +1085,20 @@ impl UmlClassProperty {
     pub fn new(
         uuid: ModelUuid,
         visibility: UFOption<UmlClassVisibilityKind>,
-        name: &str,
-        value_type: &str,
-        multiplicity: &str,
-        default_value: &str,
-        stereotype: &str,
+        name: Arc<str>,
+        value_type: Arc<str>,
+        multiplicity: Arc<str>,
+        default_value: Arc<str>,
+        stereotype: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             visibility,
-            name: name.into(),
-            value_type: value_type.into(),
-            multiplicity: multiplicity.into(),
-            default_value: default_value.into(),
-            stereotype: stereotype.into(),
+            name,
+            value_type,
+            multiplicity,
+            default_value,
+            stereotype,
 
             inherited: UmlClassMemberInheritanceKind::None,
             is_static: false,
@@ -1181,18 +1181,18 @@ impl UmlClassOperation {
     pub fn new(
         uuid: ModelUuid,
         visibility: UFOption<UmlClassVisibilityKind>,
-        name: &str,
-        parameters: &str,
-        return_type: &str,
-        stereotype: &str,
+        name: Arc<str>,
+        parameters: Arc<str>,
+        return_type: Arc<str>,
+        stereotype: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             visibility,
-            name: name.into(),
-            parameters: parameters.into(),
-            return_type: return_type.into(),
-            stereotype: stereotype.into(),
+            name,
+            parameters,
+            return_type,
+            stereotype,
 
             inherited: UmlClassMemberInheritanceKind::None,
             is_static: false,
@@ -1263,18 +1263,18 @@ impl UmlClass {
 
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
-        stereotype: &str,
-        template_parameters: &str,
+        name: Arc<str>,
+        stereotype: Arc<str>,
+        template_parameters: Arc<str>,
         is_abstract: bool,
         properties: Vec<ERef<UmlClassProperty>>,
         operations: Vec<ERef<UmlClassOperation>>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
-            stereotype: stereotype.into(),
-            template_parameters: template_parameters.into(),
+            name,
+            stereotype,
+            template_parameters,
             visibility: UFOption::None,
             is_abstract,
             properties,
@@ -1463,11 +1463,11 @@ pub struct UmlUseCase {
 }
 
 impl UmlUseCase {
-    pub fn new(uuid: ModelUuid, name: &str, stereotype: &str, is_abstract: bool) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, stereotype: Arc<str>, is_abstract: bool) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
-            stereotype: stereotype.into(),
+            name,
+            stereotype,
             is_abstract,
             extension_points: "".into(),
             comment: "".into(),
@@ -1530,7 +1530,7 @@ pub struct UmlClassGeneralization {
 impl UmlClassGeneralization {
     pub fn new(
         uuid: ModelUuid,
-        set_name: &str,
+        set_name: Arc<str>,
         sources: Vec<ERef<UmlClass>>,
         targets: Vec<ERef<UmlClass>>,
     ) -> Self {
@@ -1539,7 +1539,7 @@ impl UmlClassGeneralization {
             sources,
             targets,
 
-            set_name: set_name.into(),
+            set_name,
             set_is_covering: false,
             set_is_disjoint: false,
 
@@ -1673,16 +1673,16 @@ pub struct UmlClassDependency {
 impl UmlClassDependency {
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         source: UmlClassAssociable,
         target: UmlClassAssociable,
         target_arrow_open: bool,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             source,
             target,
             target_arrow_open,
@@ -1806,25 +1806,25 @@ pub struct UmlClassAssociation {
 impl UmlClassAssociation {
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         source: UmlClassAssociable,
-        source_label_multiplicity: &str,
+        source_label_multiplicity: Arc<str>,
         target: UmlClassAssociable,
-        target_label_multiplicity: &str,
+        target_label_multiplicity: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             source,
-            source_label_multiplicity: source_label_multiplicity.into(),
+            source_label_multiplicity,
             source_label_role: "".into(),
             source_label_reading: "".into(),
             source_navigability: UmlClassAssociationNavigability::Unspecified,
             source_aggregation: UmlClassAssociationAggregation::None,
             target,
-            target_label_multiplicity: target_label_multiplicity.into(),
+            target_label_multiplicity,
             target_label_role: "".into(),
             target_label_reading: "".into(),
             target_navigability: UmlClassAssociationNavigability::Unspecified,
@@ -2042,11 +2042,11 @@ pub struct UmlClassNote {
 }
 
 impl UmlClassNote {
-    pub fn new(uuid: ModelUuid, stereotype: &str, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, stereotype: Arc<str>, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            text: text.into(),
+            stereotype,
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

@@ -19,6 +19,7 @@ use crate::{
         eref::ERef,
         model::{BucketNoT, PositionNoT},
         project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer},
+        string_ext::StringExt,
         uuid::{ControllerUuid, ModelUuid, ViewUuid},
         views::multiconnection_view::MULTICONNECTION_SOURCE_BUCKET,
     },
@@ -149,7 +150,11 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(UmlClassDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(UmlClassDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
@@ -161,8 +166,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         position: egui::Pos2,
     ) -> (ERef<UmlClass>, ERef<UmlClassView<OntoUmlProfile>>) {
         new_umlclass_class(
-            name,
-            stereotype,
+            name.to_arc(),
+            stereotype.to_arc(),
             is_abstract,
             Vec::new(),
             Vec::new(),
@@ -217,7 +222,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (gen_phase_model, gen_phase_view) = new_umlclass_generalization(
-        "",
+        "".to_arc(),
         Some((ViewUuid::now_v7(), egui::Pos2::new(480.0, 200.0))),
         (alive_model.clone(), alive_view.clone().into()),
         (animal_model.clone(), animal_view.clone().into()),
@@ -226,34 +231,34 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     gen_phase_model.write().set_is_disjoint = true;
 
     let (gen_human_model, gen_human_view) = new_umlclass_generalization(
-        "",
+        "".to_arc(),
         None,
         (human_model.clone(), human_view.clone().into()),
         (animal_model.clone(), animal_view.clone().into()),
     );
 
     let (gen_spouse_model, gen_spouse_view) = new_umlclass_generalization(
-        "",
+        "".to_arc(),
         None,
         (spouse_model.clone(), spouse_view.clone().into()),
         (human_model.clone(), human_view.clone().into()),
     );
 
     let (char_model, char_view) = new_umlclass_association(
-        ontouml_models::CHARACTERIZATION,
-        "",
-        "1",
-        "1",
+        ontouml_models::CHARACTERIZATION.to_arc(),
+        "".to_arc(),
+        "1".to_arc(),
+        "1".to_arc(),
         None,
         (animal_model.clone().into(), animal_view.clone().into()),
         (temp_model.clone().into(), temp_view.clone().into()),
     );
 
     let (mediation_model, mediation_view) = new_umlclass_association(
-        ontouml_models::MEDIATION,
-        "",
-        "2..2",
-        "1..1",
+        ontouml_models::MEDIATION.to_arc(),
+        "".to_arc(),
+        "2..2".to_arc(),
+        "1..1".to_arc(),
         None,
         (spouse_model.clone().into(), spouse_view.clone().into()),
         (marriage_model.clone().into(), marriage_view.clone().into()),
@@ -261,7 +266,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(UmlClassDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![
             animal_model.into(),
             temp_model.into(),

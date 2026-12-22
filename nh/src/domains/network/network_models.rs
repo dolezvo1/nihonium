@@ -248,10 +248,10 @@ pub struct NetworkDiagram {
 }
 
 impl NetworkDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<NetworkElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<NetworkElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -470,10 +470,10 @@ pub struct NetworkContainer {
 }
 
 impl NetworkContainer {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<NetworkElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<NetworkElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -661,10 +661,10 @@ pub struct NetworkNode {
 }
 
 impl NetworkNode {
-    pub fn new(uuid: ModelUuid, name: &str, kind: NetworkNodeKind) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, kind: NetworkNodeKind) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             comment: "".into(),
         }
@@ -753,10 +753,10 @@ pub struct NetworkUser {
 }
 
 impl NetworkUser {
-    pub fn new(uuid: ModelUuid, name: &str, kind: NetworkUserKind) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, kind: NetworkUserKind) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             comment: "".into(),
         }
@@ -850,10 +850,10 @@ pub struct NetworkFile {
 }
 
 impl NetworkFile {
-    pub fn new(uuid: ModelUuid, name: &str, kind: NetworkFileKind) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, kind: NetworkFileKind) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             comment: "".into(),
         }
@@ -932,10 +932,10 @@ pub struct NetworkLocation {
 }
 
 impl NetworkLocation {
-    pub fn new(uuid: ModelUuid, name: &str, kind: NetworkLocationKind) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, kind: NetworkLocationKind) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             comment: "".into(),
         }
@@ -1140,10 +1140,10 @@ pub struct NetworkNote {
 }
 
 impl NetworkNote {
-    pub fn new(uuid: ModelUuid, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

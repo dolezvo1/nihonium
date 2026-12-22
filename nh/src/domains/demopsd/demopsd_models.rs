@@ -347,10 +347,10 @@ pub struct DemoPsdDiagram {
 }
 
 impl DemoPsdDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<DemoPsdElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<DemoPsdElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -529,13 +529,13 @@ pub struct DemoPsdPackage {
 impl DemoPsdPackage {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         kind: DemoPackageKind,
         contained_elements: Vec<DemoPsdElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             contained_elements,
             comment: "".into(),
@@ -675,8 +675,8 @@ impl DemoPsdTransaction {
     pub fn new(
         uuid: ModelUuid,
         kind: DemoTransactionKind,
-        identifier: &str,
-        name: &str,
+        identifier: Arc<str>,
+        name: Arc<str>,
         before: Vec<DemoPsdStateInfo>,
         p_act: UFOption<ERef<DemoPsdAct>>,
         after: Vec<DemoPsdStateInfo>,
@@ -684,8 +684,8 @@ impl DemoPsdTransaction {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            identifier: identifier.into(),
-            name: name.into(),
+            identifier,
+            name,
             before,
             p_act,
             after,
@@ -941,10 +941,10 @@ pub struct DemoPsdFact {
 }
 
 impl DemoPsdFact {
-    pub fn new(uuid: ModelUuid, identifier: &str, internal: bool) -> Self {
+    pub fn new(uuid: ModelUuid, identifier: Arc<str>, internal: bool) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            identifier: identifier.into(),
+            identifier,
             internal,
             comment: "".into(),
         }
@@ -994,10 +994,10 @@ pub struct DemoPsdAct {
 }
 
 impl DemoPsdAct {
-    pub fn new(uuid: ModelUuid, identifier: &str, internal: bool) -> Self {
+    pub fn new(uuid: ModelUuid, identifier: Arc<str>, internal: bool) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            identifier: identifier.into(),
+            identifier,
             internal,
             comment: "".into(),
         }
@@ -1082,7 +1082,7 @@ impl DemoPsdLink {
     pub fn new(
         uuid: ModelUuid,
         link_type: DemoPsdLinkType,
-        multiplicity: &str,
+        multiplicity: Arc<str>,
         source: ERef<DemoPsdFact>,
         target: ERef<DemoPsdAct>,
     ) -> Self {
@@ -1091,7 +1091,7 @@ impl DemoPsdLink {
             link_type,
             source,
             target,
-            multiplicity: multiplicity.into(),
+            multiplicity,
             comment: "".into(),
         }
     }
@@ -1147,10 +1147,10 @@ pub struct DemoPsdNote {
 }
 
 impl DemoPsdNote {
-    pub fn new(uuid: ModelUuid, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

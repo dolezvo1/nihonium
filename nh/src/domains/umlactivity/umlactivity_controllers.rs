@@ -14,6 +14,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use crate::common::views::multiconnection_view::{
@@ -702,24 +703,28 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(UmlActivityDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(UmlActivityDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (initial, initial_view) = new_umlactivity_initialnode(egui::Pos2::new(200.0, 200.0));
     let (object, object_view) = new_umlactivity_objectnode(
-        "Order data",
-        "",
+        "Order data".to_arc(),
+        "".to_arc(),
         egui::Pos2::new(350.0, 200.0),
         MGlobalColor::None,
         false,
     );
     let (decision1, decision1_view) =
-        new_umlactivity_decisionnode("", egui::Pos2::new(500.0, 200.0));
+        new_umlactivity_decisionnode("".to_arc(), egui::Pos2::new(500.0, 200.0));
     let (ship, ship_view) = new_umlactivity_actionnode(
-        "Ship items",
-        "",
+        "Ship items".to_arc(),
+        "".to_arc(),
         UmlActivityActionKind::CallAction,
         egui::Pos2::new(750.0, 200.0),
         MGlobalColor::None,
@@ -727,16 +732,16 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (note, note_view) = new_umlactivity_note(
-        "all items available",
-        "decisionInput",
+        "all items available".to_arc(),
+        "decisionInput".to_arc(),
         egui::Pos2::new(300.0, 350.0),
         egui::Align2::CENTER_CENTER,
         MGlobalColor::None,
         false,
     );
     let (procure, procure_view) = new_umlactivity_actionnode(
-        "Procure items",
-        "",
+        "Procure items".to_arc(),
+        "".to_arc(),
         UmlActivityActionKind::CallAction,
         egui::Pos2::new(500.0, 350.0),
         MGlobalColor::None,
@@ -748,10 +753,10 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (decision2, decision2_view) =
-        new_umlactivity_decisionnode("", egui::Pos2::new(500.0, 500.0));
+        new_umlactivity_decisionnode("".to_arc(), egui::Pos2::new(500.0, 500.0));
     let (signal, signal_view) = new_umlactivity_actionnode(
-        "Notify user",
-        "",
+        "Notify user".to_arc(),
+        "".to_arc(),
         UmlActivityActionKind::SendSignalAction,
         egui::Pos2::new(750.0, 500.0),
         MGlobalColor::None,
@@ -759,21 +764,21 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (_e1, e1_view) = new_umlactivity_edge(
-        "",
+        "".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (initial.into(), initial_view.clone().into()),
         (object.clone().into(), object_view.clone().into()),
     );
     let (_e2, e2_view) = new_umlactivity_edge(
-        "",
+        "".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (object.into(), object_view.clone().into()),
         (decision1.clone().into(), decision1_view.clone().into()),
     );
     let (_e3, e3_view) = new_umlactivity_edge(
-        "[true]",
+        "[true]".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (decision1.clone().into(), decision1_view.clone().into()),
@@ -785,42 +790,42 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         (decision1.clone().into(), decision1_view.clone().into()),
     );
     let (_e4, e4_view) = new_umlactivity_edge(
-        "[false]",
+        "[false]".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (decision1.clone().into(), decision1_view.clone().into()),
         (procure.clone().into(), procure_view.clone().into()),
     );
     let (_e5, e5_view) = new_umlactivity_edge(
-        "",
+        "".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (ship.clone().into(), ship_view.clone().into()),
         (r#final.clone().into(), final_view.clone().into()),
     );
     let (_e6, e6_view) = new_umlactivity_edge(
-        "",
+        "".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (procure.clone().into(), procure_view.clone().into()),
         (decision2.clone().into(), decision2_view.clone().into()),
     );
     let (_e7, e7_view) = new_umlactivity_edge(
-        "",
+        "".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (signal.clone().into(), signal_view.clone().into()),
         (r#final.into(), final_view.clone().into()),
     );
     let (_e8, e8_view) = new_umlactivity_edge(
-        "[success]",
+        "[success]".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (decision2.clone().into(), decision2_view.clone().into()),
         (ship.into(), ship_view.clone().into()),
     );
     let (_e9, e9_view) = new_umlactivity_edge(
-        "[failure]",
+        "[failure]".to_arc(),
         UmlActivityEdgeKind::Regular,
         None,
         (decision2.into(), decision2_view.clone().into()),
@@ -828,16 +833,16 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (activity, activity_view) = new_umlactivity_activity(
-        "Order",
-        "",
-        "",
+        "Order".to_arc(),
+        "".to_arc(),
+        "".to_arc(),
         egui::Rect::from_x_y_ranges(100.0..=950.0, 100.0..=600.0),
         false,
     );
 
     let diagram = ERef::new(UmlActivityDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![activity.into()],
     ));
 
@@ -1620,8 +1625,8 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             with_edge_from: _,
         } => {
             let view = new_umlactivity_actionnode(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 *kind,
                 egui::Pos2::ZERO,
                 *background_color,
@@ -1648,7 +1653,7 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             name,
             with_edge_from: _,
         } => {
-            let view = new_umlactivity_decisionnode(name, egui::Pos2::ZERO).1;
+            let view = new_umlactivity_decisionnode(name.to_arc(), egui::Pos2::ZERO).1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1664,8 +1669,8 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             with_edge_from: _,
         } => {
             let view = new_umlactivity_objectnode(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 egui::Pos2::ZERO,
                 *background_color,
                 false,
@@ -1686,7 +1691,7 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             match link_type {
                 LinkType::Edge { name, kind } => {
                     let view = new_umlactivity_edge(
-                        name,
+                        name.to_arc(),
                         *kind,
                         None,
                         dummy_1_nonfinal.clone(),
@@ -1703,9 +1708,9 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             parameters,
         } => {
             let view = new_umlactivity_activity(
-                name,
-                stereotype,
-                parameters,
+                name.to_arc(),
+                stereotype.to_arc(),
+                parameters.to_arc(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(100.0, 50.0),
@@ -1718,8 +1723,8 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
         }
         UmlActivityToolStage::InterruptibleRegionStart { stereotype, name } => {
             let view = new_umlactivity_interruptibleregion(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(175.0, 75.0),
@@ -1735,8 +1740,8 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             section_name,
         } => {
             let ps = new_umlactivity_partitionsection(
-                section_name,
-                section_stereotype,
+                section_name.to_arc(),
+                section_stereotype.to_arc(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(175.0, 75.0),
@@ -1755,8 +1760,8 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
             background_color,
         } => {
             let view = new_umlactivity_note(
-                text,
-                stereotype,
+                text.to_arc(),
+                stereotype.to_arc(),
                 egui::Pos2::ZERO,
                 *align,
                 *background_color,
@@ -1768,8 +1773,8 @@ fn view_for_stage(s: &UmlActivityToolStage) -> UmlActivityElementView {
         }
         UmlActivityToolStage::NoteLinkStart => {
             let (d1, d1_view) = new_umlactivity_note(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 egui::Pos2::ZERO,
                 egui::Align2::CENTER_CENTER,
                 MGlobalColor::None,
@@ -2128,8 +2133,8 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 _,
             ) => {
                 let (_model, view) = new_umlactivity_actionnode(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *kind,
                     pos,
                     *background_color,
@@ -2163,7 +2168,7 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 },
                 _,
             ) => {
-                let (_model, view) = new_umlactivity_decisionnode(name, pos);
+                let (_model, view) = new_umlactivity_decisionnode(name.to_arc(), pos);
                 self.result = PartialUmlActivityElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2190,8 +2195,13 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 },
                 _,
             ) => {
-                let (_model, view) =
-                    new_umlactivity_objectnode(name, stereotype, pos, *background_color, true);
+                let (_model, view) = new_umlactivity_objectnode(
+                    name.to_arc(),
+                    stereotype.to_arc(),
+                    pos,
+                    *background_color,
+                    true,
+                );
                 self.result = PartialUmlActivityElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2205,8 +2215,15 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 },
                 _,
             ) => {
-                let view =
-                    new_umlactivity_note(text, stereotype, pos, *align, *background_color, true).1;
+                let view = new_umlactivity_note(
+                    text.to_arc(),
+                    stereotype.to_arc(),
+                    pos,
+                    *align,
+                    *background_color,
+                    true,
+                )
+                .1;
                 self.result = PartialUmlActivityElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2343,7 +2360,7 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                             .unwrap_or_else(|| q.get_root()) =>
                     {
                         let edge_view = new_umlactivity_edge(
-                            "",
+                            "".to_arc(),
                             UmlActivityEdgeKind::Regular,
                             None,
                             (source.model().as_nonfinal().unwrap(), source),
@@ -2431,7 +2448,7 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
 
                     let link_view: UmlActivityElementView = match link_type {
                         LinkType::Edge { name, kind } => new_umlactivity_edge(
-                            name,
+                            name.to_arc(),
                             *kind,
                             None,
                             (source.clone(), source_view),
@@ -2464,9 +2481,9 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let activity_view = new_umlactivity_activity(
-                    name,
-                    stereotype,
-                    parameters,
+                    name.to_arc(),
+                    stereotype.to_arc(),
+                    parameters.to_arc(),
                     egui::Rect::from_two_pos(*a, *b),
                     true,
                 )
@@ -2494,8 +2511,8 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let interruptible_view = new_umlactivity_interruptibleregion(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     egui::Rect::from_two_pos(*a, *b),
                     true,
                 )
@@ -2525,7 +2542,12 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let r = egui::Rect::from_two_pos(*a, *b);
-                let s = new_umlactivity_partitionsection(section_name, section_stereotype, r, true);
+                let s = new_umlactivity_partitionsection(
+                    section_name.to_arc(),
+                    section_stereotype.to_arc(),
+                    r,
+                    true,
+                );
                 let partition_view = new_umlactivity_partition(vec![s]).1;
 
                 self.try_spend();
@@ -2598,9 +2620,9 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
 }
 
 pub fn new_umlactivity_activity(
-    name: &str,
-    stereotype: &str,
-    parameters: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
+    parameters: Arc<str>,
     bounds_rect: egui::Rect,
     request_focus: bool,
 ) -> (ERef<UmlActivity>, ERef<ActivityViewT>) {
@@ -2929,8 +2951,8 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
 }
 
 pub fn new_umlactivity_interruptibleregion(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     bounds_rect: egui::Rect,
     request_focus: bool,
 ) -> (
@@ -3279,8 +3301,8 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionView {
                     }
                 };
                 let sibling = new_umlactivity_partitionsection(
-                    "New Partition Section",
-                    "",
+                    "New Partition Section".to_arc(),
+                    "".to_arc(),
                     egui::Rect::from_x_y_ranges(x_range, w.bounds_rect.y_range()),
                     true,
                 );
@@ -3984,8 +4006,8 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionView {
 }
 
 pub fn new_umlactivity_partitionsection(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     bounds_rect: egui::Rect,
     request_focus: bool,
 ) -> (
@@ -4989,8 +5011,8 @@ fn handle_nonfinal_node_button_click(
 }
 
 fn new_umlactivity_actionnode(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     kind: UmlActivityActionKind,
     position: egui::Pos2,
     background_color: MGlobalColor,
@@ -6433,7 +6455,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityFinalNodeView {
 }
 
 pub fn new_umlactivity_decisionnode(
-    name: &str,
+    name: Arc<str>,
     position: egui::Pos2,
 ) -> (
     ERef<UmlActivityDecisionNode>,
@@ -7264,8 +7286,8 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityForkNodeView {
 }
 
 pub fn new_umlactivity_objectnode(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     position: egui::Pos2,
     background_color: MGlobalColor,
     request_focus: bool,
@@ -7760,7 +7782,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityObjectNodeView {
 }
 
 pub fn new_umlactivity_edge(
-    name: &str,
+    name: Arc<str>,
     kind: UmlActivityEdgeKind,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (UmlActivityNonFinalNode, UmlActivityElementView),
@@ -8031,8 +8053,8 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
 }
 
 pub fn new_umlactivity_note(
-    text: &str,
-    stereotype: &str,
+    text: Arc<str>,
+    stereotype: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

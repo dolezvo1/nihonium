@@ -2353,7 +2353,10 @@ fn validate_undefformal_undefphase(
 mod test {
     use uuid::uuid;
 
-    use crate::domains::umlclass::umlclass_models::{UmlClass, UmlClassAssociation};
+    use crate::{
+        common::string_ext::StringExt,
+        domains::umlclass::umlclass_models::{UmlClass, UmlClassAssociation},
+    };
 
     use super::*;
 
@@ -2364,9 +2367,9 @@ mod test {
     fn new_class(id: u32, stereotype: &'static str, is_abstract: bool) -> ERef<UmlClass> {
         ERef::new(UmlClass::new(
             generate_modeluuid(id),
-            "",
-            stereotype,
-            "",
+            "".to_arc(),
+            stereotype.to_arc(),
+            "".to_arc(),
             is_abstract,
             Vec::new(),
             Vec::new(),
@@ -2380,7 +2383,8 @@ mod test {
         is_disjoint: bool,
         is_covering: bool,
     ) -> ERef<UmlClassGeneralization> {
-        let mut g = UmlClassGeneralization::new(generate_modeluuid(id), "", sources, targets);
+        let mut g =
+            UmlClassGeneralization::new(generate_modeluuid(id), "".to_arc(), sources, targets);
         g.set_is_disjoint = is_disjoint;
         g.set_is_covering = is_covering;
 
@@ -2395,19 +2399,19 @@ mod test {
     ) -> ERef<UmlClassAssociation> {
         ERef::new(UmlClassAssociation::new(
             generate_modeluuid(id),
-            stereotype,
-            "",
+            stereotype.to_arc(),
+            "".to_arc(),
             source,
-            "0..*",
+            "0..*".to_arc(),
             target,
-            "1..1",
+            "1..1".to_arc(),
         ))
     }
 
     fn new_diagram(elements: Vec<UmlClassElement>) -> ERef<UmlClassDiagram> {
         ERef::new(UmlClassDiagram::new(
             uuid!("10000000-0000-0000-0000-000000000000").into(),
-            "Test OntoUML Diagram",
+            "Test OntoUML Diagram".to_arc(),
             elements,
         ))
     }

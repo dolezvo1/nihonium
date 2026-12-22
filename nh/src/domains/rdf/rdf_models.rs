@@ -285,10 +285,10 @@ pub struct RdfDiagram {
 }
 
 impl RdfDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<RdfElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<RdfElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -511,10 +511,10 @@ pub struct RdfGraph {
 }
 
 impl RdfGraph {
-    pub fn new(uuid: ModelUuid, iri: &str, contained_elements: Vec<RdfElement>) -> Self {
+    pub fn new(uuid: ModelUuid, iri: Arc<str>, contained_elements: Vec<RdfElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            iri: iri.into(),
+            iri,
             contained_elements,
             comment: "".into(),
         }
@@ -630,12 +630,12 @@ pub struct RdfLiteral {
 }
 
 impl RdfLiteral {
-    pub fn new(uuid: ModelUuid, content: &str, datatype: &str, langtag: &str) -> Self {
+    pub fn new(uuid: ModelUuid, content: Arc<str>, datatype: Arc<str>, langtag: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            content: content.into(),
-            datatype: datatype.into(),
-            langtag: langtag.into(),
+            content,
+            datatype,
+            langtag,
             comment: "".into(),
         }
     }
@@ -704,10 +704,10 @@ pub struct RdfNode {
 }
 
 impl RdfNode {
-    pub fn new(uuid: ModelUuid, iri: &str) -> Self {
+    pub fn new(uuid: ModelUuid, iri: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            iri: iri.into(),
+            iri,
             comment: "".into(),
         }
     }
@@ -765,13 +765,13 @@ pub struct RdfPredicate {
 impl RdfPredicate {
     pub fn new(
         uuid: ModelUuid,
-        iri: &str,
+        iri: Arc<str>,
         source: ERef<RdfNode>,
         target: RdfTargettableElement,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            iri: iri.into(),
+            iri,
             source,
             target,
             comment: "".into(),

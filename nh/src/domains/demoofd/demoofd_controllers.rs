@@ -23,6 +23,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -650,30 +651,34 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(DemoOfdDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(DemoOfdDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (entity_membership, entity_membership_view) = new_demoofd_entitytype(
-        "MEMBERSHIP",
-        &"\n".repeat(21),
+        "MEMBERSHIP".to_arc(),
+        "\n".repeat(21).to_arc(),
         true,
         egui::Pos2::new(120.0, 50.0),
         false,
     );
 
     let (entity_started_membership, entity_started_membership_view) = new_demoofd_entitytype(
-        "STARTED MEMBERSHIP",
-        "starting day [DAY]",
+        "STARTED MEMBERSHIP".to_arc(),
+        "starting day [DAY]".to_arc(),
         true,
         egui::Pos2::new(325.0, 80.0),
         false,
     );
 
     let (event_started, event_started_view) = new_demoofd_eventtype(
-        "01",
-        "is started",
+        "01".to_arc(),
+        "is started".to_arc(),
         DemoTransactionKind::Performa,
         (
             entity_membership.clone(),
@@ -688,17 +693,17 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (entity_person, entity_person_view) = new_demoofd_entitytype(
-        "PERSON",
-        "day of birth [DAY]",
+        "PERSON".to_arc(),
+        "day of birth [DAY]".to_arc(),
         false,
         egui::Pos2::new(550.0, 50.0),
         false,
     );
 
     let (prop_member, prop_member_view) = new_demoofd_propertytype(
-        "",
-        "0..*",
-        "1..1",
+        "".to_arc(),
+        "0..*".to_arc(),
+        "1..1".to_arc(),
         None,
         (
             entity_started_membership.clone(),
@@ -708,8 +713,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (entity_year, entity_year_view) = new_demoofd_entitytype(
-        "[YEAR]",
-        "minimal age [NUMBER]\nannual fee [MONEY]\nmax members [NUMBER]",
+        "[YEAR]".to_arc(),
+        "minimal age [NUMBER]\nannual fee [MONEY]\nmax members [NUMBER]".to_arc(),
         false,
         egui::Pos2::new(550.0, 250.0),
         false,
@@ -717,7 +722,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram2 = ERef::new(DemoOfdDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![
             entity_membership.into(),
             event_started.into(),
@@ -1154,8 +1159,8 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
     match s {
         DemoOfdToolStage::Entity(data) => {
             let entity_view = new_demoofd_entitytype(
-                &data.name,
-                &data.properties,
+                data.name.to_arc(),
+                data.properties.to_arc(),
                 data.internal,
                 egui::Pos2::ZERO,
                 false,
@@ -1170,13 +1175,25 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
             transaction_kind,
             specialization,
         } => {
-            let d1 = new_demoofd_entitytype("dummy", "", true, egui::Pos2::ZERO, false);
+            let d1 = new_demoofd_entitytype(
+                "dummy".to_arc(),
+                "".to_arc(),
+                true,
+                egui::Pos2::ZERO,
+                false,
+            );
             let specialization = specialization.as_ref().map(|e| {
-                new_demoofd_entitytype(&e.name, &e.properties, e.internal, egui::Pos2::ZERO, false)
+                new_demoofd_entitytype(
+                    e.name.to_arc(),
+                    e.properties.to_arc(),
+                    e.internal,
+                    egui::Pos2::ZERO,
+                    false,
+                )
             });
             let event_view = new_demoofd_eventtype(
-                identifier,
-                name,
+                identifier.to_arc(),
+                name.to_arc(),
                 *transaction_kind,
                 (d1.0, d1.1.into()),
                 specialization,
@@ -1189,11 +1206,11 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
         }
         DemoOfdToolStage::LinkStart { link_type } => {
             let (p0, p1) = (egui::Pos2::ZERO, egui::Pos2::new(100.0, 50.0));
-            let d1 = new_demoofd_entitytype("dummy", "", true, p0, false);
-            let d2 = new_demoofd_entitytype("dummy", "", true, p1, false);
+            let d1 = new_demoofd_entitytype("dummy".to_arc(), "".to_arc(), true, p0, false);
+            let d2 = new_demoofd_entitytype("dummy".to_arc(), "".to_arc(), true, p1, false);
             let d3 = new_demoofd_eventtype(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 DemoTransactionKind::Performa,
                 (d1.0.clone(), d1.1.clone().into()),
                 None,
@@ -1201,8 +1218,8 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
                 false,
             );
             let d4 = new_demoofd_eventtype(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 DemoTransactionKind::Performa,
                 (d1.0.clone(), d1.1.clone().into()),
                 None,
@@ -1217,9 +1234,9 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
                     range_multiplicity,
                 } => {
                     let prop_view = new_demoofd_propertytype(
-                        name,
-                        domain_multiplicity,
-                        range_multiplicity,
+                        name.to_arc(),
+                        domain_multiplicity.to_arc(),
+                        range_multiplicity.to_arc(),
                         None,
                         (d1.0, d1.1.into()),
                         (d2.0, d2.1.into()),
@@ -1256,7 +1273,7 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
         }
         DemoOfdToolStage::PackageStart { name, kind } => {
             let package_view = new_demoofd_package(
-                name,
+                name.to_arc(),
                 *kind,
                 egui::Rect {
                     min: egui::Pos2::ZERO,
@@ -1272,9 +1289,15 @@ fn view_for_stage(s: &DemoOfdToolStage) -> DemoOfdElementView {
             text,
             align,
             background_color,
-        } => new_demoofd_note(text, egui::Pos2::ZERO, *align, *background_color, false)
-            .1
-            .into(),
+        } => new_demoofd_note(
+            text.to_arc(),
+            egui::Pos2::ZERO,
+            *align,
+            *background_color,
+            false,
+        )
+        .1
+        .into(),
         DemoOfdToolStage::EventEnd
         | DemoOfdToolStage::LinkEnd
         | DemoOfdToolStage::LinkAddEnding { .. }
@@ -1635,8 +1658,13 @@ impl Tool<DemoOfdDomain> for NaiveDemoOfdTool {
                 }),
                 _,
             ) => {
-                let (_, entity_view) =
-                    new_demoofd_entitytype(name, properties, *internal, pos, true);
+                let (_, entity_view) = new_demoofd_entitytype(
+                    name.to_arc(),
+                    properties.to_arc(),
+                    *internal,
+                    pos,
+                    true,
+                );
                 self.result = PartialDemoOfdElement::Some(entity_view.into());
                 self.event_lock = true;
             }
@@ -1667,7 +1695,7 @@ impl Tool<DemoOfdDomain> for NaiveDemoOfdTool {
                 },
                 _,
             ) => {
-                let view = new_demoofd_note(text, pos, *align, *background_color, true).1;
+                let view = new_demoofd_note(text.to_arc(), pos, *align, *background_color, true).1;
                 self.result = PartialDemoOfdElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -1764,8 +1792,8 @@ impl Tool<DemoOfdDomain> for NaiveDemoOfdTool {
                 ) => {
                     if !inner.read().specialization_entity_type.is_some() {
                         let (_, entity_view) = new_demoofd_entitytype(
-                            name,
-                            properties,
+                            name.to_arc(),
+                            properties.to_arc(),
                             *internal,
                             egui::Pos2::ZERO,
                             true,
@@ -1895,11 +1923,17 @@ impl Tool<DemoOfdDomain> for NaiveDemoOfdTool {
                     };
 
                     let spec = specialization.as_ref().map(|e| {
-                        new_demoofd_entitytype(&e.name, &e.properties, e.internal, *p, false)
+                        new_demoofd_entitytype(
+                            e.name.to_arc(),
+                            e.properties.to_arc(),
+                            e.internal,
+                            *p,
+                            false,
+                        )
                     });
                     let (_, event_view) = new_demoofd_eventtype(
-                        identifier,
-                        name,
+                        identifier.to_arc(),
+                        name.to_arc(),
                         *transaction_kind,
                         (source.clone(), base_view),
                         spec,
@@ -1945,9 +1979,9 @@ impl Tool<DemoOfdDomain> for NaiveDemoOfdTool {
                             domain_multiplicity,
                             range_multiplicity,
                         } => new_demoofd_propertytype(
-                            name,
-                            domain_multiplicity,
-                            range_multiplicity,
+                            name.to_arc(),
+                            domain_multiplicity.to_arc(),
+                            range_multiplicity.to_arc(),
                             None,
                             (source.clone(), source_view),
                             (dest.clone(), target_view),
@@ -2073,8 +2107,13 @@ impl Tool<DemoOfdDomain> for NaiveDemoOfdTool {
             {
                 self.current_stage = self.initial_stage.clone();
 
-                let package_view =
-                    new_demoofd_package(name, *kind, egui::Rect::from_two_pos(*a, *b), true).1;
+                let package_view = new_demoofd_package(
+                    name.to_arc(),
+                    *kind,
+                    egui::Rect::from_two_pos(*a, *b),
+                    true,
+                )
+                .1;
 
                 self.try_spend();
                 commands.push(InsensitiveCommand::HighlightAll(
@@ -2273,7 +2312,7 @@ impl PackageAdapter<DemoOfdDomain> for DemoOfdPackageAdapter {
 }
 
 fn new_demoofd_package(
-    name: &str,
+    name: Arc<str>,
     kind: DemoPackageKind,
     bounds_rect: egui::Rect,
     request_focus: bool,
@@ -2307,8 +2346,8 @@ fn new_demoofd_package_view(
 }
 
 fn new_demoofd_entitytype(
-    name: &str,
-    properties: &str,
+    name: Arc<str>,
+    properties: Arc<str>,
     is_internal: bool,
     position: egui::Pos2,
     request_focus: bool,
@@ -2982,8 +3021,8 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEntityView {
 }
 
 fn new_demoofd_eventtype(
-    identifier: &str,
-    name: &str,
+    identifier: Arc<str>,
+    name: Arc<str>,
     transaction_kind: DemoTransactionKind,
     base_entity_type: (ERef<DemoOfdEntityType>, DemoOfdElementView),
     specialization_entity_type: Option<(ERef<DemoOfdEntityType>, ERef<DemoOfdEntityView>)>,
@@ -3776,9 +3815,9 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEventView {
 }
 
 fn new_demoofd_propertytype(
-    name: &str,
-    domain_multiplicity: &str,
-    range_multiplicity: &str,
+    name: Arc<str>,
+    domain_multiplicity: Arc<str>,
+    range_multiplicity: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (ERef<DemoOfdEntityType>, DemoOfdElementView),
     target: (ERef<DemoOfdEntityType>, DemoOfdElementView),
@@ -4993,7 +5032,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdExclusionAdapter {
 }
 
 pub fn new_demoofd_note(
-    text: &str,
+    text: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

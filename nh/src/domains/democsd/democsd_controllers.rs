@@ -22,6 +22,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -569,7 +570,11 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(DemoCsdDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(DemoCsdDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
@@ -578,8 +583,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let mut controllers = Vec::<DemoCsdElementView>::new();
 
     let (client_model, client_view) = new_democsd_transactor(
-        "CTAR01",
-        "Client",
+        "CTAR01".to_arc(),
+        "Client".to_arc(),
         false,
         true,
         None,
@@ -591,8 +596,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     controllers.push(client_view.clone().into());
 
     let (tx1_model, tx1_view) = new_democsd_transaction(
-        "TK01",
-        "Sale completion",
+        "TK01".to_arc(),
+        "Sale completion".to_arc(),
         DemoTransactionKind::Performa,
         false,
         egui::Pos2::new(200.0, 400.0),
@@ -600,8 +605,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (ta1_model, ta1_view) = new_democsd_transactor(
-        "AR01",
-        "Sale completer",
+        "AR01".to_arc(),
+        "Sale completer".to_arc(),
         true,
         false,
         Some((tx1_model.clone(), tx1_view.clone())),
@@ -614,7 +619,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let initiator_link = new_democsd_link(
         DemoCsdLinkType::InitiatorLink,
-        "",
+        "".to_arc(),
         (client_model, client_view.into()),
         (tx1_model, tx1_view.into()),
     );
@@ -622,8 +627,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     controllers.push(initiator_link.1.into());
 
     let (tx2_model, tx2_view) = new_democsd_transaction(
-        "TK10",
-        "Sale transportation",
+        "TK10".to_arc(),
+        "Sale transportation".to_arc(),
         DemoTransactionKind::Performa,
         false,
         egui::Pos2::new(200.0, 600.0),
@@ -631,8 +636,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (ta_model, ta_view) = new_democsd_transactor(
-        "AR02",
-        "Sale transporter",
+        "AR02".to_arc(),
+        "Sale transporter".to_arc(),
         true,
         false,
         Some((tx2_model.clone(), tx2_view.clone())),
@@ -645,7 +650,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let wait_link = new_democsd_link(
         DemoCsdLinkType::WaitLink,
-        "",
+        "".to_arc(),
         (ta1_model, ta1_view.into()),
         (tx2_model.clone(), tx2_view.clone().into()),
     );
@@ -653,8 +658,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     controllers.push(wait_link.1.into());
 
     let (tx3_model, tx3_view) = new_democsd_transaction(
-        "TK11",
-        "Sale controlling",
+        "TK11".to_arc(),
+        "Sale controlling".to_arc(),
         DemoTransactionKind::Performa,
         false,
         egui::Pos2::new(400.0, 400.0),
@@ -662,8 +667,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (ta3_model, ta3_view) = new_democsd_transactor(
-        "AR03",
-        "Sale controller",
+        "AR03".to_arc(),
+        "Sale controller".to_arc(),
         true,
         false,
         Some((tx3_model, tx3_view)),
@@ -676,7 +681,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let access_link = new_democsd_link(
         DemoCsdLinkType::AccessLink,
-        "",
+        "".to_arc(),
         (ta3_model, ta3_view.into()),
         (tx2_model, tx2_view.into()),
     );
@@ -684,7 +689,11 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     controllers.push(access_link.1.into());
 
     {
-        let diagram = ERef::new(DemoCsdDiagram::new(ModelUuid::now_v7(), name, models));
+        let diagram = ERef::new(DemoCsdDiagram::new(
+            ModelUuid::now_v7(),
+            name.to_arc(),
+            models,
+        ));
         new_controlller(diagram, name.to_owned(), controllers)
     }
 }
@@ -1117,8 +1126,8 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
         } => {
             let tx = transaction.as_ref().map(|e| {
                 new_democsd_transaction(
-                    &e.identifier,
-                    &e.name,
+                    e.identifier.to_arc(),
+                    e.name.to_arc(),
                     e.kind,
                     false,
                     egui::Pos2::ZERO,
@@ -1127,8 +1136,8 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
                 )
             });
             new_democsd_transactor(
-                identifier,
-                name,
+                identifier.to_arc(),
+                name.to_arc(),
                 *internal,
                 *composite,
                 tx,
@@ -1140,8 +1149,8 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
             .into()
         }
         DemoCsdToolStage::Bank(data) => new_democsd_transaction(
-            &data.identifier,
-            &data.name,
+            data.identifier.to_arc(),
+            data.name.to_arc(),
             data.kind,
             false,
             egui::Pos2::new(100.0, 75.0),
@@ -1155,8 +1164,8 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
             multiplicity,
         } => {
             let d1 = new_democsd_transactor(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 false,
                 true,
                 None,
@@ -1165,8 +1174,8 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
                 false,
             );
             let d2 = new_democsd_transaction(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 DemoTransactionKind::Performa,
                 false,
                 egui::Pos2::new(100.0, 75.0),
@@ -1175,7 +1184,7 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
             );
             let v = new_democsd_link(
                 *link_type,
-                multiplicity,
+                multiplicity.to_arc(),
                 (d1.0, d1.1.into()),
                 (d2.0, d2.1.into()),
             )
@@ -1184,7 +1193,7 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
             v.into()
         }
         DemoCsdToolStage::PackageStart { name, kind } => new_democsd_package(
-            name,
+            name.to_arc(),
             *kind,
             egui::Rect {
                 min: egui::Pos2::ZERO,
@@ -1198,9 +1207,15 @@ fn view_for_stage(s: &DemoCsdToolStage) -> DemoCsdElementView {
             text,
             align,
             background_color,
-        } => new_democsd_note(text, egui::Pos2::ZERO, *align, *background_color, false)
-            .1
-            .into(),
+        } => new_democsd_note(
+            text.to_arc(),
+            egui::Pos2::ZERO,
+            *align,
+            *background_color,
+            false,
+        )
+        .1
+        .into(),
         DemoCsdToolStage::LinkEnd | DemoCsdToolStage::PackageEnd => unreachable!(),
     }
 }
@@ -1464,11 +1479,19 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
                 _,
             ) => {
                 let ta = transaction.as_ref().map(|e| {
-                    new_democsd_transaction(&e.identifier, &e.name, e.kind, false, pos, true, false)
+                    new_democsd_transaction(
+                        e.identifier.to_arc(),
+                        e.name.to_arc(),
+                        e.kind,
+                        false,
+                        pos,
+                        true,
+                        false,
+                    )
                 });
                 let (_client_model, client_view) = new_democsd_transactor(
-                    identifier,
-                    name,
+                    identifier.to_arc(),
+                    name.to_arc(),
                     *internal,
                     *composite,
                     ta,
@@ -1496,8 +1519,15 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
                 }),
                 _,
             ) => {
-                let (_bank_model, transaction_view) =
-                    new_democsd_transaction(identifier, name, *kind, false, pos, false, true);
+                let (_bank_model, transaction_view) = new_democsd_transaction(
+                    identifier.to_arc(),
+                    name.to_arc(),
+                    *kind,
+                    false,
+                    pos,
+                    false,
+                    true,
+                );
                 self.result = PartialDemoCsdElement::Some(transaction_view.into());
                 self.event_lock = true;
             }
@@ -1520,7 +1550,7 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
                 },
                 _,
             ) => {
-                let view = new_democsd_note(text, pos, *align, *background_color, true).1;
+                let view = new_democsd_note(text.to_arc(), pos, *align, *background_color, true).1;
                 self.result = PartialDemoCsdElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -1609,7 +1639,7 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
                     {
                         let edge_view = new_democsd_link(
                             DemoCsdLinkType::InitiatorLink,
-                            "",
+                            "".to_arc(),
                             (source.read().model.clone(), source.clone().into()),
                             (target.read().model.clone(), target.clone().into()),
                         )
@@ -1662,7 +1692,7 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
 
                     let link_view = new_democsd_link(
                         *link_type,
-                        multiplicity,
+                        multiplicity.to_arc(),
                         (source.clone(), source_view),
                         (target.clone(), target_view),
                     )
@@ -1686,8 +1716,13 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
             {
                 self.current_stage = self.initial_stage.clone();
 
-                let package_view =
-                    new_democsd_package(name, *kind, egui::Rect::from_two_pos(*a, *b), true).1;
+                let package_view = new_democsd_package(
+                    name.to_arc(),
+                    *kind,
+                    egui::Rect::from_two_pos(*a, *b),
+                    true,
+                )
+                .1;
 
                 self.try_spend();
                 commands.push(InsensitiveCommand::HighlightAll(
@@ -1889,7 +1924,7 @@ impl PackageAdapter<DemoCsdDomain> for DemoCsdPackageAdapter {
 }
 
 fn new_democsd_package(
-    name: &str,
+    name: Arc<str>,
     kind: DemoPackageKind,
     bounds_rect: egui::Rect,
     request_focus: bool,
@@ -1925,8 +1960,8 @@ fn new_democsd_package_view(
 // ---
 
 fn new_democsd_transactor(
-    identifier: &str,
-    name: &str,
+    identifier: Arc<str>,
+    name: Arc<str>,
     internal: bool,
     composite: bool,
     transaction: Option<(ERef<DemoCsdTransaction>, ERef<DemoCsdTransactionView>)>,
@@ -2937,8 +2972,8 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
 }
 
 fn new_democsd_transaction(
-    identifier: &str,
-    name: &str,
+    identifier: Arc<str>,
+    name: Arc<str>,
     kind: DemoTransactionKind,
     multiple: bool,
     position: egui::Pos2,
@@ -3489,7 +3524,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
 
 fn new_democsd_link(
     link_type: DemoCsdLinkType,
-    multiplicity: &str,
+    multiplicity: Arc<str>,
     source: (ERef<DemoCsdTransactor>, DemoCsdElementView),
     target: (ERef<DemoCsdTransaction>, DemoCsdElementView),
 ) -> (ERef<DemoCsdLink>, ERef<LinkViewT>) {
@@ -3739,7 +3774,7 @@ impl MulticonnectionAdapter<DemoCsdDomain> for DemoCsdLinkAdapter {
 }
 
 pub fn new_democsd_note(
-    text: &str,
+    text: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

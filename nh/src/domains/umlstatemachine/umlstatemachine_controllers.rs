@@ -14,6 +14,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use crate::common::views::multiconnection_view::{
@@ -655,7 +656,7 @@ fn new_controlller(
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let diagram = ERef::new(UmlStateMachineDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![],
     ));
     new_controlller(diagram, name.to_owned(), vec![])
@@ -668,8 +669,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         new_umlstatemachine_initialpseudostate(egui::Pos2::new(300.0, 275.0));
 
     let (operand1, operand1_view) = new_umlstatemachine_compositestate(
-        "operand1",
-        "",
+        "operand1".to_arc(),
+        "".to_arc(),
         Vec::new(),
         Vec::new(),
         egui::Pos2::new(450.0, 275.0),
@@ -677,8 +678,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (opentered, opentered_view) = new_umlstatemachine_compositestate(
-        "opEntered",
-        "",
+        "opEntered".to_arc(),
+        "".to_arc(),
         Vec::new(),
         Vec::new(),
         egui::Pos2::new(300.0, 400.0),
@@ -686,8 +687,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (operand2, operand2_view) = new_umlstatemachine_compositestate(
-        "operand2",
-        "",
+        "operand2".to_arc(),
+        "".to_arc(),
         Vec::new(),
         Vec::new(),
         egui::Pos2::new(450.0, 525.0),
@@ -695,8 +696,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (result, result_view) = new_umlstatemachine_compositestate(
-        "result",
-        "",
+        "result".to_arc(),
+        "".to_arc(),
         Vec::new(),
         Vec::new(),
         egui::Pos2::new(575.0, 400.0),
@@ -705,37 +706,37 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (_e1, e1_view) = new_umlstatemachine_edge(
-        "",
+        "".to_arc(),
         None,
         (initial1.clone().into(), initial1_view.clone().into()),
         (operand1.clone().into(), operand1_view.clone().into()),
     );
     let (_e2, e2_view) = new_umlstatemachine_edge(
-        "'+', '-', '*', '/'",
+        "'+', '-', '*', '/'".to_arc(),
         None,
         (operand1.clone().into(), operand1_view.clone().into()),
         (opentered.clone().into(), opentered_view.clone().into()),
     );
     let (_e3, e3_view) = new_umlstatemachine_edge(
-        "'0'..'9', '.'",
+        "'0'..'9', '.'".to_arc(),
         None,
         (opentered.clone().into(), opentered_view.clone().into()),
         (operand2.clone().into(), operand2_view.clone().into()),
     );
     let (_e4, e4_view) = new_umlstatemachine_edge(
-        "'='",
+        "'='".to_arc(),
         None,
         (operand2.clone().into(), operand2_view.clone().into()),
         (result.clone().into(), result_view.clone().into()),
     );
     let (_e5, e5_view) = new_umlstatemachine_edge(
-        "'+', '-', '*', '/'",
+        "'+', '-', '*', '/'".to_arc(),
         None,
         (result.clone().into(), result_view.clone().into()),
         (opentered.clone().into(), opentered_view.clone().into()),
     );
     let (_e6, e6_view) = new_umlstatemachine_edge(
-        "'0'..'9', '.'",
+        "'0'..'9', '.'".to_arc(),
         None,
         (result.clone().into(), result_view.clone().into()),
         (operand1.clone().into(), operand1_view.clone().into()),
@@ -746,8 +747,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (composite, composite_view) = new_umlstatemachine_compositestate(
-        "on",
-        "",
+        "on".to_arc(),
+        "".to_arc(),
         Vec::new(),
         vec![(composite_region, composite_region_view.clone())],
         egui::Pos2::ZERO,
@@ -760,21 +761,21 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (r#final, final_view) = new_umlstatemachine_finalstate(egui::Pos2::new(800.0, 700.0));
 
     let (_e21, e21_view) = new_umlstatemachine_edge(
-        "",
+        "".to_arc(),
         None,
         (initial2.clone().into(), initial2_view.clone().into()),
         (composite.clone().into(), composite_view.clone().into()),
     );
     let (_e22, e22_view) = new_umlstatemachine_edge(
-        "",
+        "".to_arc(),
         None,
         (composite.clone().into(), composite_view.clone().into()),
         (r#final.clone().into(), final_view.clone().into()),
     );
 
     let (activity, activity_view) = new_umlstatemachine_statemachine(
-        "Calculator",
-        "",
+        "Calculator".to_arc(),
+        "".to_arc(),
         false,
         egui::Rect::from_x_y_ranges(100.0..=900.0, 100.0..=800.0),
         false,
@@ -782,7 +783,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(UmlStateMachineDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![activity.into()],
     ));
 
@@ -1442,8 +1443,8 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
             with_edge_from: _,
         } => {
             let view = new_umlstatemachine_compositestate(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 Vec::new(),
                 Vec::new(),
                 egui::Pos2::ZERO,
@@ -1459,7 +1460,13 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
             guard,
             behavior,
         } => {
-            let view = new_umlstatemachine_internaltransition(trigger, guard, behavior, false).1;
+            let view = new_umlstatemachine_internaltransition(
+                trigger.to_arc(),
+                guard.to_arc(),
+                behavior.to_arc(),
+                false,
+            )
+            .1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1487,7 +1494,7 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
             match link_type {
                 LinkType::Edge { name } => {
                     let view = new_umlstatemachine_edge(
-                        name,
+                        name.to_arc(),
                         None,
                         dummy_1_nonfinal.clone(),
                         dummy_2_noninitial.clone(),
@@ -1503,8 +1510,8 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
             is_protocol,
         } => {
             let view = new_umlstatemachine_statemachine(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 *is_protocol,
                 egui::Rect {
                     min: egui::Pos2::ZERO,
@@ -1530,8 +1537,8 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
             );
             ps.1.write().refresh_buffers();
             let view = new_umlstatemachine_compositestate(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 Vec::new(),
                 vec![ps],
                 egui::Pos2::ZERO,
@@ -1549,8 +1556,8 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
             background_color,
         } => {
             let view = new_umlstatemachine_note(
-                text,
-                stereotype,
+                text.to_arc(),
+                stereotype.to_arc(),
                 egui::Pos2::ZERO,
                 *align,
                 *background_color,
@@ -1562,8 +1569,8 @@ fn view_for_stage(s: &UmlStateMachineToolStage) -> UmlStateMachineElementView {
         }
         UmlStateMachineToolStage::NoteLinkStart => {
             let (comment, comment_view) = new_umlstatemachine_note(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 egui::Pos2::ZERO,
                 egui::Align2::CENTER_CENTER,
                 MGlobalColor::None,
@@ -1914,8 +1921,8 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                 _,
             ) => {
                 let (_model, view) = new_umlstatemachine_compositestate(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     Vec::new(),
                     Vec::new(),
                     pos,
@@ -1959,8 +1966,8 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                 _,
             ) => {
                 let (_model, view) = new_umlstatemachine_note(
-                    text,
-                    stereotype,
+                    text.to_arc(),
+                    stereotype.to_arc(),
                     pos,
                     *align,
                     *background_color,
@@ -2016,8 +2023,12 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                 },
                 _,
             ) => {
-                let (_model, view) =
-                    new_umlstatemachine_internaltransition(trigger, guard, behavior, true);
+                let (_model, view) = new_umlstatemachine_internaltransition(
+                    trigger.to_arc(),
+                    guard.to_arc(),
+                    behavior.to_arc(),
+                    true,
+                );
                 self.result = PartialUmlStateMachineElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2130,7 +2141,7 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                             .unwrap_or_else(|| q.get_root()) =>
                     {
                         let edge_view = new_umlstatemachine_edge(
-                            "",
+                            "".to_arc(),
                             None,
                             (source.model().as_nonfinal().unwrap(), source),
                             (element.model().as_noninitial().unwrap(), element.clone()),
@@ -2191,7 +2202,7 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
 
                     let link_view: UmlStateMachineElementView = match link_type {
                         LinkType::Edge { name } => new_umlstatemachine_edge(
-                            name,
+                            name.to_arc(),
                             None,
                             (source.clone(), source_view),
                             (dest.clone(), target_view),
@@ -2223,8 +2234,8 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let view = new_umlstatemachine_statemachine(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *is_protocol,
                     egui::Rect::from_two_pos(*a, *b),
                     true,
@@ -2257,8 +2268,8 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                 let r = egui::Rect::from_two_pos(*a, *b);
                 let s = new_umlstatemachine_compositestateregion(r, false);
                 let view = new_umlstatemachine_compositestate(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     Vec::new(),
                     vec![s],
                     egui::Pos2::ZERO,
@@ -2334,8 +2345,8 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
 }
 
 pub fn new_umlstatemachine_statemachine(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     is_protocol: bool,
     bounds_rect: egui::Rect,
     request_focus: bool,
@@ -2661,8 +2672,8 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
 }
 
 pub fn new_umlstatemachine_compositestate(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     internal_transitions: Vec<(
         ERef<UmlStateMachineInternalTransition>,
         ERef<UmlStateMachineInternalTransitionView>,
@@ -3033,8 +3044,12 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     UmlStateMachineOrdinalMovement::Up => idx,
                     UmlStateMachineOrdinalMovement::Down => idx + 1,
                 };
-                let sibling =
-                    new_umlstatemachine_internaltransition("trigger", "", "doThing()", true);
+                let sibling = new_umlstatemachine_internaltransition(
+                    "trigger".to_arc(),
+                    "".to_arc(),
+                    "doThing()".to_arc(),
+                    true,
+                );
                 commands.push(InsensitiveCommand::HighlightAll(
                     false,
                     canvas::Highlight::SELECTED,
@@ -5037,9 +5052,9 @@ fn handle_button_click<'a>(
 }
 
 fn new_umlstatemachine_internaltransition(
-    trigger: &str,
-    guard: &str,
-    behavior: &str,
+    trigger: Arc<str>,
+    guard: Arc<str>,
+    behavior: Arc<str>,
     request_focus: bool,
 ) -> (
     ERef<UmlStateMachineInternalTransition>,
@@ -6540,7 +6555,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineFinalStateV
 }
 
 pub fn new_umlstatemachine_edge(
-    name: &str,
+    name: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (UmlStateMachineNonFinalNode, UmlStateMachineElementView),
     target: (UmlStateMachineNonInitialNode, UmlStateMachineElementView),
@@ -6770,8 +6785,8 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineEdgeAdapte
 }
 
 pub fn new_umlstatemachine_note(
-    text: &str,
-    stereotype: &str,
+    text: Arc<str>,
+    stereotype: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

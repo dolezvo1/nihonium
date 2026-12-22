@@ -535,10 +535,14 @@ pub struct UmlSequenceDiagramBoard {
 }
 
 impl UmlSequenceDiagramBoard {
-    pub fn new(uuid: ModelUuid, name: &str, elements: Vec<UmlSequenceStandaloneElement>) -> Self {
+    pub fn new(
+        uuid: ModelUuid,
+        name: Arc<str>,
+        elements: Vec<UmlSequenceStandaloneElement>,
+    ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             elements,
             comment: "".into(),
         }
@@ -837,14 +841,14 @@ pub struct UmlSequenceDiagram {
 impl UmlSequenceDiagram {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         vertical_elements: Vec<ERef<UmlSequenceLifeline>>,
         horizontal_elements: Vec<UmlSequenceHorizontalElement>,
         standalone_elements: Vec<UmlSequenceNonDiagramStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             vertical_elements,
             horizontal_elements,
             standalone_elements,
@@ -1059,11 +1063,11 @@ pub struct UmlSequenceLifeline {
 }
 
 impl UmlSequenceLifeline {
-    pub fn new(uuid: ModelUuid, name: &str, stereotype: &str) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, stereotype: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
-            stereotype: stereotype.into(),
+            name,
+            stereotype,
             comment: "".into(),
         }
     }
@@ -1172,8 +1176,8 @@ pub struct UmlSequenceMessage {
 impl UmlSequenceMessage {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
-        state_invariant: &str,
+        name: Arc<str>,
+        state_invariant: Arc<str>,
         synchronicity: UmlSequenceMessageSynchronicityKind,
         lifecycle: UmlSequenceMessageLifecycleKind,
         is_return: bool,
@@ -1183,8 +1187,8 @@ impl UmlSequenceMessage {
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
-            state_invariant: state_invariant.into(),
+            name,
+            state_invariant,
             synchronicity,
             lifecycle,
             is_return,
@@ -1347,7 +1351,7 @@ impl UmlSequenceCombinedFragment {
     pub fn new(
         uuid: ModelUuid,
         kind: UmlSequenceCombinedFragmentKind,
-        kind_argument: &str,
+        kind_argument: Arc<str>,
         end_behaviour: UmlSequenceActivationBehaviour,
         horizontal_span: HashSet<ModelUuid>,
         sections: Vec<ERef<UmlSequenceCombinedFragmentSection>>,
@@ -1355,7 +1359,7 @@ impl UmlSequenceCombinedFragment {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            kind_argument: kind_argument.into(),
+            kind_argument,
             end_behaviour,
             horizontal_span,
             sections,
@@ -1498,12 +1502,12 @@ pub struct UmlSequenceCombinedFragmentSection {
 impl UmlSequenceCombinedFragmentSection {
     pub fn new(
         uuid: ModelUuid,
-        guard: &str,
+        guard: Arc<str>,
         horizontal_elements: Vec<UmlSequenceHorizontalElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            guard: guard.into(),
+            guard,
             horizontal_elements,
         }
     }
@@ -1633,10 +1637,10 @@ pub struct UmlSequenceRef {
 }
 
 impl UmlSequenceRef {
-    pub fn new(uuid: ModelUuid, text: &str, horizontal_span: HashSet<ModelUuid>) -> Self {
+    pub fn new(uuid: ModelUuid, text: Arc<str>, horizontal_span: HashSet<ModelUuid>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
             horizontal_span,
         }
     }
@@ -1698,13 +1702,13 @@ pub struct UmlSequenceDurationConstraint {
 impl UmlSequenceDurationConstraint {
     pub fn new(
         uuid: ModelUuid,
-        text: &str,
+        text: Arc<str>,
         source: (bool, UmlSequenceHorizontalElement),
         target: (bool, UmlSequenceHorizontalElement),
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
             source: DurationEnding {
                 element: source.1,
                 end: source.0,
@@ -1767,10 +1771,10 @@ pub struct UmlSequenceNote {
 }
 
 impl UmlSequenceNote {
-    pub fn new(uuid: ModelUuid, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

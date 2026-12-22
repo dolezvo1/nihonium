@@ -255,10 +255,10 @@ pub struct DemoCsdDiagram {
 }
 
 impl DemoCsdDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<DemoCsdElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<DemoCsdElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -438,13 +438,13 @@ pub struct DemoCsdPackage {
 impl DemoCsdPackage {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         kind: DemoPackageKind,
         contained_elements: Vec<DemoCsdElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             contained_elements,
             comment: "".into(),
@@ -567,8 +567,8 @@ pub struct DemoCsdTransactor {
 impl DemoCsdTransactor {
     pub fn new(
         uuid: ModelUuid,
-        identifier: &str,
-        name: &str,
+        identifier: Arc<str>,
+        name: Arc<str>,
         internal: bool,
         composite: bool,
         transaction: Option<ERef<DemoCsdTransaction>>,
@@ -577,8 +577,8 @@ impl DemoCsdTransactor {
         Self {
             uuid: Arc::new(uuid),
 
-            identifier: identifier.into(),
-            name: name.into(),
+            identifier,
+            name,
             internal,
             composite,
             transaction: transaction.into(),
@@ -716,16 +716,16 @@ impl DemoCsdTransaction {
     pub fn new(
         uuid: ModelUuid,
         kind: DemoTransactionKind,
-        identifier: &str,
-        name: &str,
+        identifier: Arc<str>,
+        name: Arc<str>,
         multiple: bool,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
 
             kind,
-            identifier: identifier.into(),
-            name: name.into(),
+            identifier,
+            name,
             multiple,
 
             comment: "".into(),
@@ -813,14 +813,14 @@ impl DemoCsdLink {
     pub fn new(
         uuid: ModelUuid,
         link_type: DemoCsdLinkType,
-        multiplicity: &str,
+        multiplicity: Arc<str>,
         source: ERef<DemoCsdTransactor>,
         target: ERef<DemoCsdTransaction>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             link_type,
-            multiplicity: multiplicity.into(),
+            multiplicity,
             source,
             target,
             comment: "".into(),
@@ -887,10 +887,10 @@ pub struct DemoCsdNote {
 }
 
 impl DemoCsdNote {
-    pub fn new(uuid: ModelUuid, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

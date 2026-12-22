@@ -14,6 +14,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ResourceUuid, ViewUuid};
@@ -533,48 +534,52 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(NetworkDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(NetworkDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (internet, internet_view) = new_network_node(
-        "Cloud",
+        "Cloud".to_arc(),
         NetworkNodeKind::Cloud,
         egui::Pos2::new(200.0, 200.0),
         MGlobalColor::None,
         false,
     );
     let (router, router_view) = new_network_node(
-        "Router",
+        "Router".to_arc(),
         NetworkNodeKind::Router,
         egui::Pos2::new(300.0, 400.0),
         MGlobalColor::None,
         false,
     );
     let (swtch, swtch_view) = new_network_node(
-        "Switch",
+        "Switch".to_arc(),
         NetworkNodeKind::Switch,
         egui::Pos2::new(400.0, 200.0),
         MGlobalColor::None,
         false,
     );
     let (workstation, workstation_view) = new_network_node(
-        "Workstation",
+        "Workstation".to_arc(),
         NetworkNodeKind::Workstation,
         egui::Pos2::new(500.0, 400.0),
         MGlobalColor::None,
         false,
     );
     let (user, user_view) = new_network_user(
-        "User",
+        "User".to_arc(),
         NetworkUserKind::Normal,
         egui::Pos2::new(600.0, 200.0),
         MGlobalColor::None,
         false,
     );
     let (file, file_view) = new_network_file(
-        "File",
+        "File".to_arc(),
         NetworkFileKind::Certificate,
         egui::Pos2::new(700.0, 400.0),
         MGlobalColor::None,
@@ -624,7 +629,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(NetworkDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![
             internet.into(),
             router.into(),
@@ -1413,8 +1418,14 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             background_color,
             with_edge_from: _,
         } => {
-            let node_view =
-                new_network_node(name, *kind, egui::Pos2::ZERO, *background_color, false).1;
+            let node_view = new_network_node(
+                name.to_arc(),
+                *kind,
+                egui::Pos2::ZERO,
+                *background_color,
+                false,
+            )
+            .1;
             node_view.into()
         }
         NetworkToolStage::User {
@@ -1423,8 +1434,14 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             background_color,
             with_edge_from: _,
         } => {
-            let user_view =
-                new_network_user(name, *kind, egui::Pos2::ZERO, *background_color, false).1;
+            let user_view = new_network_user(
+                name.to_arc(),
+                *kind,
+                egui::Pos2::ZERO,
+                *background_color,
+                false,
+            )
+            .1;
             user_view.into()
         }
         NetworkToolStage::File {
@@ -1433,8 +1450,14 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             background_color,
             with_edge_from: _,
         } => {
-            let file_view =
-                new_network_file(name, *kind, egui::Pos2::ZERO, *background_color, false).1;
+            let file_view = new_network_file(
+                name.to_arc(),
+                *kind,
+                egui::Pos2::ZERO,
+                *background_color,
+                false,
+            )
+            .1;
             file_view.into()
         }
         NetworkToolStage::Location {
@@ -1442,7 +1465,7 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             kind,
             with_edge_from: _,
         } => {
-            let view = new_network_location(name, *kind, egui::Pos2::ZERO, false).1;
+            let view = new_network_location(name.to_arc(), *kind, egui::Pos2::ZERO, false).1;
             view.into()
         }
         NetworkToolStage::AssociationStart {
@@ -1452,14 +1475,14 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             color,
         } => {
             let d1 = new_network_user(
-                "dummy",
+                "dummy".to_arc(),
                 NetworkUserKind::Normal,
                 egui::Pos2::ZERO,
                 MGlobalColor::None,
                 false,
             );
             let d2 = new_network_node(
-                "dummy",
+                "dummy".to_arc(),
                 NetworkNodeKind::Workstation,
                 egui::Pos2::new(100.0, 75.0),
                 MGlobalColor::None,
@@ -1479,7 +1502,7 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
         }
         NetworkToolStage::ContainerStart { name } => {
             let container_view = new_network_container(
-                name,
+                name.to_arc(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(100.0, 50.0),
@@ -1494,9 +1517,15 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             align,
             background_color,
             with_edge_from: _,
-        } => new_network_note(text, egui::Pos2::ZERO, *align, *background_color, false)
-            .1
-            .into(),
+        } => new_network_note(
+            text.to_arc(),
+            egui::Pos2::ZERO,
+            *align,
+            *background_color,
+            false,
+        )
+        .1
+        .into(),
         NetworkToolStage::AssociationEnd | NetworkToolStage::ContainerEnd => unreachable!(),
     }
 }
@@ -1756,7 +1785,8 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 },
                 _,
             ) => {
-                let (_, node_view) = new_network_node(name, *kind, pos, *background_color, true);
+                let (_, node_view) =
+                    new_network_node(name.to_arc(), *kind, pos, *background_color, true);
                 self.result = PartialNetworkElement::Some(node_view.into());
                 self.event_lock = true;
             }
@@ -1770,7 +1800,8 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 },
                 _,
             ) => {
-                let (_, user_view) = new_network_user(name, *kind, pos, *background_color, true);
+                let (_, user_view) =
+                    new_network_user(name.to_arc(), *kind, pos, *background_color, true);
                 self.result = PartialNetworkElement::Some(user_view.into());
                 self.event_lock = true;
             }
@@ -1784,7 +1815,8 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 },
                 _,
             ) => {
-                let (_, file_view) = new_network_file(name, *kind, pos, *background_color, true);
+                let (_, file_view) =
+                    new_network_file(name.to_arc(), *kind, pos, *background_color, true);
                 self.result = PartialNetworkElement::Some(file_view.into());
                 self.event_lock = true;
             }
@@ -1797,7 +1829,7 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 },
                 _,
             ) => {
-                let (_, view) = new_network_location(name, *kind, pos, true);
+                let (_, view) = new_network_location(name.to_arc(), *kind, pos, true);
                 self.result = PartialNetworkElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -1821,7 +1853,7 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 },
                 _,
             ) => {
-                let view = new_network_note(text, pos, *align, *background_color, true).1;
+                let view = new_network_note(text.to_arc(), pos, *align, *background_color, true).1;
                 self.result = PartialNetworkElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -1996,7 +2028,7 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let container_view =
-                    new_network_container(name, egui::Rect::from_two_pos(*a, *b), true).1;
+                    new_network_container(name.to_arc(), egui::Rect::from_two_pos(*a, *b), true).1;
 
                 self.try_spend();
                 commands.push(InsensitiveCommand::HighlightAll(
@@ -2022,7 +2054,7 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
 }
 
 fn new_network_container(
-    name: &str,
+    name: Arc<str>,
     bounds_rect: egui::Rect,
     request_focus: bool,
 ) -> (ERef<NetworkContainer>, ERef<PackageViewT>) {
@@ -2351,7 +2383,7 @@ fn pick_custom_image(
 }
 
 fn new_network_node(
-    name: &str,
+    name: Arc<str>,
     kind: NetworkNodeKind,
     position: egui::Pos2,
     background_color: MGlobalColor,
@@ -3550,7 +3582,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
 }
 
 fn new_network_user(
-    name: &str,
+    name: Arc<str>,
     kind: NetworkUserKind,
     position: egui::Pos2,
     background_color: MGlobalColor,
@@ -4240,7 +4272,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
 }
 
 fn new_network_file(
-    name: &str,
+    name: Arc<str>,
     kind: NetworkFileKind,
     position: egui::Pos2,
     background_color: MGlobalColor,
@@ -4812,7 +4844,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
 }
 
 fn new_network_location(
-    name: &str,
+    name: Arc<str>,
     kind: NetworkLocationKind,
     position: egui::Pos2,
     request_focus: bool,
@@ -5973,7 +6005,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
 }
 
 pub fn new_network_note(
-    text: &str,
+    text: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

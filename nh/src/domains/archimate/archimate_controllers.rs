@@ -14,6 +14,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use crate::common::views::multiconnection_view::{
@@ -523,14 +524,18 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(ArchiMateDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(ArchiMateDiagram::new(
+        ModelUuid::now_v7(),
+        name.into(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (createreservation, createreservation_view) = new_archimate_concept(
-        "Create a Reservation",
-        "Objective",
+        "Create a Reservation".into(),
+        "Objective".into(),
         ArchiMateConceptKind::Goal,
         egui::Pos2::new(200.0, 100.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -540,8 +545,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     createreservation_view.write().refresh_buffers();
 
     let (bookingcreation, bookingcreation_view) = new_archimate_concept(
-        "Booking Creation",
-        "",
+        "Booking Creation".into(),
+        "".into(),
         ArchiMateConceptKind::Capability,
         egui::Pos2::new(400.0, 100.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -550,8 +555,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (phone, phone_view) = new_archimate_concept(
-        "Phone",
-        "",
+        "Phone".into(),
+        "".into(),
         ArchiMateConceptKind::BusinessInterface,
         egui::Pos2::new(300.0, 300.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -560,8 +565,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (client, client_view) = new_archimate_concept(
-        "Client",
-        "",
+        "Client".into(),
+        "".into(),
         ArchiMateConceptKind::BusinessActor,
         egui::Pos2::new(200.0, 500.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -570,8 +575,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (bookb, bookb_view) = new_archimate_concept(
-        "Book",
-        "",
+        "Book".into(),
+        "".into(),
         ArchiMateConceptKind::Service,
         egui::Pos2::new(400.0, 500.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -580,8 +585,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (web, web_view) = new_archimate_concept(
-        "Web Front-End",
-        "",
+        "Web Front-End".into(),
+        "".into(),
         ArchiMateConceptKind::ApplicationInterface,
         egui::Pos2::new(200.0, 700.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -590,8 +595,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (booka, booka_view) = new_archimate_concept(
-        "Book",
-        "",
+        "Book".into(),
+        "".into(),
         ArchiMateConceptKind::Service,
         egui::Pos2::new(400.0, 700.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -600,8 +605,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (bookingsystem, bookingsystem_view) = new_archimate_concept(
-        "Booking System",
-        "",
+        "Booking System".into(),
+        "".into(),
         ArchiMateConceptKind::ApplicationComponent,
         egui::Pos2::new(200.0, 900.0),
         ArchiMateConceptRenderStyle::Icon,
@@ -610,8 +615,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (node, node_view) = new_archimate_concept(
-        "Server",
-        "",
+        "Server".into(),
+        "".into(),
         ArchiMateConceptKind::Node,
         egui::Pos2::new(400.0, 900.0),
         ArchiMateConceptRenderStyle::Icon,
@@ -620,8 +625,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (location, location_view) = new_archimate_concept(
-        "Headquarters",
-        "",
+        "Headquarters".into(),
+        "".into(),
         ArchiMateConceptKind::Location,
         egui::Pos2::new(600.0, 900.0),
         ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -631,8 +636,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let (e1, e1_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Serving,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (phone.clone(), phone_view.clone().into()),
         (client.clone(), client_view.clone().into()),
@@ -640,8 +645,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (e2, e2_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Assignment,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (phone.clone(), phone_view.clone().into()),
         (bookb.clone(), bookb_view.clone().into()),
@@ -649,8 +654,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (e3, e3_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Serving,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (web.clone(), web_view.clone().into()),
         (client.clone(), client_view.clone().into()),
@@ -658,8 +663,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (e4, e4_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Assignment,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (web.clone(), web_view.clone().into()),
         (booka.clone(), booka_view.clone().into()),
@@ -667,8 +672,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (e5, e5_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Realization,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (booka.clone(), booka_view.clone().into()),
         (bookb.clone(), bookb_view.clone().into()),
@@ -676,8 +681,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (e6, e6_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Composition,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (bookingsystem.clone(), bookingsystem_view.clone().into()),
         (web.clone(), web_view.clone().into()),
@@ -685,8 +690,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (e7, e7_view) = new_archimate_relationship(
         ArchiMateRelationshipKind::Realization,
-        "",
-        "",
+        "".into(),
+        "".into(),
         None,
         (bookingsystem.clone(), bookingsystem_view.clone().into()),
         (booka.clone(), booka_view.clone().into()),
@@ -695,7 +700,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(ArchiMateDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.into(),
         vec![
             createreservation.into(),
             bookingcreation.into(),
@@ -1337,8 +1342,8 @@ fn view_for_stage(s: &ArchiMateToolStage) -> ArchiMateElementView {
             with_edge_from: _,
         } => {
             let node_view = new_archimate_concept(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 *kind,
                 egui::Pos2::ZERO,
                 ArchiMateConceptRenderStyle::Icon,
@@ -1356,8 +1361,8 @@ fn view_for_stage(s: &ArchiMateToolStage) -> ArchiMateElementView {
             color,
         } => {
             let d1 = new_archimate_concept(
-                "dummy",
-                "",
+                "dummy".into(),
+                "".into(),
                 ArchiMateConceptKind::Node,
                 egui::Pos2::ZERO,
                 ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -1365,8 +1370,8 @@ fn view_for_stage(s: &ArchiMateToolStage) -> ArchiMateElementView {
                 false,
             );
             let d2 = new_archimate_concept(
-                "dummy",
-                "",
+                "dummy".into(),
+                "".into(),
                 ArchiMateConceptKind::Node,
                 egui::Pos2::new(100.0, 75.0),
                 ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -1376,8 +1381,8 @@ fn view_for_stage(s: &ArchiMateToolStage) -> ArchiMateElementView {
 
             let association_view = new_archimate_relationship(
                 *kind,
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 None,
                 (d1.0, d1.1.into()),
                 (d2.0, d2.1.into()),
@@ -1586,8 +1591,8 @@ impl Tool<ArchiMateDomain> for NaiveArchiMateTool {
                 _,
             ) => {
                 let view = new_archimate_concept(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *kind,
                     pos,
                     ArchiMateConceptRenderStyle::BoxWithIcon,
@@ -1682,8 +1687,8 @@ impl Tool<ArchiMateDomain> for NaiveArchiMateTool {
                     {
                         let edge_view = new_archimate_relationship(
                             ArchiMateRelationshipKind::AssociationUndirected,
-                            "",
-                            "",
+                            "".to_arc(),
+                            "".to_arc(),
                             None,
                             (source_model, source.clone()),
                             (target_model, element.clone()),
@@ -1738,8 +1743,8 @@ impl Tool<ArchiMateDomain> for NaiveArchiMateTool {
 
                     let association_view = new_archimate_relationship(
                         *kind,
-                        name,
-                        stereotype,
+                        name.to_arc(),
+                        stereotype.to_arc(),
                         None,
                         (source.clone(), source_view),
                         (target.clone(), target_view),
@@ -1851,8 +1856,8 @@ fn handle_element_button_click(
 }
 
 fn new_archimate_concept(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     kind: ArchiMateConceptKind,
     position: egui::Pos2,
     render_style: ArchiMateConceptRenderStyle,
@@ -3711,8 +3716,8 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
 
 fn new_archimate_relationship(
     kind: ArchiMateRelationshipKind,
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (ERef<ArchiMateConcept>, ArchiMateElementView),
     target: (ERef<ArchiMateConcept>, ArchiMateElementView),

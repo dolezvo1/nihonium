@@ -19,6 +19,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use crate::common::views::multiconnection_view::{
@@ -1029,7 +1030,7 @@ fn new_controlller(
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let diagram = ERef::new(UmlSequenceDiagramBoard::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![],
     ));
     new_controlller(diagram, name.to_owned(), vec![])
@@ -1037,30 +1038,30 @@ pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (user_model, user_view) = new_umlsequence_lifeline(
-        "User",
-        "",
+        "User".to_arc(),
+        "".to_arc(),
         UmlSequenceLifelineRenderStyle::StickFigure,
         MGlobalColor::None,
         false,
     );
     let (service1_model, service1_view) = new_umlsequence_lifeline(
-        "Auth server",
-        "",
+        "Auth server".to_arc(),
+        "".to_arc(),
         UmlSequenceLifelineRenderStyle::Object,
         MGlobalColor::None,
         false,
     );
     let (service2_model, service2_view) = new_umlsequence_lifeline(
-        "Database",
-        "",
+        "Database".to_arc(),
+        "".to_arc(),
         UmlSequenceLifelineRenderStyle::Database,
         MGlobalColor::None,
         false,
     );
 
     let (message1_model, message1_view) = new_umlsequence_message(
-        "request",
-        "",
+        "request".to_arc(),
+        "".to_arc(),
         UmlSequenceMessageSynchronicityKind::Synchronous,
         UmlSequenceMessageLifecycleKind::None,
         false,
@@ -1071,8 +1072,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         (service1_model.clone(), service1_view.clone().into()),
     );
     let (message2_model, message2_view) = new_umlsequence_message(
-        "database query",
-        "",
+        "database query".to_arc(),
+        "".to_arc(),
         UmlSequenceMessageSynchronicityKind::Synchronous,
         UmlSequenceMessageLifecycleKind::None,
         false,
@@ -1084,7 +1085,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (ref_model, ref_view) = new_umlsequence_ref(
-        "Request revalidation or terminate",
+        "Request revalidation or terminate".to_arc(),
         [
             *user_model.read().uuid,
             *service1_model.read().uuid,
@@ -1097,17 +1098,17 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let (combined_fragment_section1_model, combined_fragment_section1_view) =
         new_umlsequence_combinedfragmentsection(
-            "invalid token",
+            "invalid token".to_arc(),
             vec![(ref_model.into(), ref_view.into())],
         );
     let (combined_fragment_section2_model, combined_fragment_section2_view) =
         new_umlsequence_combinedfragmentsection(
-            "token valid",
+            "token valid".to_arc(),
             vec![(message2_model.clone().into(), message2_view.clone().into())],
         );
     let (combined_fragment_model, combined_fragment_view) = new_umlsequence_combinedfragment(
         UmlSequenceCombinedFragmentKind::Alt,
-        "",
+        "".to_arc(),
         UmlSequenceActivationBehaviour::ContinueFirstVariant,
         [
             *user_model.read().uuid,
@@ -1129,7 +1130,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (dc_model, dc_view) = new_umlsequence_durationconstraint(
-        "<10ms",
+        "<10ms".to_arc(),
         580.0,
         (
             false,
@@ -1140,7 +1141,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (diagram_model, diagram_view) = new_umlsequence_diagram(
-        "Diagram",
+        "Diagram".to_arc(),
         vec![
             (user_model, user_view),
             (service1_model, service1_view),
@@ -1161,7 +1162,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(UmlSequenceDiagramBoard::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![diagram_model.into()],
     ));
     new_controlller(diagram, name.to_owned(), vec![diagram_view.into()])
@@ -1693,7 +1694,7 @@ fn view_for_stage(s: &UmlSequenceToolStage) -> UmlSequenceElementView {
     match s {
         UmlSequenceToolStage::DiagramStart => {
             let diagram_view = new_umlsequence_diagram(
-                "Diagram",
+                "Diagram".to_arc(),
                 Vec::new(),
                 Vec::new(),
                 Vec::new(),
@@ -1710,11 +1711,12 @@ fn view_for_stage(s: &UmlSequenceToolStage) -> UmlSequenceElementView {
             end_behaviour,
         } => {
             let combined_fragment_view = {
-                let section = new_umlsequence_combinedfragmentsection("no errors", Vec::new());
+                let section =
+                    new_umlsequence_combinedfragmentsection("no errors".to_arc(), Vec::new());
                 section.1.write().refresh_buffers();
                 new_umlsequence_combinedfragment(
                     *kind,
-                    "",
+                    "".to_arc(),
                     *end_behaviour,
                     HashSet::new(),
                     vec![section],
@@ -1730,22 +1732,27 @@ fn view_for_stage(s: &UmlSequenceToolStage) -> UmlSequenceElementView {
             render_style,
             background_color,
         } => {
-            let lifeline_view =
-                new_umlsequence_lifeline(name, stereotype, *render_style, *background_color, false)
-                    .1;
+            let lifeline_view = new_umlsequence_lifeline(
+                name.to_arc(),
+                stereotype.to_arc(),
+                *render_style,
+                *background_color,
+                false,
+            )
+            .1;
             lifeline_view.into()
         }
         UmlSequenceToolStage::LinkStart { link_type } => {
             let d1 = new_umlsequence_lifeline(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 UmlSequenceLifelineRenderStyle::StickFigure,
                 MGlobalColor::None,
                 false,
             );
             let d2 = new_umlsequence_lifeline(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 UmlSequenceLifelineRenderStyle::Object,
                 MGlobalColor::None,
                 false,
@@ -1763,8 +1770,8 @@ fn view_for_stage(s: &UmlSequenceToolStage) -> UmlSequenceElementView {
                     state_invariant,
                 } => {
                     let message_view = new_umlsequence_message(
-                        name,
-                        state_invariant,
+                        name.to_arc(),
+                        state_invariant.to_arc(),
                         *synchronicity_kind,
                         UmlSequenceMessageLifecycleKind::None,
                         *is_return,
@@ -1781,16 +1788,16 @@ fn view_for_stage(s: &UmlSequenceToolStage) -> UmlSequenceElementView {
             }
         }
         UmlSequenceToolStage::RefStart { text } => {
-            let ref_view = new_umlsequence_ref(text, HashSet::new(), false).1;
+            let ref_view = new_umlsequence_ref(text.to_arc(), HashSet::new(), false).1;
             ref_view.write().refresh_buffers();
             ref_view.into()
         }
         UmlSequenceToolStage::DurationConstraintY1 { text } => {
-            let d = new_umlsequence_ref("dummy", HashSet::new(), false);
+            let d = new_umlsequence_ref("dummy".to_arc(), HashSet::new(), false);
             d.1.write().refresh_buffers();
             d.1.write().bounds_rect = egui::Rect::from_x_y_ranges(20.0..=40.0, 0.0..=50.0);
             let view = new_umlsequence_durationconstraint(
-                text,
+                text.to_arc(),
                 0.0,
                 (false, d.0.clone().into(), d.1.clone().into()),
                 (true, d.0.into(), d.1.into()),
@@ -1803,9 +1810,15 @@ fn view_for_stage(s: &UmlSequenceToolStage) -> UmlSequenceElementView {
             text,
             align,
             background_color,
-        } => new_umlsequence_note(text, egui::Pos2::ZERO, *align, *background_color, false)
-            .1
-            .into(),
+        } => new_umlsequence_note(
+            text.to_arc(),
+            egui::Pos2::ZERO,
+            *align,
+            *background_color,
+            false,
+        )
+        .1
+        .into(),
         UmlSequenceToolStage::NoteLinkStart => todo!(),
 
         UmlSequenceToolStage::DiagramEnd
@@ -2116,8 +2129,8 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                 _,
             ) => {
                 let (_class_model, class_view) = new_umlsequence_lifeline(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *render_style,
                     *background_color,
                     true,
@@ -2155,7 +2168,8 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                 },
                 PartialUmlSequenceElement::None,
             ) => {
-                let view = new_umlsequence_note(text, pos, *align, *background_color, true).1;
+                let view =
+                    new_umlsequence_note(text.to_arc(), pos, *align, *background_color, true).1;
                 self.result = PartialUmlSequenceElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2270,7 +2284,7 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                 self.current_stage = UmlSequenceToolStage::DiagramStart;
 
                 let (_diagram_model, diagram_view) = new_umlsequence_diagram(
-                    "Diagram",
+                    "Diagram".to_arc(),
                     Vec::new(),
                     Vec::new(),
                     Vec::new(),
@@ -2316,10 +2330,10 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                 {
                     self.current_stage = self.initial_stage.clone();
 
-                    let section = new_umlsequence_combinedfragmentsection("", Vec::new());
+                    let section = new_umlsequence_combinedfragmentsection("".to_arc(), Vec::new());
                     let cf_view = new_umlsequence_combinedfragment(
                         *kind,
-                        "",
+                        "".to_arc(),
                         *end_behaviour,
                         [source_uuid, target_uuid].into_iter().collect(),
                         vec![section],
@@ -2372,8 +2386,8 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                             new_activation_color,
                             state_invariant,
                         } => new_umlsequence_message(
-                            name,
-                            state_invariant,
+                            name.to_arc(),
+                            state_invariant.to_arc(),
                             *synchronicity_kind,
                             UmlSequenceMessageLifecycleKind::None,
                             *is_return,
@@ -2419,7 +2433,7 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                     self.current_stage = self.initial_stage.clone();
 
                     let ref_view = new_umlsequence_ref(
-                        text,
+                        text.to_arc(),
                         [source_uuid, target_uuid].into_iter().collect(),
                         true,
                     )
@@ -2455,7 +2469,7 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
                     self.current_stage = self.initial_stage.clone();
 
                     let dc_view = new_umlsequence_durationconstraint(
-                        text,
+                        text.to_arc(),
                         *x,
                         (y1.0, y1.1.clone(), y1_view),
                         (y2.0, y2.1.clone(), y2_view),
@@ -2514,7 +2528,7 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
 }
 
 pub fn new_umlsequence_diagram(
-    name: &str,
+    name: Arc<str>,
     lifelines: Vec<(ERef<UmlSequenceLifeline>, ERef<UmlSequenceLifelineView>)>,
     horizontals: Vec<(
         UmlSequenceHorizontalElement,
@@ -4215,7 +4229,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
 
 pub fn new_umlsequence_combinedfragment(
     kind: UmlSequenceCombinedFragmentKind,
-    kind_argument: &str,
+    kind_argument: Arc<str>,
     end_behaviour: UmlSequenceActivationBehaviour,
     horizontal_span: HashSet<ModelUuid>,
     sections: Vec<(
@@ -4302,9 +4316,10 @@ impl UmlSequenceCombinedFragmentView {
         UmlSequenceElementOrVertex,
         UmlSequencePropChange,
     > {
-        let v: UmlSequenceElementView = new_umlsequence_combinedfragmentsection("", Vec::new())
-            .1
-            .into();
+        let v: UmlSequenceElementView =
+            new_umlsequence_combinedfragmentsection("".to_arc(), Vec::new())
+                .1
+                .into();
         InsensitiveCommand::AddDependency {
             target: *self.uuid,
             bucket: HORIZONTALS_BUCKET,
@@ -5217,7 +5232,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
 }
 
 pub fn new_umlsequence_combinedfragmentsection(
-    guard: &str,
+    guard: Arc<str>,
     horizontals: Vec<(
         UmlSequenceHorizontalElement,
         UmlSequenceHorizontalElementView,
@@ -6106,8 +6121,8 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentSec
 }
 
 pub fn new_umlsequence_lifeline(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     render_style: UmlSequenceLifelineRenderStyle,
     background_color: MGlobalColor,
     request_focus: bool,
@@ -7013,8 +7028,8 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
 }
 
 pub fn new_umlsequence_message(
-    name: &str,
-    state_invariant: &str,
+    name: Arc<str>,
+    state_invariant: Arc<str>,
     synchronicity: UmlSequenceMessageSynchronicityKind,
     lifecycle: UmlSequenceMessageLifecycleKind,
     is_return: bool,
@@ -7792,7 +7807,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
 }
 
 pub fn new_umlsequence_ref(
-    text: &str,
+    text: Arc<str>,
     horizontal_span: HashSet<ModelUuid>,
     request_focus: bool,
 ) -> (ERef<UmlSequenceRef>, ERef<UmlSequenceRefView>) {
@@ -8267,7 +8282,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceRefView {
 }
 
 pub fn new_umlsequence_durationconstraint(
-    name: &str,
+    name: Arc<str>,
     pos_x: f32,
     source: (bool, UmlSequenceHorizontalElement, UmlSequenceElementView),
     target: (bool, UmlSequenceHorizontalElement, UmlSequenceElementView),
@@ -8699,7 +8714,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDurationConstraintV
 }
 
 pub fn new_umlsequence_note(
-    text: &str,
+    text: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,
@@ -9251,9 +9266,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
         let modelish = if let Some(UmlSequenceElement::Note(m)) = m.get(&old_model.uuid) {
             m.clone()
         } else {
-            let modelish = ERef::new(UmlSequenceNote::new(model_uuid, &old_model.text));
-            m.insert(*old_model.uuid, modelish.clone().into());
-            modelish
+            old_model.deep_copy_clone_inner(model_uuid, m)
         };
 
         let cloneish = ERef::new(Self {

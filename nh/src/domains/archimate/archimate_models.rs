@@ -223,10 +223,10 @@ pub struct ArchiMateDiagram {
 }
 
 impl ArchiMateDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<ArchiMateElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<ArchiMateElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -730,15 +730,15 @@ impl ArchiMateConcept {
     pub fn new(
         uuid: ModelUuid,
         kind: ArchiMateConceptKind,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         contained_elements: Vec<ArchiMateElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -964,16 +964,16 @@ impl ArchiMateRelationship {
     pub fn new(
         uuid: ModelUuid,
         kind: ArchiMateRelationshipKind,
-        name: &str,
-        stereotype: &str,
+        name: Arc<str>,
+        stereotype: Arc<str>,
         sources: Vec<ArchiMateRelationshipEnding>,
         targets: Vec<ArchiMateRelationshipEnding>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            name: name.into(),
-            stereotype: stereotype.into(),
+            name,
+            stereotype,
             junction_kind: ArchiMateJunctionKind::AndJunction,
             sources,
             targets,

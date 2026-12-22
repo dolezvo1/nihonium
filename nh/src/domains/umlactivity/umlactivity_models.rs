@@ -514,12 +514,12 @@ pub struct UmlActivityDiagram {
 impl UmlActivityDiagram {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         contained_elements: Vec<UmlActivityStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -826,16 +826,16 @@ pub struct UmlActivity {
 impl UmlActivity {
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
-        parameters: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
+        parameters: Arc<str>,
         contained_elements: Vec<UmlActivityStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
-            parameters: parameters.into(),
+            stereotype,
+            name,
+            parameters,
             contained_elements,
             comment: "".into(),
         }
@@ -961,14 +961,14 @@ pub struct UmlActivityInterruptibleRegion {
 impl UmlActivityInterruptibleRegion {
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         contained_elements: Vec<UmlActivityStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             contained_elements,
         }
     }
@@ -1216,14 +1216,14 @@ pub struct UmlActivityPartitionSection {
 impl UmlActivityPartitionSection {
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         contained_elements: Vec<UmlActivityStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             contained_elements,
         }
     }
@@ -1371,11 +1371,16 @@ pub struct UmlActivityActionNode {
 }
 
 impl UmlActivityActionNode {
-    pub fn new(uuid: ModelUuid, stereotype: &str, name: &str, kind: UmlActivityActionKind) -> Self {
+    pub fn new(
+        uuid: ModelUuid,
+        stereotype: Arc<str>,
+        name: Arc<str>,
+        kind: UmlActivityActionKind,
+    ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             kind,
         }
     }
@@ -1523,10 +1528,10 @@ pub struct UmlActivityDecisionNode {
 }
 
 impl UmlActivityDecisionNode {
-    pub fn new(uuid: ModelUuid, name: &str) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
         }
     }
     pub fn deep_copy_clone_inner(
@@ -1609,11 +1614,11 @@ pub struct UmlActivityObjectNode {
 }
 
 impl UmlActivityObjectNode {
-    pub fn new(uuid: ModelUuid, stereotype: &str, name: &str) -> Self {
+    pub fn new(uuid: ModelUuid, stereotype: Arc<str>, name: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
         }
     }
     pub fn deep_copy_clone_inner(
@@ -1684,14 +1689,14 @@ pub struct UmlActivityFlowEdge {
 impl UmlActivityFlowEdge {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         kind: UmlActivityEdgeKind,
         source: UmlActivityNonFinalNode,
         target: UmlActivityNonInitialNode,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             source,
             target,
@@ -1749,11 +1754,11 @@ pub struct UmlActivityNote {
 }
 
 impl UmlActivityNote {
-    pub fn new(uuid: ModelUuid, stereotype: &str, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, stereotype: Arc<str>, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            text: text.into(),
+            stereotype,
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

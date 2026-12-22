@@ -17,6 +17,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use crate::common::views::multiconnection_view::{
@@ -500,35 +501,35 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(RdfDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(RdfDiagram::new(ModelUuid::now_v7(), name.to_arc(), vec![]));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (node, node_view) = new_rdf_node(
-        "http://www.w3.org/People/EM/contact#me",
+        "http://www.w3.org/People/EM/contact#me".to_arc(),
         egui::Pos2::new(300.0, 100.0),
         MGlobalColor::None,
         false,
     );
 
     let (literal_model, literal_view) = new_rdf_literal(
-        "Eric Miller",
-        "http://www.w3.org/2001/XMLSchema#string",
-        "en",
+        "Eric Miller".to_arc(),
+        "http://www.w3.org/2001/XMLSchema#string".to_arc(),
+        "en".to_arc(),
         egui::Pos2::new(300.0, 200.0),
         MGlobalColor::None,
         false,
     );
 
     let (predicate, predicate_view) = new_rdf_predicate(
-        "http://www.w3.org/2000/10/swap/pim/contact#fullName",
+        "http://www.w3.org/2000/10/swap/pim/contact#fullName".to_arc(),
         (node.clone(), node_view.clone().into()),
         (literal_model.clone().into(), literal_view.clone().into()),
     );
 
     let (graph, graph_view) = new_rdf_graph(
-        "http://subgraph",
+        "http://subgraph".to_arc(),
         egui::Rect::from_x_y_ranges(100.0..=500.0, 300.0..=500.0),
         MGlobalColor::None,
         false,
@@ -536,7 +537,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(RdfDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![
             node.into(),
             literal_model.into(),
@@ -564,7 +565,7 @@ pub fn stress_test<const N1: usize, const DX: u32, const DY: u32>(
     for xx in 0..N1 {
         for yy in 0..100 {
             let (node_st, node_st_view) = new_rdf_node(
-                "http://www.w3.org/People/EM/contact#me",
+                "http://www.w3.org/People/EM/contact#me".to_arc(),
                 egui::Pos2::new(100.0 + xx as f32 * DX as f32, 200.0 + yy as f32 * DY as f32),
                 MGlobalColor::None,
                 false,
@@ -574,7 +575,7 @@ pub fn stress_test<const N1: usize, const DX: u32, const DY: u32>(
         }
     }
 
-    let diagram = ERef::new(RdfDiagram::new(ModelUuid::now_v7(), name, models));
+    let diagram = ERef::new(RdfDiagram::new(ModelUuid::now_v7(), name.to_arc(), models));
     new_controlller(diagram, name.to_owned(), views)
 }
 
@@ -884,9 +885,9 @@ fn view_for_stage(s: &RdfToolStage) -> RdfElementView {
             with_predicate_from: _,
         } => {
             let literal_view = new_rdf_literal(
-                content,
-                datatype,
-                language,
+                content.to_arc(),
+                datatype.to_arc(),
+                language.to_arc(),
                 egui::Pos2::ZERO,
                 *background_color,
                 false,
@@ -899,21 +900,31 @@ fn view_for_stage(s: &RdfToolStage) -> RdfElementView {
             background_color,
             with_predicate_from: _,
         } => {
-            let node_view = new_rdf_node(iri, egui::Pos2::ZERO, *background_color, false).1;
+            let node_view =
+                new_rdf_node(iri.to_arc(), egui::Pos2::ZERO, *background_color, false).1;
             node_view.into()
         }
         RdfToolStage::PredicateStart { iri } => {
-            let d1 = new_rdf_node("dummy", egui::Pos2::ZERO, MGlobalColor::None, false);
+            let d1 = new_rdf_node(
+                "dummy".to_arc(),
+                egui::Pos2::ZERO,
+                MGlobalColor::None,
+                false,
+            );
             let d2 = new_rdf_literal(
-                "dummy",
-                "",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
+                "".to_arc(),
                 egui::Pos2::new(100.0, 75.0),
                 MGlobalColor::None,
                 false,
             );
-            let predicate_view =
-                new_rdf_predicate(iri, (d1.0, d1.1.into()), (d2.0.into(), d2.1.into())).1;
+            let predicate_view = new_rdf_predicate(
+                iri.to_arc(),
+                (d1.0, d1.1.into()),
+                (d2.0.into(), d2.1.into()),
+            )
+            .1;
             predicate_view.into()
         }
         RdfToolStage::GraphStart {
@@ -921,7 +932,7 @@ fn view_for_stage(s: &RdfToolStage) -> RdfElementView {
             background_color,
         } => {
             let graph_view = new_rdf_graph(
-                iri,
+                iri.to_arc(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(100.0, 50.0),
@@ -1159,8 +1170,14 @@ impl Tool<RdfDomain> for NaiveRdfTool {
                 },
                 _,
             ) => {
-                let (_literal_model, literal_view) =
-                    new_rdf_literal(content, datatype, language, pos, *background_color, true);
+                let (_literal_model, literal_view) = new_rdf_literal(
+                    content.to_arc(),
+                    datatype.to_arc(),
+                    language.to_arc(),
+                    pos,
+                    *background_color,
+                    true,
+                );
 
                 self.result = PartialRdfElement::Some(literal_view.into());
                 self.event_lock = true;
@@ -1174,7 +1191,7 @@ impl Tool<RdfDomain> for NaiveRdfTool {
                 },
                 _,
             ) => {
-                let (_node, node_view) = new_rdf_node(iri, pos, *background_color, true);
+                let (_node, node_view) = new_rdf_node(iri.to_arc(), pos, *background_color, true);
                 self.result = PartialRdfElement::Some(node_view.into());
                 self.event_lock = true;
             }
@@ -1235,7 +1252,7 @@ impl Tool<RdfDomain> for NaiveRdfTool {
                         ..
                     } if let Some(RdfElementView::Node(source_view)) = q.get_view_for(&source) => {
                         let predicate_view = new_rdf_predicate(
-                            "",
+                            "".to_arc(),
                             (source_view.read().model.clone(), source_view.clone().into()),
                             (
                                 element.model().as_targettable_element().unwrap(),
@@ -1289,7 +1306,7 @@ impl Tool<RdfDomain> for NaiveRdfTool {
                     self.current_stage = self.initial_stage.clone();
 
                     let (_, predicate_view) = new_rdf_predicate(
-                        iri,
+                        iri.to_arc(),
                         (source.clone(), source_view),
                         (target.clone(), target_view),
                     );
@@ -1316,7 +1333,7 @@ impl Tool<RdfDomain> for NaiveRdfTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let (_, graph_view) = new_rdf_graph(
-                    iri,
+                    iri.to_arc(),
                     egui::Rect::from_two_pos(*a, *b),
                     *background_color,
                     true,
@@ -1346,7 +1363,7 @@ impl Tool<RdfDomain> for NaiveRdfTool {
 }
 
 fn new_rdf_graph(
-    iri: &str,
+    iri: Arc<str>,
     bounds_rect: egui::Rect,
     background_color: MGlobalColor,
     request_focus: bool,
@@ -1546,7 +1563,7 @@ impl PackageAdapter<RdfDomain> for RdfGraphAdapter {
 }
 
 fn new_rdf_node(
-    iri: &str,
+    iri: Arc<str>,
     position: egui::Pos2,
     background_color: MGlobalColor,
     request_focus: bool,
@@ -2108,9 +2125,9 @@ impl ElementControllerGen2<RdfDomain> for RdfNodeView {
 }
 
 fn new_rdf_literal(
-    content: &str,
-    datatype: &str,
-    langtag: &str,
+    content: Arc<str>,
+    datatype: Arc<str>,
+    langtag: Arc<str>,
     position: egui::Pos2,
     background_color: MGlobalColor,
     request_focus: bool,
@@ -2567,7 +2584,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
 }
 
 fn new_rdf_predicate(
-    iri: &str,
+    iri: Arc<str>,
     source: (ERef<RdfNode>, RdfElementView),
     target: (RdfTargettableElement, RdfElementView),
 ) -> (ERef<RdfPredicate>, ERef<LinkViewT>) {

@@ -672,12 +672,12 @@ pub struct BpmnDiagram {
 impl BpmnDiagram {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         contained_elements: Vec<BpmnStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -1166,13 +1166,13 @@ impl BpmnSubprocess {
     pub fn new(
         uuid: ModelUuid,
         kind: BpmnSubprocessKind,
-        name: &str,
+        name: Arc<str>,
         contained_elements: Vec<BpmnStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            name: name.into(),
+            name,
             contained_elements,
             attached_events: Vec::new(),
         }
@@ -1401,13 +1401,13 @@ impl BpmnStartEvent {
         uuid: ModelUuid,
         kind: BpmnEventKind,
         subkind: BpmnStartEventKind,
-        name: &str,
+        name: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
             subkind,
-            name: name.into(),
+            name,
         }
     }
 
@@ -1476,13 +1476,13 @@ impl BpmnIntermediateEvent {
         uuid: ModelUuid,
         kind: BpmnEventKind,
         subkind: BpmnIntermediateEventKind,
-        name: &str,
+        name: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
             subkind,
-            name: name.into(),
+            name,
         }
     }
 
@@ -1551,13 +1551,13 @@ impl BpmnBoundaryIntermediateEvent {
         uuid: ModelUuid,
         kind: BpmnEventKind,
         subkind: BpmnBoundaryIntermediateEventKind,
-        name: &str,
+        name: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
             subkind,
-            name: name.into(),
+            name,
         }
     }
 
@@ -1603,11 +1603,11 @@ pub struct BpmnEndEvent {
 }
 
 impl BpmnEndEvent {
-    pub fn new(uuid: ModelUuid, kind: BpmnEventKind, name: &str) -> Self {
+    pub fn new(uuid: ModelUuid, kind: BpmnEventKind, name: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            name: name.into(),
+            name,
         }
     }
 
@@ -1866,12 +1866,12 @@ pub struct BpmnPoolSwimlane {
 impl BpmnPoolSwimlane {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         contained_elements: Vec<BpmnStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
         }
     }
@@ -2097,14 +2097,14 @@ impl BpmnSequenceEdge {
         source: BpmnSequenceNonFinalElement,
         target: BpmnSequenceNonInitialElement,
         kind: BpmnSequenceEdgeKind,
-        condition: &str,
+        condition: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             source,
             target,
             kind,
-            condition: condition.into(),
+            condition,
         }
     }
 
@@ -2198,14 +2198,14 @@ impl BpmnMessageEdge {
         source: BpmnMessageableElement,
         target: BpmnMessageableElement,
         kind: BpmnMessageEdgeKind,
-        name: &str,
+        name: Arc<str>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             source,
             target,
             kind,
-            name: name.into(),
+            name,
         }
     }
 

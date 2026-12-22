@@ -18,6 +18,7 @@ use crate::{
         eref::ERef,
         model::{BucketNoT, PositionNoT},
         project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer},
+        string_ext::StringExt,
         uuid::{ControllerUuid, ModelUuid, ViewUuid},
     },
     domains::{
@@ -120,14 +121,18 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(UmlClassDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(UmlClassDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (customer_model, customer_view) = new_umlclass_class(
-        "Customer",
-        usecase_models::ACTOR,
+        "Customer".to_arc(),
+        usecase_models::ACTOR.to_arc(),
         false,
         Vec::new(),
         Vec::new(),
@@ -137,8 +142,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (bank_model, bank_view) = new_umlclass_class(
-        "Bank Customer",
-        usecase_models::ACTOR,
+        "Bank Customer".to_arc(),
+        usecase_models::ACTOR.to_arc(),
         false,
         Vec::new(),
         Vec::new(),
@@ -148,8 +153,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (usecase_model, usecase_view) = new_uml_usecase(
-        "Registration",
-        usecase_models::NONE,
+        "Registration".to_arc(),
+        usecase_models::NONE.to_arc(),
         false,
         egui::Pos2::new(550.0, 200.0),
         UseCaseRenderStyle::Ellipse,
@@ -158,24 +163,24 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (gen_model, gen_view) = new_umlclass_generalization(
-        "",
+        "".to_arc(),
         None,
         (bank_model.clone(), bank_view.clone().into()),
         (customer_model.clone(), customer_view.clone().into()),
     );
     let (assoc_model, assoc_view) = new_umlclass_association(
-        "",
-        "",
-        "0..*",
-        "1..1",
+        "".to_arc(),
+        "".to_arc(),
+        "0..*".to_arc(),
+        "1..1".to_arc(),
         None,
         (customer_model.clone().into(), customer_view.clone().into()),
         (usecase_model.into(), usecase_view.clone().into()),
     );
 
     let (boundary, boundary_view) = new_umlclass_package(
-        "E-Shop",
-        "business",
+        "E-Shop".to_arc(),
+        "business".to_arc(),
         UmlClassPackageKind::Rectangle,
         egui::Rect::from_x_y_ranges(400.0..=750.0, 100.0..=500.0),
         false,
@@ -183,7 +188,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(UmlClassDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![
             customer_model.into(),
             bank_model.into(),

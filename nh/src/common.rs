@@ -7,6 +7,7 @@ pub mod fluent;
 pub mod model;
 pub mod project_serde;
 pub mod search;
+pub mod string_ext;
 pub mod ufoption;
 pub mod ui_ext;
 pub mod uuid;

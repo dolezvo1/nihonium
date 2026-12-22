@@ -19,6 +19,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -883,7 +884,11 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(UmlClassDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(UmlClassDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
@@ -905,10 +910,10 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         .map(|e| {
             let e = new_umlclass_operation(
                 UFOption::Some(UmlClassVisibilityKind::Public),
-                e.0,
-                "",
-                e.1,
-                "",
+                e.0.to_arc(),
+                "".to_arc(),
+                e.1.to_arc(),
+                "".to_arc(),
                 false,
             );
             if is_abstract {
@@ -921,8 +926,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     }
 
     let (class_af, class_af_view) = new_umlclass_class(
-        "AbstractFactory",
-        "interface",
+        "AbstractFactory".to_arc(),
+        "interface".to_arc(),
         false,
         Vec::new(),
         af_operations(true),
@@ -933,8 +938,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (class_cfx, class_cfx_view) = new_umlclass_class(
-        "ConcreteFactoryX",
-        "class",
+        "ConcreteFactoryX".to_arc(),
+        "class".to_arc(),
         false,
         Vec::new(),
         af_operations(false),
@@ -945,8 +950,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (class_cfy, class_cfy_view) = new_umlclass_class(
-        "ConcreteFactoryY",
-        "class",
+        "ConcreteFactoryY".to_arc(),
+        "class".to_arc(),
         false,
         Vec::new(),
         af_operations(false),
@@ -957,8 +962,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (realization_cfx, realization_cfx_view) = new_umlclass_dependency(
-        "",
-        "",
+        "".to_arc(),
+        "".to_arc(),
         false,
         None,
         (class_cfx.clone().into(), class_cfx_view.clone().into()),
@@ -966,8 +971,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (realization_cfy, realization_cfy_view) = new_umlclass_dependency(
-        "",
-        "",
+        "".to_arc(),
+        "".to_arc(),
         false,
         None,
         (class_cfy.clone().into(), class_cfy_view.clone().into()),
@@ -975,8 +980,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (class_client, class_client_view) = new_umlclass_class(
-        "Client",
-        "class",
+        "Client".to_arc(),
+        "class".to_arc(),
         false,
         Vec::new(),
         Vec::new(),
@@ -987,8 +992,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (usage_client_af, usage_client_af_view) = new_umlclass_dependency(
-        "use",
-        "",
+        "use".to_arc(),
+        "".to_arc(),
         true,
         Some((ViewUuid::now_v7(), egui::Pos2::new(200.0, 50.0))),
         (
@@ -999,8 +1004,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (class_producta, class_producta_view) = new_umlclass_class(
-        "ProductA",
-        "interface",
+        "ProductA".to_arc(),
+        "interface".to_arc(),
         false,
         Vec::new(),
         Vec::new(),
@@ -1011,8 +1016,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (usage_client_producta, usage_client_producta_view) = new_umlclass_dependency(
-        "use",
-        "",
+        "use".to_arc(),
+        "".to_arc(),
         true,
         Some((ViewUuid::now_v7(), egui::Pos2::new(450.0, 52.0))),
         (
@@ -1026,8 +1031,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (class_productb, class_productb_view) = new_umlclass_class(
-        "ProductB",
-        "interface",
+        "ProductB".to_arc(),
+        "interface".to_arc(),
         false,
         Vec::new(),
         Vec::new(),
@@ -1038,8 +1043,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (usage_client_productb, usage_client_productb_view) = new_umlclass_dependency(
-        "use",
-        "",
+        "use".to_arc(),
+        "".to_arc(),
         true,
         Some((ViewUuid::now_v7(), egui::Pos2::new(650.0, 48.0))),
         (
@@ -1053,8 +1058,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (note, note_view) = new_umlclass_note(
-        "This is a note\nwith multiple lines",
-        "",
+        "This is a note\nwith multiple lines".to_arc(),
+        "".to_arc(),
         egui::Pos2::new(650.0, 250.0),
         egui::Align2::CENTER_CENTER,
         MGlobalColor::None,
@@ -1080,25 +1085,25 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let shape_operations = {
         let d = new_umlclass_operation(
             UFOption::Some(UmlClassVisibilityKind::Public),
-            "draw",
-            "",
-            "",
-            "",
+            "draw".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
             false,
         );
         let m = new_umlclass_operation(
             UFOption::Some(UmlClassVisibilityKind::Public),
-            "move",
-            "",
-            "",
-            "",
+            "move".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
             false,
         );
         vec![d, m]
     };
     let (shape_model, shape_view) = new_umlclass_class(
-        "Shape",
-        "entity",
+        "Shape".to_arc(),
+        "entity".to_arc(),
         true,
         Vec::new(),
         shape_operations,
@@ -1108,8 +1113,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (polygon_model, polygon_view) = new_umlclass_class(
-        "Polygon",
-        "entity",
+        "Polygon".to_arc(),
+        "entity".to_arc(),
         false,
         Vec::new(),
         Vec::new(),
@@ -1121,27 +1126,27 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let circle_properties = {
         let r = new_umlclass_property(
             UFOption::Some(UmlClassVisibilityKind::Private),
-            "radius",
-            "float",
-            "",
-            "",
-            "",
+            "radius".to_arc(),
+            "float".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
             false,
         );
         let c = new_umlclass_property(
             UFOption::Some(UmlClassVisibilityKind::Private),
-            "center",
-            "Point",
-            "",
-            "",
-            "",
+            "center".to_arc(),
+            "Point".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
             false,
         );
         vec![r, c]
     };
     let (circle_model, circle_view) = new_umlclass_class(
-        "Circle",
-        "entity",
+        "Circle".to_arc(),
+        "entity".to_arc(),
         false,
         circle_properties,
         Vec::new(),
@@ -1151,7 +1156,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (gen_model, gen_view) = new_umlclass_generalization(
-        "",
+        "".to_arc(),
         Some((ViewUuid::now_v7(), egui::Pos2::new(200.0, 490.0))),
         (polygon_model.clone(), polygon_view.clone().into()),
         (shape_model.clone(), shape_view.clone().into()),
@@ -1162,27 +1167,27 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let point_properties = {
         let x = new_umlclass_property(
             UFOption::Some(UmlClassVisibilityKind::Private),
-            "x",
-            "float",
-            "",
-            "",
-            "",
+            "x".to_arc(),
+            "float".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
             false,
         );
         let y = new_umlclass_property(
             UFOption::Some(UmlClassVisibilityKind::Private),
-            "y",
-            "float",
-            "",
-            "",
-            "",
+            "y".to_arc(),
+            "float".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
+            "".to_arc(),
             false,
         );
         vec![x, y]
     };
     let (point_model, point_view) = new_umlclass_class(
-        "Point",
-        "struct",
+        "Point".to_arc(),
+        "struct".to_arc(),
         false,
         point_properties,
         Vec::new(),
@@ -1192,10 +1197,10 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (point_assoc_model, point_assoc_view) = new_umlclass_association(
-        "",
-        "",
-        "",
-        "",
+        "".to_arc(),
+        "".to_arc(),
+        "".to_arc(),
+        "".to_arc(),
         None,
         (polygon_model.clone().into(), polygon_view.clone().into()),
         (point_model.clone().into(), point_view.clone().into()),
@@ -1205,8 +1210,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     point_assoc_model.write().target_navigability = UmlClassAssociationNavigability::Navigable;
 
     let (note2, note2_view) = new_umlclass_note(
-        "{radius >= 0}",
-        "",
+        "{radius >= 0}".to_arc(),
+        "".to_arc(),
         egui::Pos2::new(300.0, 650.0),
         egui::Align2::CENTER_CENTER,
         MGlobalColor::None,
@@ -1219,18 +1224,18 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
 
     let (package, package_view) = new_umlclass_package(
-        "Shape",
-        "",
+        "Shape".to_arc(),
+        "".to_arc(),
         UmlClassPackageKind::Folder,
         egui::Rect::from_x_y_ranges(25.0..=375.0, 350.0..=750.0),
         false,
     );
 
     let (instance, instance_view) = new_umlclass_instance(
-        "dolezvo1",
-        "Human",
-        "person",
-        "firstName = \"Vojtěch\"\nlastName = \"Doležal\"",
+        "dolezvo1".to_arc(),
+        "Human".to_arc(),
+        "person".to_arc(),
+        "firstName = \"Vojtěch\"\nlastName = \"Doležal\"".to_arc(),
         egui::Pos2::new(650.0, 400.0),
         MGlobalColor::None,
         false,
@@ -1238,7 +1243,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram2 = ERef::new(UmlClassDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.to_arc(),
         vec![
             class_af.into(),
             class_cfx.into(),
@@ -1880,10 +1885,10 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             background_color,
         } => {
             let instance_view = new_umlclass_instance(
-                instance_name,
-                instance_type,
-                stereotype,
-                "",
+                instance_name.to_arc(),
+                instance_type.to_arc(),
+                stereotype.to_arc(),
+                "".to_arc(),
                 egui::Pos2::ZERO,
                 *background_color,
                 false,
@@ -1900,8 +1905,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             background_color,
         } => {
             let class_view = new_umlclass_class(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 *is_abstract,
                 Vec::new(),
                 Vec::new(),
@@ -1921,11 +1926,11 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
         } => {
             let property_view = new_umlclass_property(
                 UFOption::None,
-                name,
-                property_type,
-                "",
-                "",
-                stereotype,
+                name.to_arc(),
+                property_type.to_arc(),
+                "".to_arc(),
+                "".to_arc(),
+                stereotype.to_arc(),
                 false,
             )
             .1;
@@ -1937,8 +1942,15 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             return_type,
             stereotype,
         } => {
-            let view =
-                new_umlclass_operation(UFOption::None, name, "", return_type, stereotype, false).1;
+            let view = new_umlclass_operation(
+                UFOption::None,
+                name.to_arc(),
+                "".to_arc(),
+                return_type.to_arc(),
+                stereotype.to_arc(),
+                false,
+            )
+            .1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1950,8 +1962,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             background_color,
         } => {
             let view = new_uml_usecase(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 *is_abstract,
                 egui::Pos2::ZERO,
                 *render_style,
@@ -1964,8 +1976,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
         }
         UmlClassToolStage::LinkStart { link_type } => {
             let d1 = new_umlclass_class(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 false,
                 Vec::new(),
                 Vec::new(),
@@ -1975,8 +1987,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
                 false,
             );
             let d2 = new_umlclass_class(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 false,
                 Vec::new(),
                 Vec::new(),
@@ -1989,7 +2001,7 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             match link_type {
                 LinkType::Generalization { set_name } => {
                     let g = new_umlclass_generalization(
-                        set_name,
+                        set_name.to_arc(),
                         None,
                         (d1.0, d1.1.into()),
                         (d2.0, d2.1.into()),
@@ -2003,8 +2015,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
                     name,
                 } => {
                     let d = new_umlclass_dependency(
-                        stereotype,
-                        name,
+                        stereotype.to_arc(),
+                        name.to_arc(),
                         *target_arrow_open,
                         None,
                         (d1.0.into(), d1.1.into()),
@@ -2019,10 +2031,10 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
                     target_multiplicity,
                 } => {
                     let a = new_umlclass_association(
-                        stereotype,
-                        "",
-                        source_multiplicity,
-                        target_multiplicity,
+                        stereotype.to_arc(),
+                        "".to_arc(),
+                        source_multiplicity.to_arc(),
+                        target_multiplicity.to_arc(),
                         None,
                         (d1.0.into(), d1.1.into()),
                         (d2.0.into(), d2.1.into()),
@@ -2038,8 +2050,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             kind,
         } => {
             let view = new_umlclass_package(
-                name,
-                stereotype,
+                name.to_arc(),
+                stereotype.to_arc(),
                 *kind,
                 egui::Rect {
                     min: egui::Pos2::ZERO,
@@ -2058,8 +2070,8 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
             background_color,
         } => {
             let view = new_umlclass_note(
-                text,
-                stereotype,
+                text.to_arc(),
+                stereotype.to_arc(),
                 egui::Pos2::ZERO,
                 *align,
                 *background_color,
@@ -2071,16 +2083,16 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
         }
         UmlClassToolStage::NoteLinkStart => {
             let d1 = new_umlclass_note(
-                "",
-                "",
+                "".to_arc(),
+                "".to_arc(),
                 egui::Pos2::ZERO,
                 egui::Align2::CENTER_CENTER,
                 MGlobalColor::None,
                 false,
             );
             let d2 = new_umlclass_class(
-                "dummy",
-                "",
+                "dummy".to_arc(),
+                "".to_arc(),
                 false,
                 Vec::new(),
                 Vec::new(),
@@ -2797,10 +2809,10 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 _,
             ) => {
                 let view = new_umlclass_instance(
-                    instance_name,
-                    instance_type,
-                    stereotype,
-                    "",
+                    instance_name.to_arc(),
+                    instance_type.to_arc(),
+                    stereotype.to_arc(),
+                    "".to_arc(),
                     pos,
                     *background_color,
                     true,
@@ -2821,8 +2833,8 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 _,
             ) => {
                 let view = new_umlclass_class(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *is_abstract,
                     Vec::new(),
                     Vec::new(),
@@ -2847,8 +2859,8 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 _,
             ) => {
                 let view = new_uml_usecase(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *is_abstract,
                     pos,
                     *render_style,
@@ -2882,8 +2894,15 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 },
                 _,
             ) => {
-                let view =
-                    new_umlclass_note(text, stereotype, pos, *align, *background_color, true).1;
+                let view = new_umlclass_note(
+                    text.to_arc(),
+                    stereotype.to_arc(),
+                    pos,
+                    *align,
+                    *background_color,
+                    true,
+                )
+                .1;
                 self.result = PartialUmlClassElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2932,11 +2951,11 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 ) => {
                     let (_property, property_view) = new_umlclass_property(
                         UFOption::None,
-                        name,
-                        property_type,
-                        "",
-                        "",
-                        stereotype,
+                        name.to_arc(),
+                        property_type.to_arc(),
+                        "".to_arc(),
+                        "".to_arc(),
+                        stereotype.to_arc(),
                         true,
                     );
                     self.result = PartialUmlClassElement::Some(property_view.into());
@@ -2952,10 +2971,10 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 ) => {
                     let (_operation, operation_view) = new_umlclass_operation(
                         UFOption::None,
-                        name,
-                        "",
-                        return_type,
-                        stereotype,
+                        name.to_arc(),
+                        "".to_arc(),
+                        return_type.to_arc(),
+                        stereotype.to_arc(),
                         true,
                     );
                     self.result = PartialUmlClassElement::Some(operation_view.into());
@@ -3140,7 +3159,7 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                             ) = (&source, &dest)
                             {
                                 new_umlclass_generalization(
-                                    set_name,
+                                    set_name.to_arc(),
                                     None,
                                     (source.clone(), source_view),
                                     (dest.clone(), target_view),
@@ -3168,8 +3187,8 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                             stereotype,
                             name,
                         } => new_umlclass_dependency(
-                            stereotype,
-                            name,
+                            stereotype.to_arc(),
+                            name.to_arc(),
                             *target_arrow_open,
                             None,
                             (source.clone(), source_view),
@@ -3182,10 +3201,10 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                             source_multiplicity,
                             target_multiplicity,
                         } => new_umlclass_association(
-                            stereotype,
-                            "",
-                            source_multiplicity,
-                            target_multiplicity,
+                            stereotype.to_arc(),
+                            "".to_arc(),
+                            source_multiplicity.to_arc(),
+                            target_multiplicity.to_arc(),
                             None,
                             (source.clone(), source_view),
                             (dest.clone(), target_view),
@@ -3255,8 +3274,8 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
                 self.current_stage = self.initial_stage.clone();
 
                 let (_package_model, package_view) = new_umlclass_package(
-                    name,
-                    stereotype,
+                    name.to_arc(),
+                    stereotype.to_arc(),
                     *kind,
                     egui::Rect::from_two_pos(*a, *b),
                     true,
@@ -3403,8 +3422,8 @@ fn draw_visibility_icon(
 }
 
 pub fn new_umlclass_package<P: UmlClassProfile>(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     kind: UmlClassPackageKind,
     bounds_rect: egui::Rect,
     request_focus: bool,
@@ -4050,10 +4069,10 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
 }
 
 fn new_umlclass_instance<P: UmlClassProfile>(
-    instance_name: &str,
-    instance_type: &str,
-    stereotype: &str,
-    instance_slots: &str,
+    instance_name: Arc<str>,
+    instance_type: Arc<str>,
+    stereotype: Arc<str>,
+    instance_slots: Arc<str>,
     position: egui::Pos2,
     background_color: MGlobalColor,
     request_focus: bool,
@@ -4713,11 +4732,11 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassIn
 
 fn new_umlclass_property<P: UmlClassProfile>(
     visibility_modifier: UFOption<UmlClassVisibilityKind>,
-    name: &str,
-    value_type: &str,
-    multiplicity: &str,
-    default_value: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    value_type: Arc<str>,
+    multiplicity: Arc<str>,
+    default_value: Arc<str>,
+    stereotype: Arc<str>,
     request_focus: bool,
 ) -> (ERef<UmlClassProperty>, ERef<UmlClassPropertyView<P>>) {
     let model = ERef::new(UmlClassProperty::new(
@@ -5406,10 +5425,10 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
 
 fn new_umlclass_operation<P: UmlClassProfile>(
     visibility_modifier: UFOption<UmlClassVisibilityKind>,
-    name: &str,
-    parameters: &str,
-    return_type: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    parameters: Arc<str>,
+    return_type: Arc<str>,
+    stereotype: Arc<str>,
     request_focus: bool,
 ) -> (ERef<UmlClassOperation>, ERef<UmlClassOperationView<P>>) {
     let model = ERef::new(UmlClassOperation::new(
@@ -6039,8 +6058,8 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
 }
 
 pub fn new_umlclass_class<P: UmlClassProfile>(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     is_abstract: bool,
     properties: Vec<(ERef<UmlClassProperty>, ERef<UmlClassPropertyView<P>>)>,
     operations: Vec<(ERef<UmlClassOperation>, ERef<UmlClassOperationView<P>>)>,
@@ -6053,7 +6072,7 @@ pub fn new_umlclass_class<P: UmlClassProfile>(
         ModelUuid::now_v7(),
         name,
         stereotype,
-        "",
+        "".to_arc(),
         is_abstract,
         properties.iter().map(|e| e.0.clone()).collect(),
         operations.iter().map(|e| e.0.clone()).collect(),
@@ -7680,8 +7699,8 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
 }
 
 pub fn new_uml_usecase<P: UmlClassProfile>(
-    name: &str,
-    stereotype: &str,
+    name: Arc<str>,
+    stereotype: Arc<str>,
     is_abstract: bool,
     position: egui::Pos2,
     render_style: UseCaseRenderStyle,
@@ -8379,7 +8398,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
 }
 
 pub fn new_umlclass_generalization<P: UmlClassProfile>(
-    set_name: &str,
+    set_name: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (ERef<UmlClass>, UmlClassElementView<P>),
     target: (ERef<UmlClass>, UmlClassElementView<P>),
@@ -8771,8 +8790,8 @@ pub fn stereotype_name_format(stereotype: &str, name: &str) -> Option<Arc<str>> 
 }
 
 pub fn new_umlclass_dependency<P: UmlClassProfile>(
-    stereotype: &str,
-    name: &str,
+    stereotype: Arc<str>,
+    name: Arc<str>,
     target_arrow_open: bool,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (UmlClassAssociable, UmlClassElementView<P>),
@@ -9071,10 +9090,10 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
 }
 
 pub fn new_umlclass_association<P: UmlClassProfile>(
-    stereotype: &str,
-    name: &str,
-    source_label_multiplicity: &str,
-    target_label_multiplicity: &str,
+    stereotype: Arc<str>,
+    name: Arc<str>,
+    source_label_multiplicity: Arc<str>,
+    target_label_multiplicity: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (UmlClassAssociable, UmlClassElementView<P>),
     target: (UmlClassAssociable, UmlClassElementView<P>),
@@ -10070,8 +10089,8 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
 }
 
 pub fn new_umlclass_note<P: UmlClassProfile>(
-    text: &str,
-    stereotype: &str,
+    text: Arc<str>,
+    stereotype: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

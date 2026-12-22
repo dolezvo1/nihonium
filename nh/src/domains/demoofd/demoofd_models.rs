@@ -383,10 +383,10 @@ pub struct DemoOfdDiagram {
 }
 
 impl DemoOfdDiagram {
-    pub fn new(uuid: ModelUuid, name: &str, contained_elements: Vec<DemoOfdElement>) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, contained_elements: Vec<DemoOfdElement>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -628,13 +628,13 @@ pub struct DemoOfdPackage {
 impl DemoOfdPackage {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         kind: DemoPackageKind,
         contained_elements: Vec<DemoOfdElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             kind,
             contained_elements,
             comment: "".into(),
@@ -753,11 +753,11 @@ pub struct DemoOfdEntityType {
 }
 
 impl DemoOfdEntityType {
-    pub fn new(uuid: ModelUuid, name: &str, properties: &str, internal: bool) -> Self {
+    pub fn new(uuid: ModelUuid, name: Arc<str>, properties: Arc<str>, internal: bool) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
-            properties: properties.into(),
+            name,
+            properties,
             internal,
             comment: "".into(),
         }
@@ -813,16 +813,16 @@ impl DemoOfdEventType {
     pub fn new(
         uuid: ModelUuid,
         kind: DemoTransactionKind,
-        identifier: &str,
-        name: &str,
+        identifier: Arc<str>,
+        name: Arc<str>,
         base_entity_type: ERef<DemoOfdEntityType>,
         specialization_entity_type: Option<ERef<DemoOfdEntityType>>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             kind,
-            identifier: identifier.into(),
-            name: name.into(),
+            identifier,
+            name,
             base_entity_type,
             specialization_entity_type: specialization_entity_type.into(),
             comment: "".into(),
@@ -970,19 +970,19 @@ pub struct DemoOfdPropertyType {
 impl DemoOfdPropertyType {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
-        domain_multiplicity: &str,
+        name: Arc<str>,
+        domain_multiplicity: Arc<str>,
         domain_element: ERef<DemoOfdEntityType>,
-        range_multiplicity: &str,
+        range_multiplicity: Arc<str>,
         range_element: ERef<DemoOfdEntityType>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             domain_element,
-            domain_multiplicity: domain_multiplicity.into(),
+            domain_multiplicity,
             range_element,
-            range_multiplicity: range_multiplicity.into(),
+            range_multiplicity,
             comment: "".into(),
         }
     }
@@ -1390,10 +1390,10 @@ pub struct DemoOfdNote {
 }
 
 impl DemoOfdNote {
-    pub fn new(uuid: ModelUuid, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            text: text.into(),
+            text,
         }
     }
     pub fn deep_copy_clone_inner(

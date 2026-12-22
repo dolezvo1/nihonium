@@ -14,6 +14,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use crate::common::views::multiconnection_view::{
@@ -655,22 +656,22 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(BpmnDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(BpmnDiagram::new(ModelUuid::now_v7(), name.into(), vec![]));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (swimlane1, swimlane1_view) = new_bpmn_poolswimlane(
-        "Client",
+        "Client".to_arc(),
         egui::Rect::from_x_y_ranges(100.0..=900.0, 100.0..=200.0),
     );
     let (pool1, pool1_view) = new_bpmn_pool(vec![(swimlane1, swimlane1_view)]);
     let (swimlane2, swimlane2_view) = new_bpmn_poolswimlane(
-        "Order processing",
+        "Order processing".to_arc(),
         egui::Rect::from_x_y_ranges(100.0..=900.0, 250.0..=450.0),
     );
     let (swimlane3, swimlane3_view) = new_bpmn_poolswimlane(
-        "Order shipping",
+        "Order shipping".to_arc(),
         egui::Rect::from_x_y_ranges(100.0..=900.0, 450.0..=650.0),
     );
     let (pool2, pool2_view) = new_bpmn_pool(vec![
@@ -689,20 +690,20 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (start_event, start_event_view) = new_bpmn_startevent(
         BpmnEventKind::Message,
         BpmnStartEventKind::Interrupting,
-        "",
+        "".to_arc(),
         egui::Pos2::new(400.0, 350.0),
         false,
     );
     let (wait_event, wait_event_view) = new_bpmn_intermediateevent(
         BpmnEventKind::Timer,
         BpmnIntermediateEventKind::Catching,
-        "",
+        "".to_arc(),
         egui::Pos2::new(600.0, 350.0),
         false,
     );
     let (done_event, done_view) = new_bpmn_endevent(
         BpmnEventKind::Message,
-        "",
+        "".to_arc(),
         egui::Pos2::new(800.0, 350.0),
         false,
     );
@@ -732,14 +733,14 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let (message1, message1_view) = new_bpmn_messageedge(
         BpmnMessageEdgeKind::Unspecified,
-        "",
+        "".to_arc(),
         None,
         (pool1.clone().into(), pool1_view.clone().into()),
         (start_event.clone().into(), start_event_view.clone().into()),
     );
     let (message2, message2_view) = new_bpmn_messageedge(
         BpmnMessageEdgeKind::Unspecified,
-        "",
+        "".to_arc(),
         None,
         (done_event.clone().into(), done_view.clone().into()),
         (pool1.clone().into(), pool1_view.clone().into()),
@@ -747,14 +748,14 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let (sequence1, sequence1_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
-        "",
+        "".to_arc(),
         None,
         (start_event.clone().into(), start_event_view.clone().into()),
         (wait_event.clone().into(), wait_event_view.clone().into()),
     );
     let (sequence2, sequence2_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
-        "",
+        "".to_arc(),
         None,
         (wait_event.clone().into(), wait_event_view.clone().into()),
         (
@@ -764,7 +765,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (sequence3, sequence3_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
-        "",
+        "".to_arc(),
         None,
         (
             availability.clone().into(),
@@ -774,21 +775,21 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     let (sequence4, sequence4_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::DefaultBranch,
-        "",
+        "".to_arc(),
         None,
         (gateway.clone().into(), gateway_view.clone().into()),
         (done_event.clone().into(), done_view.clone().into()),
     );
     let (sequence5, sequence5_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::ConditionalBranch,
-        "available",
+        "available".to_arc(),
         None,
         (gateway.clone().into(), gateway_view.clone().into()),
         (ship.clone().into(), ship_view.clone().into()),
     );
     let (sequence6, sequence6_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
-        "",
+        "".to_arc(),
         None,
         (ship.clone().into(), ship_view.clone().into()),
         (done_event.clone().into(), done_view.clone().into()),
@@ -805,7 +806,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let diagram = ERef::new(BpmnDiagram::new(
         ModelUuid::now_v7(),
-        name,
+        name.into(),
         vec![
             pool1.into(),
             pool2.into(),
@@ -1648,7 +1649,8 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
             subkind,
             name,
         } => {
-            let view = new_bpmn_startevent(*kind, *subkind, name, egui::Pos2::ZERO, false).1;
+            let view =
+                new_bpmn_startevent(*kind, *subkind, name.to_arc(), egui::Pos2::ZERO, false).1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1658,7 +1660,9 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
             name,
             with_edge_from: _,
         } => {
-            let view = new_bpmn_intermediateevent(*kind, *subkind, name, egui::Pos2::ZERO, false).1;
+            let view =
+                new_bpmn_intermediateevent(*kind, *subkind, name.to_arc(), egui::Pos2::ZERO, false)
+                    .1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1667,7 +1671,7 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
             name,
             with_edge_from: _,
         } => {
-            let view = new_bpmn_endevent(*kind, name, egui::Pos2::ZERO, false).1;
+            let view = new_bpmn_endevent(*kind, name.to_arc(), egui::Pos2::ZERO, false).1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1676,9 +1680,14 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
             subkind,
             name,
         } => {
-            let view =
-                new_bpmn_boundaryinetermediateevent(*kind, *subkind, name, egui::Pos2::ZERO, false)
-                    .1;
+            let view = new_bpmn_boundaryinetermediateevent(
+                *kind,
+                *subkind,
+                name.to_arc(),
+                egui::Pos2::ZERO,
+                false,
+            )
+            .1;
             view.write().refresh_buffers();
             view.into()
         }
@@ -1714,14 +1723,14 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
             let (d, dv) = new_bpmn_startevent(
                 BpmnEventKind::Unspecified,
                 BpmnStartEventKind::Interrupting,
-                "",
+                "".to_arc(),
                 egui::Pos2::ZERO,
                 false,
             );
             let dummy_1_nonfinal = (d.clone().into(), dv.into());
             let (d, dv) = new_bpmn_endevent(
                 BpmnEventKind::Unspecified,
-                "",
+                "".to_arc(),
                 egui::Pos2::new(200.0, 150.0),
                 false,
             );
@@ -1729,7 +1738,7 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
 
             let view = new_bpmn_sequenceedge(
                 *kind,
-                condition,
+                condition.to_arc(),
                 None,
                 dummy_1_nonfinal.clone(),
                 dummy_2_noninitial.clone(),
@@ -1741,14 +1750,14 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
             let (d, dv) = new_bpmn_startevent(
                 BpmnEventKind::Unspecified,
                 BpmnStartEventKind::Interrupting,
-                "",
+                "".to_arc(),
                 egui::Pos2::ZERO,
                 false,
             );
             let dummy_1_messageable = (d.into(), dv.into());
             let (d, dv) = new_bpmn_endevent(
                 BpmnEventKind::Unspecified,
-                "",
+                "".to_arc(),
                 egui::Pos2::new(200.0, 150.0),
                 false,
             );
@@ -1756,7 +1765,7 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
 
             let view = new_bpmn_messageedge(
                 *kind,
-                name,
+                name.to_arc(),
                 None,
                 dummy_1_messageable.clone(),
                 dummy_2_messageable.clone(),
@@ -1792,7 +1801,7 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
         } => {
             let view = new_bpmn_subprocess(
                 *kind,
-                name,
+                name.as_str().into(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(100.0, 50.0),
@@ -1805,7 +1814,7 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
         }
         BpmnToolStage::PoolStart { swimlane_name } => {
             let ps = new_bpmn_poolswimlane(
-                swimlane_name,
+                swimlane_name.to_arc(),
                 egui::Rect {
                     min: egui::Pos2::ZERO,
                     max: egui::Pos2::new(175.0, 75.0),
@@ -2225,7 +2234,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 },
                 _,
             ) => {
-                let (_model, view) = new_bpmn_startevent(*kind, *subkind, name, pos, true);
+                let (_model, view) = new_bpmn_startevent(*kind, *subkind, name.to_arc(), pos, true);
                 self.result = PartialBpmnElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2239,7 +2248,8 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 },
                 _,
             ) => {
-                let (_model, view) = new_bpmn_intermediateevent(*kind, *subkind, name, pos, true);
+                let (_model, view) =
+                    new_bpmn_intermediateevent(*kind, *subkind, name.to_arc(), pos, true);
                 self.result = PartialBpmnElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2252,7 +2262,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 },
                 _,
             ) => {
-                let (_model, view) = new_bpmn_endevent(*kind, name, pos, true);
+                let (_model, view) = new_bpmn_endevent(*kind, name.to_arc(), pos, true);
                 self.result = PartialBpmnElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2266,7 +2276,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 _,
             ) => {
                 let (_model, view) =
-                    new_bpmn_boundaryinetermediateevent(*kind, *subkind, name, pos, true);
+                    new_bpmn_boundaryinetermediateevent(*kind, *subkind, name.to_arc(), pos, true);
                 self.result = PartialBpmnElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -2497,7 +2507,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                             }
                             _ => new_bpmn_sequenceedge(
                                 BpmnSequenceEdgeKind::Normal,
-                                "",
+                                "".to_arc(),
                                 None,
                                 (source.model().as_sequence_nonfinal().unwrap(), source),
                                 (
@@ -2576,7 +2586,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
 
                     let link_view: BpmnElementView = new_bpmn_sequenceedge(
                         *kind,
-                        condition,
+                        condition.to_arc(),
                         None,
                         (source.clone(), source_view),
                         (dest.clone(), target_view),
@@ -2631,7 +2641,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
 
                     let link_view: BpmnElementView = new_bpmn_messageedge(
                         *kind,
-                        name,
+                        name.to_arc(),
                         None,
                         (source.clone(), source_view),
                         (dest.clone(), target_view),
@@ -2697,8 +2707,13 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
             {
                 self.current_stage = self.initial_stage.clone();
 
-                let activity_view =
-                    new_bpmn_subprocess(*kind, name, egui::Rect::from_two_pos(*a, *b), true).1;
+                let activity_view = new_bpmn_subprocess(
+                    *kind,
+                    name.to_arc(),
+                    egui::Rect::from_two_pos(*a, *b),
+                    true,
+                )
+                .1;
 
                 let additional_edge = match &self.initial_stage {
                     BpmnToolStage::SubprocessStart {
@@ -2746,7 +2761,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                     {
                         let edge_view = new_bpmn_sequenceedge(
                             BpmnSequenceEdgeKind::Normal,
-                            "",
+                            "".to_arc(),
                             None,
                             (source.model().as_sequence_nonfinal().unwrap(), source),
                             (
@@ -2794,7 +2809,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 self.current_stage = self.initial_stage.clone();
 
                 let r = egui::Rect::from_two_pos(*a, *b);
-                let s = new_bpmn_poolswimlane(swimlane_name, r);
+                let s = new_bpmn_poolswimlane(swimlane_name.to_arc(), r);
                 let partition_view = new_bpmn_pool(vec![s]).1;
 
                 self.try_spend();
@@ -2853,7 +2868,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
 
 pub fn new_bpmn_subprocess(
     kind: BpmnSubprocessKind,
-    name: &str,
+    name: Arc<str>,
     bounds_rect: egui::Rect,
     request_focus: bool,
 ) -> (ERef<BpmnSubprocess>, ERef<BpmnSubprocessView>) {
@@ -4181,7 +4196,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolView {
                     }
                 };
                 let sibling = new_bpmn_poolswimlane(
-                    "New Swimlane",
+                    "New Swimlane".to_arc(),
                     egui::Rect::from_x_y_ranges(w.bounds_rect.x_range(), y_range),
                 );
                 commands.push(InsensitiveCommand::AddDependency {
@@ -4916,7 +4931,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolView {
 }
 
 pub fn new_bpmn_poolswimlane(
-    name: &str,
+    name: Arc<str>,
     bounds_rect: egui::Rect,
 ) -> (ERef<BpmnPoolSwimlane>, ERef<BpmnPoolSwimlaneView>) {
     let package_model = ERef::new(BpmnPoolSwimlane::new(ModelUuid::now_v7(), name, Vec::new()));
@@ -6923,7 +6938,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
 fn new_bpmn_startevent(
     kind: BpmnEventKind,
     subkind: BpmnStartEventKind,
-    name: &str,
+    name: Arc<str>,
     position: egui::Pos2,
     request_focus: bool,
 ) -> (ERef<BpmnStartEvent>, ERef<BpmnEventView>) {
@@ -6940,7 +6955,7 @@ fn new_bpmn_startevent(
 fn new_bpmn_intermediateevent(
     kind: BpmnEventKind,
     subkind: BpmnIntermediateEventKind,
-    name: &str,
+    name: Arc<str>,
     position: egui::Pos2,
     request_focus: bool,
 ) -> (ERef<BpmnIntermediateEvent>, ERef<BpmnEventView>) {
@@ -6957,7 +6972,7 @@ fn new_bpmn_intermediateevent(
 fn new_bpmn_boundaryinetermediateevent(
     kind: BpmnEventKind,
     subkind: BpmnBoundaryIntermediateEventKind,
-    name: &str,
+    name: Arc<str>,
     position: egui::Pos2,
     request_focus: bool,
 ) -> (ERef<BpmnBoundaryIntermediateEvent>, ERef<BpmnEventView>) {
@@ -6973,7 +6988,7 @@ fn new_bpmn_boundaryinetermediateevent(
 }
 fn new_bpmn_endevent(
     kind: BpmnEventKind,
-    name: &str,
+    name: Arc<str>,
     position: egui::Pos2,
     request_focus: bool,
 ) -> (ERef<BpmnEndEvent>, ERef<BpmnEventView>) {
@@ -9169,7 +9184,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
 
 pub fn new_bpmn_sequenceedge(
     kind: BpmnSequenceEdgeKind,
-    condition: &str,
+    condition: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (BpmnSequenceNonFinalElement, BpmnElementView),
     target: (BpmnSequenceNonInitialElement, BpmnElementView),
@@ -9438,7 +9453,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
 
 pub fn new_bpmn_messageedge(
     kind: BpmnMessageEdgeKind,
-    name: &str,
+    name: Arc<str>,
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (BpmnMessageableElement, BpmnElementView),
     target: (BpmnMessageableElement, BpmnElementView),

@@ -22,6 +22,7 @@ use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
 use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -748,34 +749,43 @@ fn new_controlller(
 }
 
 pub fn new(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let diagram = ERef::new(DemoPsdDiagram::new(ModelUuid::now_v7(), name, vec![]));
+    let diagram = ERef::new(DemoPsdDiagram::new(
+        ModelUuid::now_v7(),
+        name.to_arc(),
+        vec![],
+    ));
     new_controlller(diagram, name.to_owned(), vec![])
 }
 
 pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
-    let fact1 = new_demopsd_fact("", false, egui::Pos2::new(100.0, 100.0), false);
-    let act1 = new_demopsd_act("rq", true, egui::Pos2::ZERO, false);
-    let fact2 = new_demopsd_fact("TK04/ac", false, egui::Pos2::new(375.0, 400.0), false);
-    let act2 = new_demopsd_act("", false, egui::Pos2::new(200.0, 500.0), false);
+    let fact1 = new_demopsd_fact("".to_arc(), false, egui::Pos2::new(100.0, 100.0), false);
+    let act1 = new_demopsd_act("rq".to_arc(), true, egui::Pos2::ZERO, false);
+    let fact2 = new_demopsd_fact(
+        "TK04/ac".to_arc(),
+        false,
+        egui::Pos2::new(375.0, 400.0),
+        false,
+    );
+    let act2 = new_demopsd_act("".to_arc(), false, egui::Pos2::new(200.0, 500.0), false);
 
     let response_link = new_demopsd_link(
         DemoPsdLinkType::ResponseLink,
-        "",
+        "".to_arc(),
         (fact1.0.clone(), fact1.1.clone().into()),
         (act1.0.clone(), act1.1.clone().into()),
         None,
     );
     let wait_link = new_demopsd_link(
         DemoPsdLinkType::WaitLink,
-        "",
+        "".to_arc(),
         (fact2.0.clone(), fact2.1.clone().into()),
         (act2.0.clone(), act2.1.clone().into()),
         Some((ViewUuid::now_v7(), egui::Pos2::new(300.0, 400.0))),
     );
 
     let (tx01, tx01_view) = new_demopsd_transaction(
-        "01",
-        "usufruct case concluding",
+        "01".to_arc(),
+        "usufruct case concluding".to_arc(),
         DemoTransactionKind::Performa,
         vec![(false, act1.0.clone().into(), act1.1.clone().into())],
         None,
@@ -785,8 +795,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (tx02, tx02_view) = new_demopsd_transaction(
-        "02",
-        "resource seizing",
+        "02".to_arc(),
+        "resource seizing".to_arc(),
         DemoTransactionKind::Performa,
         vec![],
         None,
@@ -796,8 +806,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         false,
     );
     let (tx03, tx03_view) = new_demopsd_transaction(
-        "03",
-        "resource releasing",
+        "03".to_arc(),
+        "resource releasing".to_arc(),
         DemoTransactionKind::Performa,
         vec![],
         Some(act2.clone()),
@@ -827,7 +837,11 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     ];
 
     {
-        let diagram = ERef::new(DemoPsdDiagram::new(ModelUuid::now_v7(), name, models));
+        let diagram = ERef::new(DemoPsdDiagram::new(
+            ModelUuid::now_v7(),
+            name.to_arc(),
+            models,
+        ));
         new_controlller(diagram, name.to_owned(), views)
     }
 }
@@ -1210,8 +1224,8 @@ fn view_for_stage(s: &DemoPsdToolStage) -> DemoPsdElementView {
             transaction_kind,
         } => {
             let ta_view = new_demopsd_transaction(
-                identifier,
-                name,
+                identifier.to_arc(),
+                name.to_arc(),
                 *transaction_kind,
                 vec![],
                 None,
@@ -1228,7 +1242,8 @@ fn view_for_stage(s: &DemoPsdToolStage) -> DemoPsdElementView {
             identifier,
             internal,
         } => {
-            let fact_view = new_demopsd_fact(identifier, *internal, egui::Pos2::ZERO, false).1;
+            let fact_view =
+                new_demopsd_fact(identifier.to_arc(), *internal, egui::Pos2::ZERO, false).1;
             fact_view.write().refresh_buffers();
             fact_view.into()
         }
@@ -1236,8 +1251,13 @@ fn view_for_stage(s: &DemoPsdToolStage) -> DemoPsdElementView {
             identifier,
             internal,
         } => {
-            let act_view =
-                new_demopsd_act(identifier, *internal, egui::Pos2::new(100.0, 75.0), false).1;
+            let act_view = new_demopsd_act(
+                identifier.to_arc(),
+                *internal,
+                egui::Pos2::new(100.0, 75.0),
+                false,
+            )
+            .1;
             act_view.write().refresh_buffers();
             act_view.into()
         }
@@ -1245,12 +1265,12 @@ fn view_for_stage(s: &DemoPsdToolStage) -> DemoPsdElementView {
             link_type,
             multiplicity,
         } => {
-            let d1 = new_demopsd_fact("dummy", true, egui::Pos2::ZERO, false);
-            let d2 = new_demopsd_act("dummy", true, egui::Pos2::new(100.0, 75.0), false);
+            let d1 = new_demopsd_fact("dummy".to_arc(), true, egui::Pos2::ZERO, false);
+            let d2 = new_demopsd_act("dummy".to_arc(), true, egui::Pos2::new(100.0, 75.0), false);
 
             let link_view = new_demopsd_link(
                 *link_type,
-                multiplicity,
+                multiplicity.to_arc(),
                 (d1.0, d1.1.into()),
                 (d2.0, d2.1.into()),
                 None,
@@ -1260,7 +1280,7 @@ fn view_for_stage(s: &DemoPsdToolStage) -> DemoPsdElementView {
         }
         DemoPsdToolStage::PackageStart { name, kind } => {
             let package_view = new_demopsd_package(
-                name,
+                name.to_arc(),
                 *kind,
                 egui::Rect {
                     min: egui::Pos2::ZERO,
@@ -1275,9 +1295,15 @@ fn view_for_stage(s: &DemoPsdToolStage) -> DemoPsdElementView {
             text,
             align,
             background_color,
-        } => new_demopsd_note(text, egui::Pos2::ZERO, *align, *background_color, false)
-            .1
-            .into(),
+        } => new_demopsd_note(
+            text.to_arc(),
+            egui::Pos2::ZERO,
+            *align,
+            *background_color,
+            false,
+        )
+        .1
+        .into(),
         DemoPsdToolStage::TransactionEnd
         | DemoPsdToolStage::LinkEnd
         | DemoPsdToolStage::PackageEnd => unreachable!(),
@@ -1544,8 +1570,8 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
                     egui::Pos2::new(pos.x, start_pos.y),
                 );
                 let (_transaction_model, transaction_view) = new_demopsd_transaction(
-                    identifier,
-                    name,
+                    identifier.to_arc(),
+                    name.to_arc(),
                     *transaction_kind,
                     vec![],
                     None,
@@ -1566,7 +1592,8 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
                 },
                 _,
             ) => {
-                let (_fact_model, fact_view) = new_demopsd_fact(identifier, *internal, pos, true);
+                let (_fact_model, fact_view) =
+                    new_demopsd_fact(identifier.to_arc(), *internal, pos, true);
                 self.result = PartialDemoPsdElement::Some(fact_view.into());
                 self.event_lock = true;
             }
@@ -1578,7 +1605,8 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
                 },
                 _,
             ) => {
-                let (_act_model, act_view) = new_demopsd_act(identifier, *internal, pos, true);
+                let (_act_model, act_view) =
+                    new_demopsd_act(identifier.to_arc(), *internal, pos, true);
                 self.result = PartialDemoPsdElement::Some(act_view.into());
                 self.event_lock = true;
             }
@@ -1601,7 +1629,7 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
                 },
                 _,
             ) => {
-                let view = new_demopsd_note(text, pos, *align, *background_color, true).1;
+                let view = new_demopsd_note(text.to_arc(), pos, *align, *background_color, true).1;
                 self.result = PartialDemoPsdElement::Some(view.into());
                 self.event_lock = true;
             }
@@ -1681,7 +1709,7 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
 
                     let link_view = new_demopsd_link(
                         *link_type,
-                        multiplicity,
+                        multiplicity.to_arc(),
                         (source.clone(), source_view),
                         (target.clone(), target_view),
                         None,
@@ -1706,8 +1734,13 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
             {
                 self.current_stage = self.initial_stage.clone();
 
-                let package_view =
-                    new_demopsd_package(name, *kind, egui::Rect::from_two_pos(*a, *b), true).1;
+                let package_view = new_demopsd_package(
+                    name.to_arc(),
+                    *kind,
+                    egui::Rect::from_two_pos(*a, *b),
+                    true,
+                )
+                .1;
 
                 self.try_spend();
                 commands.push(InsensitiveCommand::HighlightAll(
@@ -1906,7 +1939,7 @@ impl PackageAdapter<DemoPsdDomain> for DemoPsdPackageAdapter {
 }
 
 fn new_demopsd_package(
-    name: &str,
+    name: Arc<str>,
     kind: DemoPackageKind,
     bounds_rect: egui::Rect,
     request_focus: bool,
@@ -1942,8 +1975,8 @@ fn new_demopsd_package_view(
 // ---
 
 fn new_demopsd_transaction(
-    identifier: &str,
-    name: &str,
+    identifier: Arc<str>,
+    name: Arc<str>,
     transaction_kind: DemoTransactionKind,
     before: Vec<(bool, DemoPsdState, DemoPsdStateView)>,
     p_act: Option<(ERef<DemoPsdAct>, ERef<DemoPsdActView>)>,
@@ -3479,7 +3512,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
 }
 
 fn new_demopsd_fact(
-    identifier: &str,
+    identifier: Arc<str>,
     internal: bool,
     position: egui::Pos2,
     request_focus: bool,
@@ -3962,7 +3995,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdFactView {
 }
 
 fn new_demopsd_act(
-    identifier: &str,
+    identifier: Arc<str>,
     internal: bool,
     position: egui::Pos2,
     request_focus: bool,
@@ -4444,7 +4477,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdActView {
 
 fn new_demopsd_link(
     link_type: DemoPsdLinkType,
-    multiplicity: &str,
+    multiplicity: Arc<str>,
     source: (ERef<DemoPsdFact>, DemoPsdElementView),
     target: (ERef<DemoPsdAct>, DemoPsdElementView),
     center_point: Option<(ViewUuid, egui::Pos2)>,
@@ -4698,7 +4731,7 @@ impl MulticonnectionAdapter<DemoPsdDomain> for DemoPsdLinkAdapter {
 }
 
 pub fn new_demopsd_note(
-    text: &str,
+    text: Arc<str>,
     position: egui::Pos2,
     align: egui::Align2,
     background_color: MGlobalColor,

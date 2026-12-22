@@ -462,12 +462,12 @@ pub struct UmlStateMachineDiagram {
 impl UmlStateMachineDiagram {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         contained_elements: Vec<UmlStateMachineStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             contained_elements,
             comment: "".into(),
         }
@@ -763,15 +763,15 @@ pub struct UmlStateMachine {
 impl UmlStateMachine {
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         is_protocol: bool,
         contained_elements: Vec<UmlStateMachineStandaloneElement>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             is_protocol,
             contained_elements,
             comment: "".into(),
@@ -902,15 +902,15 @@ impl UmlStateMachineCompositeState {
 
     pub fn new(
         uuid: ModelUuid,
-        stereotype: &str,
-        name: &str,
+        stereotype: Arc<str>,
+        name: Arc<str>,
         internal_transitions: Vec<ERef<UmlStateMachineInternalTransition>>,
         regions: Vec<ERef<UmlStateMachineCompositeStateRegion>>,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            name: name.into(),
+            stereotype,
+            name,
             internal_transitions,
             regions,
         }
@@ -1202,12 +1202,12 @@ pub struct UmlStateMachineInternalTransition {
 }
 
 impl UmlStateMachineInternalTransition {
-    pub fn new(uuid: ModelUuid, trigger: &str, guard: &str, behavior: &str) -> Self {
+    pub fn new(uuid: ModelUuid, trigger: Arc<str>, guard: Arc<str>, behavior: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            trigger: trigger.into(),
-            guard: guard.into(),
-            behavior: behavior.into(),
+            trigger,
+            guard,
+            behavior,
         }
     }
     pub fn deep_copy_clone_inner(
@@ -1382,13 +1382,13 @@ pub struct UmlStateMachineEdge {
 impl UmlStateMachineEdge {
     pub fn new(
         uuid: ModelUuid,
-        name: &str,
+        name: Arc<str>,
         source: UmlStateMachineNonFinalNode,
         target: UmlStateMachineNonInitialNode,
     ) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            name: name.into(),
+            name,
             source,
             target,
         }
@@ -1444,11 +1444,11 @@ pub struct UmlStateMachineNote {
 }
 
 impl UmlStateMachineNote {
-    pub fn new(uuid: ModelUuid, stereotype: &str, text: &str) -> Self {
+    pub fn new(uuid: ModelUuid, stereotype: Arc<str>, text: Arc<str>) -> Self {
         Self {
             uuid: Arc::new(uuid),
-            stereotype: stereotype.into(),
-            text: text.into(),
+            stereotype,
+            text,
         }
     }
     pub fn deep_copy_clone_inner(
