@@ -582,10 +582,20 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
 
     fn menubar_options_fun(
         &self,
-        _view_uuid: &ViewUuid,
-        _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        view_uuid: &ViewUuid,
+        ui: &mut egui::Ui,
+        commands: &mut Vec<ProjectCommand>,
     ) {
+        if ui.button("BPMN Validations").clicked() {
+            let uuid = uuid::Uuid::now_v7();
+            commands.push(ProjectCommand::AddCustomTab(
+                uuid,
+                Arc::new(RwLock::new(
+                    super::bpmn_validations::BpmnValidationTab::new(self.model.clone(), *view_uuid),
+                )),
+            ));
+        }
+        ui.separator();
     }
     fn try_handle_custom_shortcut(
         &mut self,
