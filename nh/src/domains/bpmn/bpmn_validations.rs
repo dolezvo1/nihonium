@@ -15,7 +15,8 @@ use crate::{
         BpmnAssociableElement, BpmnBoundaryIntermediateEventKind, BpmnDiagram, BpmnElement,
         BpmnEventKind, BpmnGatewayKind, BpmnIntermediateEventKind, BpmnMessageEdgeKind,
         BpmnMessageableElement, BpmnPool, BpmnSequenceEdgeKind, BpmnSequenceNonFinalElement,
-        BpmnSequenceNonInitialElement, BpmnStartEventKind, BpmnSubprocessKind, BpmnTaskKind,
+        BpmnSequenceNonInitialElement, BpmnStandaloneElement, BpmnStartEventKind,
+        BpmnSubprocessKind, BpmnTaskKind,
     },
 };
 
@@ -806,6 +807,191 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
     for e in &m.contained_elements {
         r_relational_check(&mut problems, &e.clone().to_element(), &infos);
     }
+
+    // If a process contains any pools, all other (non-connection) elements must be inside pools
+    if m.contained_elements
+        .iter()
+        .any(|e| matches!(e, BpmnStandaloneElement::Pool(_)))
+    {
+        for e in &m.contained_elements {
+            if matches!(
+                e,
+                BpmnStandaloneElement::Task(_)
+                    | BpmnStandaloneElement::Subprocess(_)
+                    | BpmnStandaloneElement::StartEvent(_)
+                    | BpmnStandaloneElement::IntermediateEvent(_)
+                    | BpmnStandaloneElement::EndEvent(_)
+                    | BpmnStandaloneElement::Gateway(_)
+            ) {
+                problems.push(ValidationProblem::Error {
+                    uuid: *e.uuid(),
+                    text: format!(
+                        "Element cannot be outside of a Pool (in a process containing Pools)"
+                    ),
+                });
+            }
+        }
+    }
+
+    fn check_process(
+        problems: &mut Vec<ValidationProblem>,
+        uuid: ModelUuid,
+        contained_elements: &Vec<BpmnStandaloneElement>,
+    ) {
+        let mut has_start_event = false;
+        let mut has_end_event = false;
+        let mut has_activity = false;
+
+        for e in contained_elements {
+            match e {
+                BpmnStandaloneElement::Task(_) | BpmnStandaloneElement::Subprocess(_) => {
+                    has_activity = true;
+                }
+                BpmnStandaloneElement::StartEvent(_) => {
+                    has_start_event = true;
+                }
+                BpmnStandaloneElement::EndEvent(_) => {
+                    has_end_event = true;
+                }
+                BpmnStandaloneElement::Pool(inner) => {
+                    let r = inner.read();
+                    for sl in &r.swimlanes {
+                        let r = sl.read();
+                        for e in &r.contained_elements {
+                            match e {
+                                BpmnStandaloneElement::Task(_)
+                                | BpmnStandaloneElement::Subprocess(_) => {
+                                    has_activity = true;
+                                }
+                                BpmnStandaloneElement::StartEvent(_) => {
+                                    has_start_event = true;
+                                }
+                                BpmnStandaloneElement::EndEvent(_) => {
+                                    has_end_event = true;
+                                }
+                                BpmnStandaloneElement::IntermediateEvent(_)
+                                | BpmnStandaloneElement::Pool(_)
+                                | BpmnStandaloneElement::Gateway(_)
+                                | BpmnStandaloneElement::Data(_)
+                                | BpmnStandaloneElement::SequenceEdge(_)
+                                | BpmnStandaloneElement::MessageEdge(_)
+                                | BpmnStandaloneElement::Association(_)
+                                | BpmnStandaloneElement::Annotation(_) => {}
+                            }
+                        }
+                    }
+                }
+                BpmnStandaloneElement::IntermediateEvent(_)
+                | BpmnStandaloneElement::Gateway(_)
+                | BpmnStandaloneElement::Data(_)
+                | BpmnStandaloneElement::SequenceEdge(_)
+                | BpmnStandaloneElement::MessageEdge(_)
+                | BpmnStandaloneElement::Association(_)
+                | BpmnStandaloneElement::Annotation(_) => {}
+            }
+        }
+
+        if has_start_event {
+            fn r_relational_collect(
+                e: &BpmnElement,
+                search_pools: bool,
+                infos: &mut HashMap<ModelUuid, RelationalElementInfo>,
+            ) {
+                infos.entry(*e.uuid()).or_default();
+                match e {
+                    BpmnElement::Pool(inner) if search_pools => {
+                        let r = inner.read();
+                        for e in &r.swimlanes {
+                            r_relational_collect(&e.clone().into(), false, infos);
+                        }
+                    }
+                    BpmnElement::PoolSwimlane(inner) => {
+                        let r = inner.read();
+                        for e in &r.contained_elements {
+                            r_relational_collect(&e.clone().to_element(), search_pools, infos);
+                        }
+                    }
+                    BpmnElement::SequenceEdge(inner) => {
+                        let r = inner.read();
+                        {
+                            let source_entry = infos.entry(*r.source.uuid()).or_default();
+                            source_entry.outgoing_sequence_flows += 1;
+                        }
+                        {
+                            let target_entry = infos.entry(*r.target.uuid()).or_default();
+                            target_entry.incoming_sequence_flows += 1;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            fn r_relational_check(
+                problems: &mut Vec<ValidationProblem>,
+                e: &BpmnElement,
+                search_pools: bool,
+                infos: &HashMap<ModelUuid, RelationalElementInfo>,
+            ) {
+                let uuid = *e.uuid();
+                let info = infos.get(&uuid).unwrap();
+
+                if e.as_sequence_noninitial().is_some() && info.incoming_sequence_flows == 0 {
+                    problems.push(ValidationProblem::Error {
+                        uuid,
+                        text: format!("In presence of a Start Event, non-Initial Sequence Nodes must have an incoming Sequence Flow edge"),
+                    });
+                }
+                if e.as_sequence_nonfinal().is_some() && info.outgoing_sequence_flows == 0 {
+                    problems.push(ValidationProblem::Error {
+                        uuid,
+                        text: format!("In presence of a Start Event, non-Final Sequence Nodes must have an outgoing Sequence Flow edge"),
+                    });
+                }
+
+                match e {
+                    BpmnElement::Pool(inner) if search_pools => {
+                        let r = inner.read();
+                        for e in &r.swimlanes {
+                            r_relational_check(problems, &e.clone().into(), false, infos);
+                        }
+                    }
+                    BpmnElement::PoolSwimlane(inner) => {
+                        let r = inner.read();
+                        for e in &r.contained_elements {
+                            r_relational_check(
+                                problems,
+                                &e.clone().to_element(),
+                                search_pools,
+                                infos,
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+            }
+
+            let mut infos = HashMap::new();
+            for e in contained_elements {
+                r_relational_collect(&e.clone().to_element(), true, &mut infos);
+            }
+            for e in contained_elements {
+                r_relational_check(problems, &e.clone().to_element(), true, &infos);
+            }
+        }
+
+        if !has_activity {
+            problems.push(ValidationProblem::Error {
+                uuid,
+                text: format!("A process must contain at least one Activity"),
+            });
+        }
+        if !has_start_event || !has_end_event {
+            problems.push(ValidationProblem::Warning {
+                uuid,
+                text: format!("A process should contain at least one Start and End events"),
+            });
+        }
+    }
+    check_process(&mut problems, *m.uuid, &m.contained_elements);
 
     problems
 }
