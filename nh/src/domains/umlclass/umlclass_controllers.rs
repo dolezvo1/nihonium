@@ -72,12 +72,20 @@ pub trait UmlClassProfile: Default + Clone + Send + Sync + 'static {
     fn menubar_options_fun(
         model: &ERef<UmlClassDiagram>,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <UmlClassDomain<Self> as Domain>::OrdinalMovementT,
+                <UmlClassDomain<Self> as Domain>::AddCommandElementT,
+                <UmlClassDomain<Self> as Domain>::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     ) {
         if ui.button("PlantUML description").clicked() {
             let uuid = uuid::Uuid::now_v7();
-            commands.push(ProjectCommand::AddCustomTab(
+            project_commands.push(ProjectCommand::AddCustomTab(
                 uuid,
                 Arc::new(RwLock::new(PlantUmlTab::new(model.clone()))),
             ));
@@ -775,10 +783,26 @@ impl<P: UmlClassProfile> DiagramAdapter<UmlClassDomain<P>> for UmlClassDiagramAd
     fn menubar_options_fun(
         &self,
         view_uuid: &ViewUuid,
+        drawing_context: &GlobalDrawingContext,
+        _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        local_commands: &mut Vec<
+            InsensitiveCommand<
+                <UmlClassDomain<P> as Domain>::OrdinalMovementT,
+                <UmlClassDomain<P> as Domain>::AddCommandElementT,
+                <UmlClassDomain<P> as Domain>::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     ) {
-        P::menubar_options_fun(&self.model, view_uuid, ui, commands);
+        P::menubar_options_fun(
+            &self.model,
+            view_uuid,
+            drawing_context,
+            ui,
+            local_commands,
+            project_commands,
+        );
     }
     fn try_handle_custom_shortcut(
         &mut self,

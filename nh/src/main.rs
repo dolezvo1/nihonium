@@ -4364,7 +4364,7 @@ impl eframe::App for NHApp {
                     );
                 });
 
-                ui.menu_button(translate!("nh-diagram"), |ui| {
+                ui.menu_button(translate!("nh-diagram").to_string(), |ui| {
                     ui.set_min_width(MIN_MENU_WIDTH);
 
                     let Some((v, c)) = self.context.last_focused_diagram() else {
@@ -4377,6 +4377,7 @@ impl eframe::App for NHApp {
                         &self.context.drawing_context,
                         ui,
                         &mut commands,
+                        &mut self.context.affected_models,
                     );
 
                     let export_label = {

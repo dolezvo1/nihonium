@@ -674,8 +674,17 @@ impl DiagramAdapter<DemoPsdDomain> for DemoPsdDiagramAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <DemoPsdDomain as Domain>::OrdinalMovementT,
+                <DemoPsdDomain as Domain>::AddCommandElementT,
+                <DemoPsdDomain as Domain>::PropChangeT,
+            >,
+        >,
+        _project_commands: &mut Vec<ProjectCommand>,
     ) {
     }
     fn try_handle_custom_shortcut(

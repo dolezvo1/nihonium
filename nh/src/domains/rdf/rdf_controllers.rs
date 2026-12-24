@@ -409,8 +409,17 @@ impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<RdfDomain as Domain>::QueryableT<'_>,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <RdfDomain as Domain>::OrdinalMovementT,
+                <RdfDomain as Domain>::AddCommandElementT,
+                <RdfDomain as Domain>::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     ) {
         // TODO: re-enable when sophia's getrandom dependency gets updated
         #[cfg(not(target_arch = "wasm32"))]
@@ -420,7 +429,7 @@ impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
             */
             if ui.button("SPARQL Queries").clicked() {
                 let uuid = uuid::Uuid::now_v7();
-                commands.push(ProjectCommand::AddCustomTab(
+                project_commands.push(ProjectCommand::AddCustomTab(
                     uuid,
                     Arc::new(RwLock::new(super::rdf_queries::SparqlQueriesTab::new(
                         self.model.clone(),

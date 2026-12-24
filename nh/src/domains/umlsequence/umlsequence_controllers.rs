@@ -953,8 +953,17 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <UmlSequenceDomain as Domain>::OrdinalMovementT,
+                <UmlSequenceDomain as Domain>::AddCommandElementT,
+                <UmlSequenceDomain as Domain>::PropChangeT,
+            >,
+        >,
+        _project_commands: &mut Vec<ProjectCommand>,
     ) {
     }
     fn try_handle_custom_shortcut(

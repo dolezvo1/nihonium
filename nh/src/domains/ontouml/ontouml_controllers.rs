@@ -11,9 +11,9 @@ use crate::{
     DiagramConstructorF, DiagramCreationData, DiagramInfo,
     common::{
         controller::{
-            ControllerAdapter, DiagramController, DiagramControllerGen2, ElementControllerGen2,
-            GlobalDrawingContext, InsensitiveCommand, MGlobalColor, MultiDiagramController,
-            ProjectCommand, View,
+            ControllerAdapter, DiagramController, DiagramControllerGen2, Domain,
+            ElementControllerGen2, GlobalDrawingContext, InsensitiveCommand, MGlobalColor,
+            MultiDiagramController, ProjectCommand, View,
         },
         diagram_settings::DiagramSettings,
         eref::ERef,
@@ -46,19 +46,27 @@ impl UmlClassProfile for OntoUmlProfile {
     fn menubar_options_fun(
         model: &ERef<UmlClassDiagram>,
         view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <UmlClassDomain<Self> as Domain>::OrdinalMovementT,
+                <UmlClassDomain<Self> as Domain>::AddCommandElementT,
+                <UmlClassDomain<Self> as Domain>::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     ) {
         if ui.button("PlantUML description").clicked() {
             let uuid = uuid::Uuid::now_v7();
-            commands.push(ProjectCommand::AddCustomTab(
+            project_commands.push(ProjectCommand::AddCustomTab(
                 uuid,
                 Arc::new(RwLock::new(PlantUmlTab::new(model.clone()))),
             ));
         }
         if ui.button("OntoUML Validations").clicked() {
             let uuid = uuid::Uuid::now_v7();
-            commands.push(ProjectCommand::AddCustomTab(
+            project_commands.push(ProjectCommand::AddCustomTab(
                 uuid,
                 Arc::new(RwLock::new(
                     super::ontouml_validations::OntoUmlValidationTab::new(

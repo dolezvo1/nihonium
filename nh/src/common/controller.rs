@@ -934,9 +934,16 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
     );
     fn show_menubar_diagram_options(
         &mut self,
-        context: &GlobalDrawingContext,
+        drawing_context: &GlobalDrawingContext,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        local_commands: &mut Vec<
+            InsensitiveCommand<
+                DomainT::OrdinalMovementT,
+                DomainT::AddCommandElementT,
+                DomainT::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     );
 
     fn diagram_command_to_sensitives(
@@ -1103,6 +1110,7 @@ pub trait DiagramController: Any + NHContextSerialize {
         context: &GlobalDrawingContext,
         ui: &mut egui::Ui,
         commands: &mut Vec<ProjectCommand>,
+        affected_models: &mut HashSet<ModelUuid>,
     );
     fn show_undo_stack(
         &self,
@@ -1568,6 +1576,10 @@ pub trait Queryable<'a, DomainT: Domain> {
         self.get_viewuuid_for(m).and_then(|e| self.get_view(&e))
     }
     fn get_view(&self, m: &ViewUuid) -> Option<DomainT::CommonElementViewT>;
+
+    fn filter_views<P>(&self, predicate: P) -> HashSet<ViewUuid>
+    where
+        P: FnMut(&ViewUuid, &SelectionStatus) -> bool;
     fn selected_views(&self) -> HashSet<ViewUuid>;
 }
 
@@ -1639,12 +1651,18 @@ impl<'a, DomainT: Domain> Queryable<'a, DomainT> for GenericQueryable<'a, Domain
         self.flattened_views.get(m).map(|e| e.0.clone())
     }
 
-    fn selected_views(&self) -> HashSet<ViewUuid> {
+    fn filter_views<P>(&self, mut predicate: P) -> HashSet<ViewUuid>
+    where
+        P: FnMut(&ViewUuid, &SelectionStatus) -> bool,
+    {
         self.flattened_views_status
             .iter()
-            .filter(|e| e.1.selected())
+            .filter(|e| predicate(&e.0, &e.1))
             .map(|e| *e.0)
             .collect()
+    }
+    fn selected_views(&self) -> HashSet<ViewUuid> {
+        self.filter_views(|_, e| e.selected())
     }
 }
 
@@ -2832,11 +2850,14 @@ where
         uuid: &ViewUuid,
         context: &GlobalDrawingContext,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        project_commands: &mut Vec<ProjectCommand>,
+        affected_models: &mut HashSet<ModelUuid>,
     ) {
         let view = self.views.get(uuid).unwrap();
+        let mut commands = Vec::new();
         view.write()
-            .show_menubar_diagram_options(context, ui, commands);
+            .show_menubar_diagram_options(context, ui, &mut commands, project_commands);
+        self.apply_commands(uuid, commands, true, affected_models);
     }
 
     fn apply_diagram_command(
@@ -3194,8 +3215,17 @@ pub trait DiagramAdapter<DomainT: Domain>:
     fn menubar_options_fun(
         &self,
         view_uuid: &ViewUuid,
+        drawing_context: &GlobalDrawingContext,
+        q: &<DomainT as Domain>::QueryableT<'_>,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        local_commands: &mut Vec<
+            InsensitiveCommand<
+                DomainT::OrdinalMovementT,
+                DomainT::AddCommandElementT,
+                DomainT::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     );
     fn try_handle_custom_shortcut(
         &mut self,
@@ -4662,11 +4692,32 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
     }
     fn show_menubar_diagram_options(
         &mut self,
-        _context: &GlobalDrawingContext,
+        drawing_context: &GlobalDrawingContext,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        local_commands: &mut Vec<
+            InsensitiveCommand<
+                DomainT::OrdinalMovementT,
+                DomainT::AddCommandElementT,
+                DomainT::PropChangeT,
+            >,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     ) {
-        self.adapter.menubar_options_fun(&self.uuid, ui, commands);
+        let q = Queryable::new(
+            *self.uuid,
+            &self.temporaries.flattened_represented_models,
+            &self.temporaries.flattened_views,
+            &self.temporaries.flattened_views_status,
+        );
+
+        self.adapter.menubar_options_fun(
+            &self.uuid,
+            drawing_context,
+            &q,
+            ui,
+            local_commands,
+            project_commands,
+        );
     }
 
     fn diagram_command_to_sensitives(

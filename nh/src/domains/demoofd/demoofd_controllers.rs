@@ -576,8 +576,17 @@ impl DiagramAdapter<DemoOfdDomain> for DemoOfdDiagramAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<DemoOfdDomain as Domain>::QueryableT<'_>,
         _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <DemoOfdDomain as Domain>::OrdinalMovementT,
+                <DemoOfdDomain as Domain>::AddCommandElementT,
+                <DemoOfdDomain as Domain>::PropChangeT,
+            >,
+        >,
+        _project_commands: &mut Vec<ProjectCommand>,
     ) {
     }
     fn try_handle_custom_shortcut(

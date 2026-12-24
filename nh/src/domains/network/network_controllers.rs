@@ -459,8 +459,17 @@ impl DiagramAdapter<NetworkDomain> for NetworkDiagramAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <NetworkDomain as Domain>::OrdinalMovementT,
+                <NetworkDomain as Domain>::AddCommandElementT,
+                <NetworkDomain as Domain>::PropChangeT,
+            >,
+        >,
+        _project_commands: &mut Vec<ProjectCommand>,
     ) {
     }
     fn try_handle_custom_shortcut(

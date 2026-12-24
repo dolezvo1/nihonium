@@ -578,8 +578,17 @@ impl DiagramAdapter<UmlStateMachineDomain> for UmlStateMachineDiagramAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <UmlStateMachineDomain as Domain>::OrdinalMovementT,
+                <UmlStateMachineDomain as Domain>::AddCommandElementT,
+                <UmlStateMachineDomain as Domain>::PropChangeT,
+            >,
+        >,
+        _project_commands: &mut Vec<ProjectCommand>,
     ) {
     }
     fn try_handle_custom_shortcut(

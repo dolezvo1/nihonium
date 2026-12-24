@@ -584,12 +584,26 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
     fn menubar_options_fun(
         &self,
         view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        q: &<BpmnDomain as Domain>::QueryableT<'_>,
         ui: &mut egui::Ui,
-        commands: &mut Vec<ProjectCommand>,
+        local_commands: &mut Vec<
+            InsensitiveCommand<BpmnOrdinalMovement, BpmnElementOrVertex, BpmnPropChange>,
+        >,
+        project_commands: &mut Vec<ProjectCommand>,
     ) {
+        if ui
+            .button("Align all attached events with parent boundaries")
+            .clicked()
+        {
+            local_commands.push(InsensitiveCommand::PropertyChange(
+                q.filter_views(|_, _| true),
+                BpmnPropChange::AlignAttachedEvents,
+            ));
+        }
         if ui.button("BPMN Validations").clicked() {
             let uuid = uuid::Uuid::now_v7();
-            commands.push(ProjectCommand::AddCustomTab(
+            project_commands.push(ProjectCommand::AddCustomTab(
                 uuid,
                 Arc::new(RwLock::new(
                     super::bpmn_validations::BpmnValidationTab::new(self.model.clone(), *view_uuid),

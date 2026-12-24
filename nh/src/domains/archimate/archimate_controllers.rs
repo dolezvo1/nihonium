@@ -449,8 +449,17 @@ impl DiagramAdapter<ArchiMateDomain> for ArchiMateDiagramAdapter {
     fn menubar_options_fun(
         &self,
         _view_uuid: &ViewUuid,
+        _drawing_context: &GlobalDrawingContext,
+        _q: &<ArchiMateDomain as Domain>::QueryableT<'_>,
         _ui: &mut egui::Ui,
-        _commands: &mut Vec<ProjectCommand>,
+        _local_commands: &mut Vec<
+            InsensitiveCommand<
+                <ArchiMateDomain as Domain>::OrdinalMovementT,
+                <ArchiMateDomain as Domain>::AddCommandElementT,
+                <ArchiMateDomain as Domain>::PropChangeT,
+            >,
+        >,
+        _project_commands: &mut Vec<ProjectCommand>,
     ) {
     }
     fn try_handle_custom_shortcut(
