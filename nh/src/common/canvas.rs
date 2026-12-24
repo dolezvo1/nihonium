@@ -34,6 +34,7 @@ fn point_to_segment_distance(p: egui::Pos2, a: egui::Pos2, b: egui::Pos2) -> f32
     p.distance(proj)
 }
 
+/// find nearest Point on a Rectangle edge for given Point
 pub fn nearest_point_on_rect_edge(rect: egui::Rect, p: egui::Pos2) -> egui::Pos2 {
     let x = p.x.clamp(rect.min.x, rect.max.x);
     let y = p.y.clamp(rect.min.y, rect.max.y);

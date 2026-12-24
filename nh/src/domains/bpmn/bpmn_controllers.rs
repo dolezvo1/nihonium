@@ -91,6 +91,7 @@ pub enum BpmnPropChange {
     GatewayKindChange(BpmnGatewayKind),
     DataKindChange(BpmnDataKind),
     DataIsCollectionChange(bool),
+    AlignAttachedEvents,
 
     SequenceEdgeKindChange(BpmnSequenceEdgeKind),
     MessageEdgeKindChange(BpmnMessageEdgeKind),
@@ -3140,6 +3141,13 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
             }
         });
 
+        if ui.button("Align attached events").clicked() {
+            commands.push(InsensitiveCommand::PropertyChange(
+                q.selected_views(),
+                BpmnPropChange::AlignAttachedEvents,
+            ));
+        }
+
         PropertiesStatus::Shown
     }
 
@@ -3944,6 +3952,22 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                                 BpmnPropChange::SubprocessKindChange(w.kind),
                             ));
                             w.kind = *kind;
+                        }
+                        BpmnPropChange::AlignAttachedEvents => {
+                            for e in &self.attached_events {
+                                let mut w = e.write();
+                                let new_pos = canvas::nearest_point_on_rect_edge(
+                                    self.bounds_rect,
+                                    w.position,
+                                );
+                                let delta = new_pos - w.position;
+                                w.apply_command(
+                                    diagram_model,
+                                    &InsensitiveCommand::MovePositionalAll(delta),
+                                    undo_accumulator,
+                                    affected_models,
+                                );
+                            }
                         }
                         _ => {}
                     }
@@ -6179,6 +6203,13 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
             }
         });
 
+        if ui.button("Align attached events").clicked() {
+            commands.push(InsensitiveCommand::PropertyChange(
+                q.selected_views(),
+                BpmnPropChange::AlignAttachedEvents,
+            ));
+        }
+
         ui.label("Background color:");
         if let Some(new_color) =
             crate::common::controller::mglobalcolor_edit_button(gdc, ui, &self.background_color)
@@ -6837,6 +6868,22 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
                                 }),
                             ));
                             self.background_color = *color;
+                        }
+                        BpmnPropChange::AlignAttachedEvents => {
+                            for e in &self.attached_events {
+                                let mut w = e.write();
+                                let new_pos = canvas::nearest_point_on_rect_edge(
+                                    self.bounds_rect,
+                                    w.position,
+                                );
+                                let delta = new_pos - w.position;
+                                w.apply_command(
+                                    diagram_model,
+                                    &InsensitiveCommand::MovePositionalAll(delta),
+                                    undo_accumulator,
+                                    affected_models,
+                                );
+                            }
                         }
                         _ => {}
                     }
