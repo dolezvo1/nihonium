@@ -12,10 +12,10 @@ use crate::{
         uuid::{ModelUuid, ViewUuid},
     },
     domains::bpmn::bpmn_models::{
-        BpmnBoundaryIntermediateEventKind, BpmnDiagram, BpmnElement, BpmnEventKind,
-        BpmnGatewayKind, BpmnIntermediateEventKind, BpmnMessageEdgeKind, BpmnMessageableElement,
-        BpmnPool, BpmnSequenceEdgeKind, BpmnSequenceNonFinalElement, BpmnSequenceNonInitialElement,
-        BpmnStartEventKind, BpmnSubprocessKind, BpmnTaskKind,
+        BpmnAssociableElement, BpmnBoundaryIntermediateEventKind, BpmnDiagram, BpmnElement,
+        BpmnEventKind, BpmnGatewayKind, BpmnIntermediateEventKind, BpmnMessageEdgeKind,
+        BpmnMessageableElement, BpmnPool, BpmnSequenceEdgeKind, BpmnSequenceNonFinalElement,
+        BpmnSequenceNonInitialElement, BpmnStartEventKind, BpmnSubprocessKind, BpmnTaskKind,
     },
 };
 
@@ -512,8 +512,29 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     });
                 }
             }
-            BpmnElement::Association(_inner) => {
-                // TODO: apparently we will need to check the types dynamically
+            BpmnElement::Association(inner) => {
+                let r = inner.read();
+                let is_valid = match (&r.source, &r.target) {
+                    (
+                        BpmnAssociableElement::Data(_),
+                        BpmnAssociableElement::Task(_) | BpmnAssociableElement::Subprocess(_),
+                    )
+                    | (
+                        BpmnAssociableElement::Task(_) | BpmnAssociableElement::Subprocess(_),
+                        BpmnAssociableElement::Data(_),
+                    ) => true,
+                    (
+                        BpmnAssociableElement::BoundaryIntermediateEvent(e),
+                        BpmnAssociableElement::Task(_) | BpmnAssociableElement::Subprocess(_),
+                    ) if e.read().kind == BpmnEventKind::Compensation => true,
+                    _ => false,
+                };
+                if !is_valid {
+                    problems.push(ValidationProblem::Error {
+                        uuid: *r.uuid,
+                        text: format!("An association must either connect a Data Object with an Activity (or vice versa), or a Compensation Boundary Event with its handler Activity"),
+                    });
+                }
             }
             _ => {}
         }

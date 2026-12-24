@@ -377,7 +377,7 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
             BpmnElement::Association(inner) => {
                 let r = inner.read();
                 let source_uuid = *r.source.uuid();
-                let target_uuid = *r.target.read().uuid;
+                let target_uuid = *r.target.uuid();
                 let (source, target) =
                     match (q.get_view_for(&source_uuid), q.get_view_for(&target_uuid)) {
                         (Some(source), Some(target)) => (source, target),
@@ -811,7 +811,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
             availability.clone().into(),
             availability_view.clone().into(),
         ),
-        (order.clone(), order_view.clone().into()),
+        (order.clone().into(), order_view.clone().into()),
     );
 
     let diagram = ERef::new(BpmnDiagram::new(
@@ -1801,7 +1801,8 @@ fn view_for_stage(s: &BpmnToolStage) -> BpmnElementView {
                 false,
             );
 
-            let view = new_bpmn_association(None, (d1.into(), d1v.into()), (d2, d2v.into())).1;
+            let view =
+                new_bpmn_association(None, (d1.into(), d1v.into()), (d2.into(), d2v.into())).1;
             view.into()
         }
         BpmnToolStage::SubprocessStart {
@@ -1980,7 +1981,7 @@ pub enum PartialBpmnElement {
     },
     Association {
         source: BpmnAssociableElement,
-        dest: Option<ERef<BpmnData>>,
+        dest: Option<BpmnAssociableElement>,
     },
     Subprocess {
         a: egui::Pos2,
@@ -2061,13 +2062,12 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 | BpmnToolStage::MessageEdgeStart { .. }
                 | BpmnToolStage::MessageEdgeEnd
                 | BpmnToolStage::AssociationStart
+                | BpmnToolStage::AssociationEnd
                 | BpmnToolStage::AnnotationStart { .. } => TARGETTABLE_COLOR,
                 _ => NON_TARGETTABLE_COLOR,
             },
             Ok(BpmnElement::Subprocess(_)) => match self.current_stage {
-                BpmnToolStage::AssociationEnd
-                | BpmnToolStage::PoolStart { .. }
-                | BpmnToolStage::PoolEnd => NON_TARGETTABLE_COLOR,
+                BpmnToolStage::PoolStart { .. } | BpmnToolStage::PoolEnd => NON_TARGETTABLE_COLOR,
                 _ => TARGETTABLE_COLOR,
             },
             Ok(BpmnElement::StartEvent(_)) => match self.current_stage {
@@ -2093,6 +2093,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
             Ok(BpmnElement::BoundaryIntermediateEvent(_)) => match self.current_stage {
                 BpmnToolStage::SequenceEdgeStart { .. }
                 | BpmnToolStage::MessageEdgeStart { .. }
+                | BpmnToolStage::AssociationStart
                 | BpmnToolStage::AnnotationStart { .. } => TARGETTABLE_COLOR,
                 _ => NON_TARGETTABLE_COLOR,
             },
@@ -2407,7 +2408,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                     self.event_lock = true;
                 }
                 (BpmnToolStage::AssociationEnd, PartialBpmnElement::Association { dest, .. })
-                    if let BpmnElement::Data(e) = e =>
+                    if let Some(e) = e.as_associable() =>
                 {
                     *dest = Some(e);
                     self.event_lock = true;
@@ -2504,17 +2505,13 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                                     .map(|e| e.0))) =>
                     {
                         let edge_view: BpmnElementView = match &self.initial_stage {
-                            BpmnToolStage::Data { .. }
-                                if let BpmnElement::Data(d) = element.model() =>
-                            {
-                                new_bpmn_association(
-                                    None,
-                                    (source.model().as_associable().unwrap(), source),
-                                    (d, element.clone()),
-                                )
-                                .1
-                                .into()
-                            }
+                            BpmnToolStage::Data { .. } => new_bpmn_association(
+                                None,
+                                (source.model().as_associable().unwrap(), source),
+                                (element.model().as_associable().unwrap(), element.clone()),
+                            )
+                            .1
+                            .into(),
                             _ => new_bpmn_sequenceedge(
                                 BpmnSequenceEdgeKind::Normal,
                                 "".to_arc(),
@@ -2677,7 +2674,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
                 dest: Some(dest),
                 ..
             } if let BpmnToolStage::AssociationStart = &self.initial_stage => {
-                let (source_uuid, target_uuid) = (*source.uuid(), *dest.read().uuid);
+                let (source_uuid, target_uuid) = (*source.uuid(), *dest.uuid());
                 if let Some(source_view_uuid) = q.get_viewuuid_for(&source_uuid)
                     && q.is_contained(&source_view_uuid, preferred_container)
                     && let Some(target_view_uuid) = q.get_viewuuid_for(&target_uuid)
@@ -8629,13 +8626,15 @@ pub fn new_bpmn_data_view(
         uuid: ViewUuid::now_v7().into(),
         model: model.clone(),
 
-        request_focus,
-        kind_buffer: m.kind,
-        is_collection_buffer: m.is_collection,
-        name_buffer: m.name.to_string(),
+        temporaries: BpmnDataViewTemporaries {
+            request_focus,
+            kind_buffer: m.kind,
+            is_collection_buffer: m.is_collection,
+            name_buffer: m.name.to_string(),
 
-        dragged_shape: None,
-        highlight: canvas::Highlight::from_selected(request_focus),
+            dragged_shape: None,
+            highlight: canvas::Highlight::from_selected(request_focus),
+        },
         position,
         bounds_rect: egui::Rect::from_pos(position),
         background_color,
@@ -8650,21 +8649,21 @@ pub struct BpmnDataView {
     pub model: ERef<BpmnData>,
 
     #[nh_context_serde(skip_and_default)]
-    request_focus: bool,
-    #[nh_context_serde(skip_and_default)]
-    kind_buffer: BpmnDataKind,
-    #[nh_context_serde(skip_and_default)]
-    is_collection_buffer: bool,
-    #[nh_context_serde(skip_and_default)]
-    name_buffer: String,
-
-    #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
-    #[nh_context_serde(skip_and_default)]
-    highlight: canvas::Highlight,
+    temporaries: BpmnDataViewTemporaries,
     pub position: egui::Pos2,
     pub bounds_rect: egui::Rect,
     background_color: MGlobalColor,
+}
+
+#[derive(Clone, Default)]
+pub struct BpmnDataViewTemporaries {
+    request_focus: bool,
+    kind_buffer: BpmnDataKind,
+    is_collection_buffer: bool,
+    name_buffer: String,
+
+    dragged_shape: Option<NHShape>,
+    highlight: canvas::Highlight,
 }
 
 impl BpmnDataView {
@@ -8713,47 +8712,51 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
             InsensitiveCommand<BpmnOrdinalMovement, BpmnElementOrVertex, BpmnPropChange>,
         >,
     ) -> PropertiesStatus<BpmnDomain> {
-        if !self.highlight.selected {
+        if !self.temporaries.highlight.selected {
             return PropertiesStatus::NotShown;
         }
 
         ui.label("Model properties");
 
         if ui
-            .labeled_text_edit_singleline2("Name:", &mut self.name_buffer, self.request_focus)
+            .labeled_text_edit_singleline2(
+                "Name:",
+                &mut self.temporaries.name_buffer,
+                self.temporaries.request_focus,
+            )
             .changed()
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.name_buffer.clone().into()),
+                BpmnPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
             ));
         }
-        self.request_focus = false;
+        self.temporaries.request_focus = false;
 
         ui.label("Kind:");
         egui::ComboBox::from_id_salt("data kind")
-            .selected_text(self.kind_buffer.as_str())
+            .selected_text(self.temporaries.kind_buffer.as_str())
             .show_ui(ui, |ui| {
                 for e in BpmnDataKind::VARIANTS {
                     if ui
-                        .selectable_value(&mut self.kind_buffer, e, e.as_str())
+                        .selectable_value(&mut self.temporaries.kind_buffer, e, e.as_str())
                         .clicked()
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::DataKindChange(self.kind_buffer),
+                            BpmnPropChange::DataKindChange(self.temporaries.kind_buffer),
                         ));
                     }
                 }
             });
 
         if ui
-            .checkbox(&mut self.is_collection_buffer, "is collection")
+            .checkbox(&mut self.temporaries.is_collection_buffer, "is collection")
             .changed()
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::DataIsCollectionChange(self.is_collection_buffer),
+                BpmnPropChange::DataIsCollectionChange(self.temporaries.is_collection_buffer),
             ));
         }
 
@@ -8795,7 +8798,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         &mut self,
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
-        _settings: &<BpmnDomain as Domain>::SettingsT,
+        settings: &<BpmnDomain as Domain>::SettingsT,
         canvas: &mut dyn NHCanvas,
         tool: &Option<(egui::Pos2, &NaiveBpmnTool)>,
     ) -> TargettingStatus {
@@ -8807,7 +8810,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
             .global_colors
             .get(&self.background_color)
             .unwrap_or(egui::Color32::WHITE);
-        match self.kind_buffer {
+        match self.temporaries.kind_buffer {
             BpmnDataKind::UnspecifiedObject
             | BpmnDataKind::InputObject
             | BpmnDataKind::OutputObject => {
@@ -8824,7 +8827,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                     .to_vec(),
                     background_color,
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                    self.highlight,
+                    self.temporaries.highlight,
                 );
                 canvas.draw_polygon(
                     [
@@ -8835,10 +8838,10 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                     .to_vec(),
                     background_color,
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                    self.highlight,
+                    self.temporaries.highlight,
                 );
 
-                if self.is_collection_buffer {
+                if self.temporaries.is_collection_buffer {
                     // draw 3 vertical lines
                     let b1 = egui::Pos2::new(
                         self.bounds_rect.center().x - ICON_SIZE.x / 2.0,
@@ -8861,7 +8864,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
 
                 'a: {
                     // draw an arrow
-                    let (bg, fg) = match self.kind_buffer {
+                    let (bg, fg) = match self.temporaries.kind_buffer {
                         BpmnDataKind::UnspecifiedObject => break 'a,
                         BpmnDataKind::InputObject => (egui::Color32::WHITE, egui::Color32::BLACK),
                         BpmnDataKind::OutputObject => (egui::Color32::BLACK, egui::Color32::WHITE),
@@ -8922,28 +8925,28 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                     ELLIPSE_RADIUS,
                     background_color,
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                    self.highlight,
+                    self.temporaries.highlight,
                 );
                 canvas.draw_ellipse(
                     self.bounds_rect.center_top() + (0.0, 3.0 * ELLIPSE_HEIGHT2).into(),
                     ELLIPSE_RADIUS,
                     background_color,
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                    self.highlight,
+                    self.temporaries.highlight,
                 );
                 canvas.draw_ellipse(
                     self.bounds_rect.center_top() + (0.0, 2.0 * ELLIPSE_HEIGHT2).into(),
                     ELLIPSE_RADIUS,
                     background_color,
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                    self.highlight,
+                    self.temporaries.highlight,
                 );
                 canvas.draw_ellipse(
                     self.bounds_rect.center_top() + (0.0, ELLIPSE_HEIGHT2).into(),
                     ELLIPSE_RADIUS,
                     background_color,
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                    self.highlight,
+                    self.temporaries.highlight,
                 );
                 for x in [self.bounds_rect.left(), self.bounds_rect.right()] {
                     canvas.draw_line(
@@ -8952,7 +8955,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                             (x, self.bounds_rect.max.y - ELLIPSE_RADIUS.y).into(),
                         ],
                         canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                        self.highlight,
+                        self.temporaries.highlight,
                     );
                 }
             }
@@ -8961,10 +8964,24 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         canvas.draw_text(
             self.position + (0.0, (Self::HEIGHT + canvas::CLASS_MIDDLE_FONT_SIZE) / 2.0).into(),
             egui::Align2::CENTER_TOP,
-            &self.name_buffer,
+            &self.temporaries.name_buffer,
             canvas::CLASS_MIDDLE_FONT_SIZE,
             egui::Color32::BLACK,
         );
+
+        // Draw buttons
+        if let Some(ui_scale) = canvas
+            .ui_scale()
+            .filter(|_| self.temporaries.highlight.selected)
+        {
+            draw_button_rects(
+                settings,
+                canvas,
+                self.bounds_rect.right_top(),
+                ui_scale,
+                &self.model.clone().into(),
+            );
+        }
 
         // Draw targetting ellipse
         if canvas.ui_scale().is_some()
@@ -8990,7 +9007,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         &mut self,
         event: InputEvent,
         ehc: &EventHandlingContext,
-        _settings: &<BpmnDomain as Domain>::SettingsT,
+        settings: &<BpmnDomain as Domain>::SettingsT,
         q: &<BpmnDomain as Domain>::QueryableT<'_>,
         tool: &mut Option<NaiveBpmnTool>,
         commands: &mut Vec<
@@ -9003,16 +9020,37 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                     return EventHandlingStatus::NotHandled;
                 }
 
-                self.dragged_shape = Some(self.min_shape());
+                self.temporaries.dragged_shape = Some(self.min_shape());
                 EventHandlingStatus::HandledByElement
             }
             InputEvent::MouseUp(_) => {
-                if self.dragged_shape.is_some() {
-                    self.dragged_shape = None;
+                if self.temporaries.dragged_shape.is_some() {
+                    self.temporaries.dragged_shape = None;
                     EventHandlingStatus::HandledByElement
                 } else {
                     EventHandlingStatus::NotHandled
                 }
+            }
+            InputEvent::Click(pos)
+                if self.temporaries.highlight.selected
+                    && let Some((initial_stage, current_stage, result, event_lock)) =
+                        handle_button_click(
+                            settings,
+                            self.bounds_rect.right_top(),
+                            ehc.ui_scale,
+                            pos,
+                            self.model.clone().into(),
+                        ) =>
+            {
+                *tool = Some(NaiveBpmnTool {
+                    uuid: uuid::Uuid::nil(),
+                    initial_stage,
+                    current_stage,
+                    result,
+                    event_lock,
+                    is_spent: Some(false),
+                });
+                EventHandlingStatus::HandledByContainer
             }
             InputEvent::Click(pos) if self.min_shape().contains(pos) => {
                 if let Some(tool) = tool {
@@ -9021,10 +9059,11 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
 
                 EventHandlingStatus::HandledByElement
             }
-            InputEvent::Drag { delta, .. } if self.dragged_shape.is_some() => {
-                let translated_real_shape = self.dragged_shape.unwrap().translate(delta);
-                self.dragged_shape = Some(translated_real_shape);
-                let coerced_pos = if self.highlight.selected {
+            InputEvent::Drag { delta, .. } if self.temporaries.dragged_shape.is_some() => {
+                let translated_real_shape =
+                    self.temporaries.dragged_shape.unwrap().translate(delta);
+                self.temporaries.dragged_shape = Some(translated_real_shape);
+                let coerced_pos = if self.temporaries.highlight.selected {
                     ehc.snap_manager.coerce(translated_real_shape, |e| {
                         !ehc.all_elements
                             .get(e)
@@ -9036,7 +9075,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                 };
                 let coerced_delta = coerced_pos - self.bounds_rect.center();
 
-                if self.highlight.selected {
+                if self.temporaries.highlight.selected {
                     commands.push(InsensitiveCommand::MovePositional(
                         q.selected_views(),
                         coerced_delta,
@@ -9065,15 +9104,16 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
     ) {
         match command {
             InsensitiveCommand::HighlightAll(set, h) => {
-                self.highlight = self.highlight.combine(*set, *h);
+                self.temporaries.highlight = self.temporaries.highlight.combine(*set, *h);
             }
             InsensitiveCommand::HighlightSpecific(uuids, set, h) => {
                 if uuids.contains(&*self.uuid) {
-                    self.highlight = self.highlight.combine(*set, *h);
+                    self.temporaries.highlight = self.temporaries.highlight.combine(*set, *h);
                 }
             }
             InsensitiveCommand::SelectByDrag(rect, retain) => {
-                self.highlight.selected = (self.highlight.selected && *retain)
+                self.temporaries.highlight.selected = (self.temporaries.highlight.selected
+                    && *retain)
                     || self.min_shape().is_contained_within(*rect);
             }
             InsensitiveCommand::MovePositional(uuids, _) if !uuids.contains(&*self.uuid) => {}
@@ -9138,9 +9178,9 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
     fn refresh_buffers(&mut self) {
         let model = self.model.read();
 
-        self.kind_buffer = model.kind;
-        self.is_collection_buffer = model.is_collection;
-        self.name_buffer = model.name.to_string();
+        self.temporaries.kind_buffer = model.kind;
+        self.temporaries.is_collection_buffer = model.is_collection;
+        self.temporaries.name_buffer = model.name.to_string();
     }
 
     fn head_count(
@@ -9149,7 +9189,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         flattened_views_status: &mut HashMap<ViewUuid, SelectionStatus>,
         flattened_represented_models: &mut HashMap<ModelUuid, ViewUuid>,
     ) {
-        flattened_views_status.insert(*self.uuid(), self.highlight.selected.into());
+        flattened_views_status.insert(*self.uuid(), self.temporaries.highlight.selected.into());
         flattened_represented_models.insert(*self.model_uuid(), *self.uuid);
     }
 
@@ -9177,12 +9217,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         let cloneish = ERef::new(Self {
             uuid: view_uuid.into(),
             model: modelish,
-            request_focus: false,
-            kind_buffer: self.kind_buffer,
-            is_collection_buffer: self.is_collection_buffer,
-            name_buffer: self.name_buffer.clone(),
-            dragged_shape: None,
-            highlight: self.highlight,
+            temporaries: self.temporaries.clone(),
             position: self.position,
             bounds_rect: self.bounds_rect,
             background_color: self.background_color,
@@ -9767,7 +9802,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
 pub fn new_bpmn_association(
     center_point: Option<(ViewUuid, egui::Pos2)>,
     source: (BpmnAssociableElement, BpmnElementView),
-    target: (ERef<BpmnData>, BpmnElementView),
+    target: (BpmnAssociableElement, BpmnElementView),
 ) -> (ERef<BpmnAssociation>, ERef<AssociationViewT>) {
     let link_model = ERef::new(BpmnAssociation::new(
         ModelUuid::now_v7(),
@@ -9881,7 +9916,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnAssociationAdapter {
             ArrowData::new_labelless(canvas::LineType::Dotted, canvas::ArrowheadType::None),
         );
         self.temporaries.arrow_data.insert(
-            (true, *model.target.read().uuid),
+            (true, *model.target.uuid()),
             ArrowData::new_labelless(
                 canvas::LineType::Dotted,
                 canvas::ArrowheadType::OpenTriangle,
@@ -9891,9 +9926,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnAssociationAdapter {
         self.temporaries.source_uuids.clear();
         self.temporaries.source_uuids.push(*model.source.uuid());
         self.temporaries.target_uuids.clear();
-        self.temporaries
-            .target_uuids
-            .push(*model.target.read().uuid);
+        self.temporaries.target_uuids.push(*model.target.uuid());
     }
 
     fn deep_copy_init(&self, new_uuid: ModelUuid, m: &mut HashMap<ModelUuid, BpmnElement>) -> Self
