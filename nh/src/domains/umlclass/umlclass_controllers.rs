@@ -138,7 +138,7 @@ impl<P: UmlClassProfile> Domain for UmlClassDomain<P> {
 type PackageViewT<P> = PackageView<UmlClassDomain<P>, UmlClassPackageAdapter<P>>;
 type GeneralizationViewT<P> = MulticonnectionView<UmlClassDomain<P>, UmlClassGeneralizationAdapter>;
 type DependencyViewT<P> = MulticonnectionView<UmlClassDomain<P>, UmlClassDependencyAdapter<P>>;
-type AssociationViewT<P> = MulticonnectionView<UmlClassDomain<P>, UmlClassAssocationAdapter<P>>;
+type AssociationViewT<P> = MulticonnectionView<UmlClassDomain<P>, UmlClassAssociationAdapter<P>>;
 type UseCaseGeneralizationViewT<P> =
     MulticonnectionView<UmlClassDomain<P>, UmlUseCaseGeneralizationAdapter>;
 type NoteLinkViewT<P> = MulticonnectionView<UmlClassDomain<P>, UmlClassNoteLinkAdapter>;
@@ -1231,6 +1231,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     );
     point_assoc_model.write().source_label_multiplicity = "0..*".into();
     point_assoc_model.write().target_label_multiplicity = "3..*".into();
+    point_assoc_model.write().source_navigability = UmlClassAssociationNavigability::NonNavigable;
     point_assoc_model.write().target_navigability = UmlClassAssociationNavigability::Navigable;
 
     let (note2, note2_view) = new_umlclass_note(
@@ -9149,7 +9150,7 @@ pub fn new_umlclass_association_view<P: UmlClassProfile>(
 
     MulticonnectionView::new(
         ViewUuid::now_v7().into(),
-        UmlClassAssocationAdapter {
+        UmlClassAssociationAdapter {
             model: model.clone(),
             temporaries: Default::default(),
         },
@@ -9162,7 +9163,7 @@ pub fn new_umlclass_association_view<P: UmlClassProfile>(
 #[derive(
     Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
 )]
-pub struct UmlClassAssocationAdapter<P: UmlClassProfile> {
+pub struct UmlClassAssociationAdapter<P: UmlClassProfile> {
     #[nh_context_serde(entity)]
     model: ERef<UmlClassAssociation>,
     #[serde(skip_serializing)]
@@ -9192,7 +9193,7 @@ struct UmlClassAssociationTemporaries<P: UmlClassProfile> {
 }
 
 impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
-    for UmlClassAssocationAdapter<P>
+    for UmlClassAssociationAdapter<P>
 {
     fn model(&self) -> UmlClassElement {
         self.model.clone().into()
@@ -9204,16 +9205,54 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
 
     fn draw_center_or_get_label(
         &self,
-        _sources: &Vec<Ending<UmlClassElementView<P>>>,
-        _targets: &Vec<Ending<UmlClassElementView<P>>>,
-        _center: egui::Pos2,
-        _highlight: canvas::Highlight,
+        sources: &Vec<Ending<UmlClassElementView<P>>>,
+        targets: &Vec<Ending<UmlClassElementView<P>>>,
+        center: egui::Pos2,
+        highlight: canvas::Highlight,
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NHCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
+        macro_rules! draw_cross {
+            ($ending:expr, $next:expr) => {
+                let d = $next - $ending;
+                let crossing = $ending + d.normalized() * 15.0;
+                let next_angle = d.y.atan2(d.x);
+                const HALF_LINE_ANGLE: f32 = 60.0_f32.to_radians();
+                const HALF_LINE_LENGTH: f32 = 8.0;
+                for hl in [
+                    egui::Vec2::angled(next_angle + HALF_LINE_ANGLE),
+                    egui::Vec2::angled(next_angle - HALF_LINE_ANGLE),
+                ]
+                .map(|e| e * HALF_LINE_LENGTH)
+                {
+                    canvas.draw_line(
+                        [crossing - hl, crossing + hl],
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        highlight,
+                    );
+                }
+            };
+        }
+        if self.temporaries.source_navigability_buffer
+            == UmlClassAssociationNavigability::NonNavigable
+        {
+            draw_cross!(
+                sources[0].points[0].1,
+                sources[0].points.get(1).map(|e| e.1).unwrap_or(center)
+            );
+        }
+        if self.temporaries.target_navigability_buffer
+            == UmlClassAssociationNavigability::NonNavigable
+        {
+            draw_cross!(
+                targets[0].points[0].1,
+                targets[0].points.get(1).map(|e| e.1).unwrap_or(center)
+            );
+        }
+
         match self.temporaries.midpoint_label.clone() {
             None => Ok(()),
             Some(label) => Err(label),
