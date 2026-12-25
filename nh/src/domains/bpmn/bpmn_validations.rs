@@ -434,7 +434,10 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     && let BpmnSequenceNonFinalElement::Gateway(s) = &r.source
                     && !matches!(
                         s.read().kind,
-                        BpmnGatewayKind::Parallel | BpmnGatewayKind::EventBased
+                        BpmnGatewayKind::Parallel
+                            | BpmnGatewayKind::EventBased
+                            | BpmnGatewayKind::ExclusiveEventBased
+                            | BpmnGatewayKind::ParallelEventBased
                     )
                     && r.condition.is_empty()
                 {
@@ -550,6 +553,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
         outgoing_sequence_flows: usize,
         outgoing_conditional_sequence_flows: usize,
         outgoing_default_sequence_flows: usize,
+        incoming_compensations: usize,
         incoming_message_flows: usize,
         outgoing_message_flows: usize,
     }
@@ -623,7 +627,17 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     target_entry.incoming_message_flows += 1;
                 }
             }
-            BpmnElement::Association(_) | BpmnElement::Annotation(_) => {}
+            BpmnElement::Association(inner) => {
+                let r = inner.read();
+                if matches!(
+                    r.source,
+                    BpmnAssociableElement::BoundaryIntermediateEvent(_)
+                ) {
+                    let target_entry = infos.entry(*r.target.uuid()).or_default();
+                    target_entry.incoming_compensations += 1;
+                }
+            }
+            BpmnElement::Annotation(_) => {}
         }
     }
     fn r_relational_check(
@@ -763,7 +777,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                         if info.outgoing_sequence_flows > 1 {
                             problems.push(ValidationProblem::Warning {
                                 uuid,
-                                text: format!("Non-Compensation Boundary Event must have exactly one outgoing Message Flow edge (as per BPMN M&S)"),
+                                text: format!("Non-Compensation Boundary Event must have exactly one outgoing Message Flow edge (as per BPMN Method & Style)"),
                             });
                         }
                     }
@@ -922,6 +936,16 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                             target_entry.incoming_sequence_flows += 1;
                         }
                     }
+                    BpmnElement::Association(inner) => {
+                        let r = inner.read();
+                        if matches!(
+                            r.source,
+                            BpmnAssociableElement::BoundaryIntermediateEvent(_)
+                        ) {
+                            let target_entry = infos.entry(*r.target.uuid()).or_default();
+                            target_entry.incoming_compensations += 1;
+                        }
+                    }
                     _ => {}
                 }
             }
@@ -934,7 +958,10 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 let uuid = *e.uuid();
                 let info = infos.get(&uuid).unwrap();
 
-                if e.as_sequence_noninitial().is_some() && info.incoming_sequence_flows == 0 {
+                if e.as_sequence_noninitial().is_some()
+                    && info.incoming_sequence_flows == 0
+                    && info.incoming_compensations == 0
+                {
                     problems.push(ValidationProblem::Error {
                         uuid,
                         text: format!("In presence of a Start Event, non-Initial Sequence Nodes must have an incoming Sequence Flow edge"),
