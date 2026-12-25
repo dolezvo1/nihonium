@@ -693,18 +693,18 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (pool1, pool1_view) = new_bpmn_pool(vec![(swimlane1, swimlane1_view)]);
     let (swimlane2, swimlane2_view) = new_bpmn_poolswimlane(
         "Order processing".to_arc(),
-        egui::Rect::from_x_y_ranges(100.0..=900.0, 250.0..=450.0),
+        egui::Rect::from_x_y_ranges(100.0..=900.0, 250.0..=550.0),
     );
     let (swimlane3, swimlane3_view) = new_bpmn_poolswimlane(
         "Order shipping".to_arc(),
-        egui::Rect::from_x_y_ranges(100.0..=900.0, 450.0..=650.0),
+        egui::Rect::from_x_y_ranges(100.0..=900.0, 550.0..=850.0),
     );
     let (pool2, pool2_view) = new_bpmn_pool(vec![
         (swimlane2, swimlane2_view.clone()),
         (swimlane3, swimlane3_view.clone()),
     ]);
 
-    let (order, order_view) = new_bpmn_data(
+    let (order_data, order_data_view) = new_bpmn_data(
         BpmnDataKind::InputObject,
         false,
         "order data",
@@ -716,13 +716,19 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         BpmnEventKind::Message,
         BpmnStartEventKind::Interrupting,
         "".to_arc(),
-        egui::Pos2::new(400.0, 350.0),
+        egui::Pos2::new(300.0, 350.0),
+        false,
+    );
+    let (event_gateway, event_gateway_view) = new_bpmn_gateway(
+        BpmnGatewayKind::ExclusiveEventBased,
+        "",
+        (450.0, 350.0).into(),
         false,
     );
     let (wait_event, wait_event_view) = new_bpmn_intermediateevent(
         BpmnEventKind::Timer,
         BpmnIntermediateEventKind::Catching,
-        "".to_arc(),
+        "3 days".to_arc(),
         egui::Pos2::new(600.0, 350.0),
         false,
     );
@@ -732,26 +738,55 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         egui::Pos2::new(800.0, 350.0),
         false,
     );
+    let (paid_subprocess, paid_subprocess_view) = new_bpmn_subprocess(
+        BpmnSubprocessKind::Subprocess,
+        "Ensure order paid".to_arc(),
+        egui::Rect::from_center_size(egui::Pos2::new(400.0, 475.0), egui::Vec2::new(150.0, 75.0)),
+        false,
+    );
+    let (compensation_event, compensation_event_view) = new_bpmn_boundaryinetermediateevent(
+        BpmnEventKind::Compensation,
+        BpmnBoundaryIntermediateEventKind::Interrupting,
+        "".to_arc(),
+        egui::Pos2::new(500.0, 500.0),
+        false,
+    );
+    let (compensation_handler, compensation_handler_view) = new_bpmn_task(
+        "Issue a refund",
+        BpmnTaskKind::Service,
+        false,
+        egui::Pos2::new(600.0, 475.0),
+        MGlobalColor::None,
+        false,
+    );
 
     let (availability, availability_view) = new_bpmn_task(
         "Check availability",
         BpmnTaskKind::Manual,
         false,
-        egui::Pos2::new(400.0, 550.0),
+        egui::Pos2::new(400.0, 650.0),
         MGlobalColor::None,
         false,
     );
-    let (gateway, gateway_view) = new_bpmn_gateway(
+    let (exclusive_gateway, exclusive_gateway_view) = new_bpmn_gateway(
         BpmnGatewayKind::Exclusive,
         "",
-        egui::Pos2::new(600.0, 550.0),
+        egui::Pos2::new(600.0, 650.0),
         false,
     );
     let (ship, ship_view) = new_bpmn_task(
         "Ship items",
         BpmnTaskKind::Manual,
         false,
-        egui::Pos2::new(800.0, 550.0),
+        egui::Pos2::new(800.0, 650.0),
+        MGlobalColor::None,
+        false,
+    );
+    let (shipping_data, shipping_data_view) = new_bpmn_data(
+        BpmnDataKind::OutputObject,
+        false,
+        "shipping data",
+        egui::Pos2::new(800.0, 750.0),
         MGlobalColor::None,
         false,
     );
@@ -771,24 +806,70 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         (pool1.clone().into(), pool1_view.clone().into()),
     );
 
-    let (sequence1, sequence1_view) = new_bpmn_sequenceedge(
+    let (sequence11, sequence11_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
         "".to_arc(),
         None,
         (start_event.clone().into(), start_event_view.clone().into()),
-        (wait_event.clone().into(), wait_event_view.clone().into()),
+        (
+            event_gateway.clone().into(),
+            event_gateway_view.clone().into(),
+        ),
     );
-    let (sequence2, sequence2_view) = new_bpmn_sequenceedge(
+    let (sequence12, sequence12_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
         "".to_arc(),
         None,
+        (
+            event_gateway.clone().into(),
+            event_gateway_view.clone().into(),
+        ),
         (wait_event.clone().into(), wait_event_view.clone().into()),
+    );
+    let (sequence13, sequence13_view) = new_bpmn_sequenceedge(
+        BpmnSequenceEdgeKind::Normal,
+        "".to_arc(),
+        None,
+        (
+            event_gateway.clone().into(),
+            event_gateway_view.clone().into(),
+        ),
+        (
+            paid_subprocess.clone().into(),
+            paid_subprocess_view.clone().into(),
+        ),
+    );
+    let (sequence14, sequence14_view) = new_bpmn_sequenceedge(
+        BpmnSequenceEdgeKind::Normal,
+        "".to_arc(),
+        None,
+        (
+            paid_subprocess.clone().into(),
+            paid_subprocess_view.clone().into(),
+        ),
         (
             availability.clone().into(),
             availability_view.clone().into(),
         ),
     );
-    let (sequence3, sequence3_view) = new_bpmn_sequenceedge(
+    let (sequence15, sequence15_view) = new_bpmn_sequenceedge(
+        BpmnSequenceEdgeKind::Normal,
+        "".to_arc(),
+        None,
+        (wait_event.clone().into(), wait_event_view.clone().into()),
+        (done_event.clone().into(), done_view.clone().into()),
+    );
+    let (sequence16, sequence16_view) = new_bpmn_sequenceedge(
+        BpmnSequenceEdgeKind::Normal,
+        "".to_arc(),
+        None,
+        (
+            compensation_handler.clone().into(),
+            compensation_handler_view.clone().into(),
+        ),
+        (done_event.clone().into(), done_view.clone().into()),
+    );
+    let (sequence22, sequence22_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
         "".to_arc(),
         None,
@@ -796,23 +877,32 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
             availability.clone().into(),
             availability_view.clone().into(),
         ),
-        (gateway.clone().into(), gateway_view.clone().into()),
+        (
+            exclusive_gateway.clone().into(),
+            exclusive_gateway_view.clone().into(),
+        ),
     );
-    let (sequence4, sequence4_view) = new_bpmn_sequenceedge(
+    let (sequence23, sequence23_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::DefaultBranch,
         "".to_arc(),
         None,
-        (gateway.clone().into(), gateway_view.clone().into()),
+        (
+            exclusive_gateway.clone().into(),
+            exclusive_gateway_view.clone().into(),
+        ),
         (done_event.clone().into(), done_view.clone().into()),
     );
-    let (sequence5, sequence5_view) = new_bpmn_sequenceedge(
+    let (sequence24, sequence24_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::ConditionalBranch,
         "available".to_arc(),
         None,
-        (gateway.clone().into(), gateway_view.clone().into()),
+        (
+            exclusive_gateway.clone().into(),
+            exclusive_gateway_view.clone().into(),
+        ),
         (ship.clone().into(), ship_view.clone().into()),
     );
-    let (sequence6, sequence6_view) = new_bpmn_sequenceedge(
+    let (sequence25, sequence25_view) = new_bpmn_sequenceedge(
         BpmnSequenceEdgeKind::Normal,
         "".to_arc(),
         None,
@@ -822,11 +912,30 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
     let (association1, association1_view) = new_bpmn_association(
         None,
+        (order_data.clone().into(), order_data_view.clone().into()),
         (
             availability.clone().into(),
             availability_view.clone().into(),
         ),
-        (order.clone().into(), order_view.clone().into()),
+    );
+    let (association2, association2_view) = new_bpmn_association(
+        None,
+        (
+            compensation_event.clone().into(),
+            compensation_event_view.clone().into(),
+        ),
+        (
+            compensation_handler.clone().into(),
+            compensation_handler_view.clone().into(),
+        ),
+    );
+    let (association3, association3_view) = new_bpmn_association(
+        None,
+        (ship.clone().into(), ship_view.clone().into()),
+        (
+            shipping_data.clone().into(),
+            shipping_data_view.clone().into(),
+        ),
     );
 
     let diagram = ERef::new(BpmnDiagram::new(
@@ -837,22 +946,31 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
             pool2.into(),
             message1.into(),
             message2.into(),
-            sequence1.into(),
-            sequence2.into(),
-            sequence3.into(),
-            sequence4.into(),
-            sequence5.into(),
-            sequence6.into(),
+            sequence11.into(),
+            sequence12.into(),
+            sequence13.into(),
+            sequence14.into(),
+            sequence15.into(),
+            sequence16.into(),
+            sequence22.into(),
+            sequence23.into(),
+            sequence24.into(),
+            sequence25.into(),
             association1.into(),
+            association2.into(),
+            association3.into(),
         ],
     ));
 
     let (mut u, mut a) = Default::default();
     for e in [
-        BpmnElementView::from(order_view),
+        BpmnElementView::from(order_data_view),
         start_event_view.into(),
+        event_gateway_view.into(),
         wait_event_view.into(),
         done_view.into(),
+        paid_subprocess_view.clone().into(),
+        compensation_handler_view.into(),
     ] {
         let mut w = swimlane2_view.write();
         let uuid = *w.uuid;
@@ -871,10 +989,27 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     }
     for e in [
         BpmnElementView::from(availability_view),
-        gateway_view.into(),
+        exclusive_gateway_view.into(),
         ship_view.into(),
+        shipping_data_view.into(),
     ] {
         let mut w = swimlane3_view.write();
+        let uuid = *w.uuid;
+        w.apply_command(
+            &diagram,
+            &InsensitiveCommand::AddDependency {
+                target: uuid,
+                bucket: 0,
+                position: None,
+                element: e.into(),
+                into_model: true,
+            },
+            &mut u,
+            &mut a,
+        );
+    }
+    for e in [BpmnElementView::from(compensation_event_view)] {
+        let mut w = paid_subprocess_view.write();
         let uuid = *w.uuid;
         w.apply_command(
             &diagram,
@@ -896,13 +1031,19 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         vec![
             message1_view.into(),
             message2_view.into(),
-            sequence1_view.into(),
-            sequence2_view.into(),
-            sequence3_view.into(),
-            sequence4_view.into(),
-            sequence5_view.into(),
-            sequence6_view.into(),
+            sequence11_view.into(),
+            sequence12_view.into(),
+            sequence13_view.into(),
+            sequence14_view.into(),
+            sequence15_view.into(),
+            sequence16_view.into(),
+            sequence22_view.into(),
+            sequence23_view.into(),
+            sequence24_view.into(),
+            sequence25_view.into(),
             association1_view.into(),
+            association2_view.into(),
+            association3_view.into(),
             pool1_view.into(),
             pool2_view.into(),
         ],
