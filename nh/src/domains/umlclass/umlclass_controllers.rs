@@ -5582,7 +5582,7 @@ impl<P: UmlClassProfile> UmlClassOperationView<P> {
                     egui::Align2::LEFT_TOP,
                     e.as_char(),
                     canvas::CLASS_ITEM_FONT_SIZE,
-                    egui::Color32::BLACK,
+                    text_color,
                 ),
                 VisibilityDisplayStyle::Icons => {
                     draw_visibility_icon(canvas, at + VISIBILITY_ICON_MAX_SIZE / 2.0, *e, true)
@@ -6763,9 +6763,11 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
                                 .map(|e| e.read().bounding_box()),
                         )
                         .size(),
-                        Box::new(|c, at| {
-                            self.properties_views.iter().fold(at, |s, e| {
-                                let r = e.write().draw_inner(s, q, context, settings, c, tool);
+                        Box::new(|canvas, left_top| {
+                            self.properties_views.iter().fold(left_top, |left_top, e| {
+                                let r = e
+                                    .write()
+                                    .draw_inner(left_top, q, context, settings, canvas, tool);
                                 if r.1 != TargettingStatus::NotDrawn {
                                     *child_status.write().unwrap() = r.1;
                                 }
@@ -6782,9 +6784,11 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
                                 .map(|e| e.read().bounding_box()),
                         )
                         .size(),
-                        Box::new(|c, at| {
-                            self.operations_views.iter().fold(at, |s, e| {
-                                let r = e.write().draw_inner(s, q, context, settings, c, tool);
+                        Box::new(|canvas, left_top| {
+                            self.operations_views.iter().fold(left_top, |left_top, e| {
+                                let r = e
+                                    .write()
+                                    .draw_inner(left_top, q, context, settings, canvas, tool);
                                 if r.1 != TargettingStatus::NotDrawn {
                                     *child_status.write().unwrap() = r.1;
                                 }
@@ -6806,9 +6810,9 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
                                 canvas::CLASS_ITEM_FONT_SIZE,
                             )
                             .size(),
-                        Box::new(move |c, at| {
-                            c.draw_text(
-                                at,
+                        Box::new(move |canvas, left_top| {
+                            canvas.draw_text(
+                                left_top,
                                 egui::Align2::LEFT_TOP,
                                 &comment,
                                 canvas::CLASS_ITEM_FONT_SIZE,
