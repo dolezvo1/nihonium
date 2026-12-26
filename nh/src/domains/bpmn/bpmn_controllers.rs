@@ -6482,13 +6482,52 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
                 );
             }
             BpmnTaskKind::Manual => {
-                canvas.draw_text(
-                    icon_rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "✋",
-                    canvas::CLASS_MIDDLE_FONT_SIZE,
-                    egui::Color32::BLACK,
-                );
+                for p in [
+                    (-0.48, -0.16),
+                    (-0.25, -0.16),
+                    // Thumb
+                    (-0.17, -0.18),
+                    (-0.12, -0.26),
+                    (-0.07, -0.34),
+                    (0.00, -0.40),
+                    (0.09, -0.42),
+                    (0.17, -0.38),
+                    (0.21, -0.30),
+                    (0.23, -0.21),
+                    (0.09, -0.20),
+                    (0.23, -0.21),
+                    // Index finger
+                    (0.38, -0.20),
+                    (0.45, -0.16),
+                    (0.49, -0.09),
+                    (0.21, -0.09),
+                    (0.49, -0.09),
+                    // Middle finger
+                    (0.50, 0.00),
+                    (0.21, 0.00),
+                    (0.50, 0.00),
+                    // Ring finger
+                    (0.49, 0.09),
+                    (0.21, 0.09),
+                    (0.49, 0.09),
+                    // Pinkie finger
+                    (0.45, 0.16),
+                    (0.38, 0.20),
+                    (0.10, 0.22),
+                    (-0.16, 0.20),
+                    (-0.26, 0.16),
+                    (-0.48, 0.16),
+                    (-0.48, -0.16),
+                ]
+                .map(|e| icon_rect.center() + icon_rect.width() * egui::Vec2::new(e.0, e.1))
+                .windows(2)
+                {
+                    canvas.draw_line(
+                        [p[0], p[1]],
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                }
             }
             BpmnTaskKind::BusinessRule => {
                 let table_rect = icon_rect.shrink2((0.0, 2.5).into());
@@ -6521,13 +6560,30 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
                 );
             }
             BpmnTaskKind::Service => {
-                canvas.draw_text(
-                    icon_rect.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "⚙",
-                    canvas::CLASS_MIDDLE_FONT_SIZE,
-                    egui::Color32::BLACK,
-                );
+                for e in [0.24, 0.08] {
+                    canvas.draw_ellipse(
+                        icon_rect.center(),
+                        icon_rect.size() * e,
+                        egui::Color32::TRANSPARENT,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                }
+
+                for i in 0..8 {
+                    let a = std::f32::consts::TAU * i as f32 / 8.0;
+                    let (sin, cos) = a.sin_cos();
+                    let inner = icon_rect.width() * 0.29;
+                    let outer = icon_rect.width() * 0.46;
+                    canvas.draw_line(
+                        [
+                            icon_rect.center() + (cos * inner, sin * inner).into(),
+                            icon_rect.center() + (cos * outer, sin * outer).into(),
+                        ],
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                }
             }
             BpmnTaskKind::Script => {
                 let height3 = icon_rect.height() / 3.0;
