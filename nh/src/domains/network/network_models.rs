@@ -594,8 +594,8 @@ pub enum NetworkNodeKind {
     Printer,
 
     Laptop,
-    Tablet,
     CellularPhone,
+    Smartphone,
     UsbDrive,
     OpticalMedia,
 }
@@ -616,8 +616,8 @@ impl NetworkNodeKind {
         Self::IpPhone,
         Self::Printer,
         Self::Laptop,
-        Self::Tablet,
         Self::CellularPhone,
+        Self::Smartphone,
         Self::UsbDrive,
         Self::OpticalMedia,
     ];
@@ -638,10 +638,43 @@ impl NetworkNodeKind {
             NetworkNodeKind::IpPhone => "IP Phone",
             NetworkNodeKind::Printer => "Printer",
             NetworkNodeKind::Laptop => "Laptop",
-            NetworkNodeKind::Tablet => "Tablet",
             NetworkNodeKind::CellularPhone => "Cellular Phone",
+            NetworkNodeKind::Smartphone => "Smartphone",
             NetworkNodeKind::UsbDrive => "USB Drive",
             NetworkNodeKind::OpticalMedia => "Optical Media",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Default, serde::Serialize, serde::Deserialize)]
+pub enum NetworkNodeOsFamily {
+    #[default]
+    Unspecified,
+    Android,
+    Linux,
+    BSD,
+    Windows,
+    Apple,
+}
+
+impl NetworkNodeOsFamily {
+    pub const VARIANTS: [Self; 6] = [
+        Self::Unspecified,
+        Self::Android,
+        Self::Linux,
+        Self::BSD,
+        Self::Windows,
+        Self::Apple,
+    ];
+
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            NetworkNodeOsFamily::Unspecified => "Unspecified",
+            NetworkNodeOsFamily::Android => "Android",
+            NetworkNodeOsFamily::Linux => "Linux",
+            NetworkNodeOsFamily::BSD => "BSD",
+            NetworkNodeOsFamily::Windows => "Windows",
+            NetworkNodeOsFamily::Apple => "Apple",
         }
     }
 }
@@ -656,16 +689,24 @@ pub struct NetworkNode {
     pub name: Arc<str>,
     #[full_text_searchable(search_kind = "as_str_ref")]
     pub kind: NetworkNodeKind,
+    #[full_text_searchable(search_kind = "as_str_ref")]
+    pub operating_system: NetworkNodeOsFamily,
 
     pub comment: Arc<str>,
 }
 
 impl NetworkNode {
-    pub fn new(uuid: ModelUuid, name: Arc<str>, kind: NetworkNodeKind) -> Self {
+    pub fn new(
+        uuid: ModelUuid,
+        name: Arc<str>,
+        kind: NetworkNodeKind,
+        operating_system: NetworkNodeOsFamily,
+    ) -> Self {
         Self {
             uuid: Arc::new(uuid),
             name,
             kind,
+            operating_system,
             comment: "".into(),
         }
     }
@@ -678,6 +719,7 @@ impl NetworkNode {
             uuid: new_uuid.into(),
             name: self.name.clone(),
             kind: self.kind,
+            operating_system: self.operating_system,
             comment: self.comment.clone(),
         });
 

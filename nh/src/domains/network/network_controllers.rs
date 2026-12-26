@@ -26,8 +26,8 @@ use crate::common::views::package_view::{PackageAdapter, PackageView};
 use crate::domains::network::network_models::{
     NetworkAssociation, NetworkAssociationArrowheadType, NetworkAssociationLineType,
     NetworkContainer, NetworkDiagram, NetworkElement, NetworkFile, NetworkFileKind,
-    NetworkLocation, NetworkLocationKind, NetworkNode, NetworkNodeKind, NetworkNote, NetworkUser,
-    NetworkUserKind,
+    NetworkLocation, NetworkLocationKind, NetworkNode, NetworkNodeKind, NetworkNodeOsFamily,
+    NetworkNote, NetworkUser, NetworkUserKind,
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
@@ -66,6 +66,7 @@ pub enum NetworkPropChange {
     NameChange(Arc<str>),
 
     NodeKindChange(NetworkNodeKind),
+    NodeOsChange(NetworkNodeOsFamily),
     UserKindChange(NetworkUserKind),
     FileKindChange(NetworkFileKind),
     LocationKindChange(NetworkLocationKind),
@@ -555,6 +556,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (internet, internet_view) = new_network_node(
         "Cloud".to_arc(),
         NetworkNodeKind::Cloud,
+        NetworkNodeOsFamily::Unspecified,
         egui::Pos2::new(200.0, 200.0),
         MGlobalColor::None,
         false,
@@ -562,6 +564,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (router, router_view) = new_network_node(
         "Router".to_arc(),
         NetworkNodeKind::Router,
+        NetworkNodeOsFamily::Unspecified,
         egui::Pos2::new(300.0, 400.0),
         MGlobalColor::None,
         false,
@@ -569,6 +572,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (swtch, swtch_view) = new_network_node(
         "Switch".to_arc(),
         NetworkNodeKind::Switch,
+        NetworkNodeOsFamily::Unspecified,
         egui::Pos2::new(400.0, 200.0),
         MGlobalColor::None,
         false,
@@ -576,6 +580,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
     let (workstation, workstation_view) = new_network_node(
         "Workstation".to_arc(),
         NetworkNodeKind::Workstation,
+        NetworkNodeOsFamily::Unspecified,
         egui::Pos2::new(500.0, 400.0),
         MGlobalColor::None,
         false,
@@ -756,6 +761,7 @@ impl DiagramSettings for NetworkSettings {
                             NetworkToolStage::Node {
                                 name,
                                 kind,
+                                operating_system,
                                 background_color,
                                 with_edge_from: _,
                             } => {
@@ -770,6 +776,17 @@ impl DiagramSettings for NetworkSettings {
                                         for e in NetworkNodeKind::VARIANTS {
                                             modified |=
                                                 ui.selectable_value(kind, e, e.as_str()).clicked();
+                                        }
+                                    });
+
+                                columns[1].label("Operating system");
+                                egui::ComboBox::from_id_salt("node operating system")
+                                    .selected_text(operating_system.as_str())
+                                    .show_ui(&mut columns[1], |ui| {
+                                        for e in NetworkNodeOsFamily::VARIANTS {
+                                            modified |= ui
+                                                .selectable_value(operating_system, e, e.as_str())
+                                                .clicked();
                                         }
                                     });
 
@@ -1112,6 +1129,7 @@ mod buttons {
         let stage = NetworkToolStage::Node {
             name: "Node".to_owned(),
             kind: NetworkNodeKind::Server,
+            operating_system: NetworkNodeOsFamily::Unspecified,
             background_color: MGlobalColor::None,
             with_edge_from: Some(*m.uuid()),
         };
@@ -1205,6 +1223,7 @@ pub fn default_settings() -> Box<dyn DiagramSettings> {
                     NetworkToolStage::Node {
                         name: "Workstation".to_owned(),
                         kind: NetworkNodeKind::Workstation,
+                        operating_system: NetworkNodeOsFamily::Unspecified,
                         background_color: MGlobalColor::None,
                         with_edge_from: None,
                     },
@@ -1218,6 +1237,7 @@ pub fn default_settings() -> Box<dyn DiagramSettings> {
                     NetworkToolStage::Node {
                         name: "Laptop".to_owned(),
                         kind: NetworkNodeKind::Laptop,
+                        operating_system: NetworkNodeOsFamily::Unspecified,
                         background_color: MGlobalColor::None,
                         with_edge_from: None,
                     },
@@ -1228,6 +1248,7 @@ pub fn default_settings() -> Box<dyn DiagramSettings> {
                     NetworkToolStage::Node {
                         name: "Router".to_owned(),
                         kind: NetworkNodeKind::Router,
+                        operating_system: NetworkNodeOsFamily::Unspecified,
                         background_color: MGlobalColor::None,
                         with_edge_from: None,
                     },
@@ -1241,6 +1262,7 @@ pub fn default_settings() -> Box<dyn DiagramSettings> {
                     NetworkToolStage::Node {
                         name: "Switch".to_owned(),
                         kind: NetworkNodeKind::Switch,
+                        operating_system: NetworkNodeOsFamily::Unspecified,
                         background_color: MGlobalColor::None,
                         with_edge_from: None,
                     },
@@ -1424,12 +1446,14 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
         NetworkToolStage::Node {
             name,
             kind,
+            operating_system,
             background_color,
             with_edge_from: _,
         } => {
             let node_view = new_network_node(
                 name.to_arc(),
                 *kind,
+                *operating_system,
                 egui::Pos2::ZERO,
                 *background_color,
                 false,
@@ -1493,6 +1517,7 @@ fn view_for_stage(s: &NetworkToolStage) -> NetworkElementView {
             let d2 = new_network_node(
                 "dummy".to_arc(),
                 NetworkNodeKind::Workstation,
+                NetworkNodeOsFamily::Unspecified,
                 egui::Pos2::new(100.0, 75.0),
                 MGlobalColor::None,
                 false,
@@ -1572,6 +1597,7 @@ pub enum NetworkToolStage {
     Node {
         name: String,
         kind: NetworkNodeKind,
+        operating_system: NetworkNodeOsFamily,
         background_color: MGlobalColor,
         with_edge_from: Option<ModelUuid>,
     },
@@ -1789,13 +1815,20 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
                 NetworkToolStage::Node {
                     name,
                     kind,
+                    operating_system,
                     background_color,
                     with_edge_from: _,
                 },
                 _,
             ) => {
-                let (_, node_view) =
-                    new_network_node(name.to_arc(), *kind, pos, *background_color, true);
+                let (_, node_view) = new_network_node(
+                    name.to_arc(),
+                    *kind,
+                    *operating_system,
+                    pos,
+                    *background_color,
+                    true,
+                );
                 self.result = PartialNetworkElement::Some(node_view.into());
                 self.event_lock = true;
             }
@@ -2394,11 +2427,17 @@ fn pick_custom_image(
 fn new_network_node(
     name: Arc<str>,
     kind: NetworkNodeKind,
+    operating_system: NetworkNodeOsFamily,
     position: egui::Pos2,
     background_color: MGlobalColor,
     request_focus: bool,
 ) -> (ERef<NetworkNode>, ERef<NetworkNodeView>) {
-    let model = ERef::new(NetworkNode::new(ModelUuid::now_v7(), name, kind));
+    let model = ERef::new(NetworkNode::new(
+        ModelUuid::now_v7(),
+        name,
+        kind,
+        operating_system,
+    ));
     let view = new_network_node_view(model.clone(), position, background_color, request_focus);
     (model, view)
 }
@@ -2417,6 +2456,7 @@ fn new_network_node_view(
             request_focus,
             name_buffer: (*m.name).to_owned(),
             kind_buffer: m.kind,
+            operating_system_buffer: m.operating_system,
             comment_buffer: (*m.comment).to_owned(),
             dragged_shape: None,
             highlight: canvas::Highlight::from_selected(request_focus),
@@ -2448,6 +2488,7 @@ struct NetworkNodeViewTemporaries {
     request_focus: bool,
     name_buffer: String,
     kind_buffer: NetworkNodeKind,
+    operating_system_buffer: NetworkNodeOsFamily,
     comment_buffer: String,
 
     dragged_shape: Option<NHShape>,
@@ -2528,6 +2569,29 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
                             NetworkPropChange::NodeKindChange(self.temporaries.kind_buffer),
+                        ));
+                    }
+                }
+            });
+
+        ui.label("Operating system:");
+        egui::ComboBox::from_id_salt("node operating system")
+            .selected_text(self.temporaries.operating_system_buffer.as_str())
+            .show_ui(ui, |ui| {
+                for e in NetworkNodeOsFamily::VARIANTS {
+                    if ui
+                        .selectable_value(
+                            &mut self.temporaries.operating_system_buffer,
+                            e,
+                            e.as_str(),
+                        )
+                        .changed()
+                    {
+                        commands.push(InsensitiveCommand::PropertyChange(
+                            q.selected_views(),
+                            NetworkPropChange::NodeOsChange(
+                                self.temporaries.operating_system_buffer,
+                            ),
                         ));
                     }
                 }
@@ -3146,7 +3210,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                 NetworkNodeKind::Laptop => {
                     let color = color.unwrap_or(egui::Color32::LIGHT_BLUE);
                     let screen_rect = egui::Rect::from_two_pos(
-                        self.position + egui::Vec2::new(-13.0, -13.0),
+                        self.position + egui::Vec2::new(-13.0, -15.0),
                         self.position + egui::Vec2::new(13.0, -2.0),
                     );
                     canvas.draw_rectangle(
@@ -3163,25 +3227,74 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                         canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                         canvas::Highlight::NONE,
                     );
+                    let keyboard_top_left = screen_rect.left_bottom() + egui::Vec2::new(-2.0, 2.0);
+                    let keyboard_top_right = screen_rect.right_bottom() + egui::Vec2::new(2.0, 2.0);
+                    let keyboard_bottom_right =
+                        inner_rect.right_bottom() + egui::Vec2::new(-2.0, -2.0);
+                    let keyboard_bottom_left =
+                        inner_rect.left_bottom() + egui::Vec2::new(2.0, -2.0);
                     canvas.draw_polygon(
                         [
-                            inner_rect.left_bottom() + egui::Vec2::new(2.0, -2.0),
-                            screen_rect.left_bottom() + egui::Vec2::new(-2.0, 2.0),
-                            screen_rect.right_bottom() + egui::Vec2::new(2.0, 2.0),
-                            inner_rect.right_bottom() + egui::Vec2::new(-2.0, -2.0),
+                            keyboard_bottom_left,
+                            keyboard_top_left,
+                            keyboard_top_right,
+                            keyboard_bottom_right,
                         ]
                         .to_vec(),
                         egui::Color32::LIGHT_GRAY,
                         canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                         canvas::Highlight::NONE,
                     );
+                    let keyboard_top_left = keyboard_top_left + egui::Vec2::new(2.0, 2.0);
+                    let keyboard_top_right = keyboard_top_right + egui::Vec2::new(-2.0, 2.0);
+                    let keyboard_bottom_right = keyboard_bottom_right + egui::Vec2::new(-2.5, -2.0);
+                    let keyboard_bottom_left = keyboard_bottom_left + egui::Vec2::new(2.5, -2.0);
+                    canvas.draw_polygon(
+                        [
+                            keyboard_bottom_left,
+                            keyboard_top_left,
+                            keyboard_top_right,
+                            keyboard_bottom_right,
+                        ]
+                        .to_vec(),
+                        egui::Color32::LIGHT_GRAY,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                    const KEYS_X: usize = 10;
+                    let sliver_x_top = (keyboard_top_right.x - keyboard_top_left.x) / KEYS_X as f32;
+                    let sliver_x_bottom =
+                        (keyboard_bottom_right.x - keyboard_bottom_left.x) / KEYS_X as f32;
+                    for e in (1..KEYS_X).map(|e| e as f32) {
+                        canvas.draw_line(
+                            [
+                                (keyboard_top_left.x + e * sliver_x_top, keyboard_top_left.y)
+                                    .into(),
+                                (
+                                    keyboard_bottom_left.x + e * sliver_x_bottom,
+                                    keyboard_bottom_left.y,
+                                )
+                                    .into(),
+                            ],
+                            canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                            canvas::Highlight::NONE,
+                        );
+                    }
                 }
-                NetworkNodeKind::Tablet => {
+                NetworkNodeKind::CellularPhone => {
                     let color = color.unwrap_or(egui::Color32::LIGHT_BLUE);
-                    let screen_rect =
-                        egui::Rect::from_center_size(self.position, egui::Vec2::new(32.0, 18.0));
+                    let body_rect =
+                        egui::Rect::from_center_size(self.position, (22.0, 36.0).into());
+                    let screen_rect = egui::Rect::from_center_size(
+                        self.position + (0.0, -8.0).into(),
+                        (16.0, 14.0).into(),
+                    );
+                    let keyboard_rect = egui::Rect::from_center_size(
+                        self.position + (0.0, 8.0).into(),
+                        (16.0, 14.0).into(),
+                    );
                     canvas.draw_rectangle(
-                        screen_rect.expand(2.0),
+                        body_rect,
                         egui::CornerRadius::ZERO,
                         egui::Color32::LIGHT_GRAY,
                         canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
@@ -3194,8 +3307,38 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                         canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                         canvas::Highlight::NONE,
                     );
+                    canvas.draw_rectangle(
+                        keyboard_rect,
+                        egui::CornerRadius::ZERO,
+                        egui::Color32::LIGHT_GRAY,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                    let sliver_x = keyboard_rect.width() / 3.0;
+                    for e in [1.0, 2.0] {
+                        canvas.draw_line(
+                            [
+                                (keyboard_rect.left() + e * sliver_x, keyboard_rect.top()).into(),
+                                (keyboard_rect.left() + e * sliver_x, keyboard_rect.bottom())
+                                    .into(),
+                            ],
+                            canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                            canvas::Highlight::NONE,
+                        );
+                    }
+                    let sliver_y = keyboard_rect.height() / 4.0;
+                    for e in [1.0, 2.0, 3.0] {
+                        canvas.draw_line(
+                            [
+                                (keyboard_rect.left(), keyboard_rect.top() + e * sliver_y).into(),
+                                (keyboard_rect.right(), keyboard_rect.top() + e * sliver_y).into(),
+                            ],
+                            canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                            canvas::Highlight::NONE,
+                        );
+                    }
                 }
-                NetworkNodeKind::CellularPhone => {
+                NetworkNodeKind::Smartphone => {
                     let color = color.unwrap_or(egui::Color32::LIGHT_BLUE);
                     let screen_rect =
                         egui::Rect::from_center_size(self.position, egui::Vec2::new(18.0, 32.0));
@@ -3507,6 +3650,13 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                             ));
                             model.kind = *kind;
                         }
+                        NetworkPropChange::NodeOsChange(os) => {
+                            undo_accumulator.push(InsensitiveCommand::PropertyChange(
+                                std::iter::once(*self.uuid).collect(),
+                                NetworkPropChange::NodeOsChange(model.operating_system),
+                            ));
+                            model.operating_system = *os;
+                        }
                         NetworkPropChange::CommentChange(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
@@ -3542,6 +3692,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
         let model = self.model.read();
         self.temporaries.name_buffer = model.name.to_string();
         self.temporaries.kind_buffer = model.kind;
+        self.temporaries.operating_system_buffer = model.operating_system;
         self.temporaries.comment_buffer = model.comment.to_string();
     }
 
