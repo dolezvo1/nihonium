@@ -4710,17 +4710,130 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
                         );
                     }
                 }
+                NetworkFileKind::Certificate => {
+                    const KEY_COLOR: egui::Color32 = egui::Color32::YELLOW;
+                    canvas.draw_rectangle(
+                        egui::Rect::from_center_size(
+                            inner_rect.center() + (0.0, inner_rect.height() / 6.0 - 1.0).into(),
+                            (3.0, inner_rect.width() / 3.0).into(),
+                        ),
+                        egui::CornerRadius::ZERO,
+                        KEY_COLOR,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                    for e in [
+                        (-3.0, inner_rect.width() / 3.0 - 5.0),
+                        (-3.0, inner_rect.width() / 3.0 - 2.0),
+                    ]
+                    .map(|e| inner_rect.center() + e.into())
+                    {
+                        canvas.draw_rectangle(
+                            egui::Rect::from_center_size(e, (3.0, 2.0).into()),
+                            egui::CornerRadius::ZERO,
+                            KEY_COLOR,
+                            canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                            canvas::Highlight::NONE,
+                        );
+                    }
+
+                    let handle_outer_radius: f32 = inner_rect.width() / 8.0;
+                    let handle_inner_radius: f32 = inner_rect.width() / 16.0;
+                    let handle_center =
+                        inner_rect.center() + (0.0, -inner_rect.height() / 8.0).into();
+                    const SAMPLES: usize = 20;
+
+                    let dtheta = std::f32::consts::TAU / SAMPLES as f32;
+                    for (outer_r, inner_r, color) in
+                        [(handle_outer_radius, handle_inner_radius, KEY_COLOR)]
+                    {
+                        for i in 0..SAMPLES {
+                            let t0 = i as f32 * dtheta;
+                            let t1 = (i + 1) as f32 * dtheta;
+
+                            canvas.draw_polygon(
+                                [(outer_r, t0), (outer_r, t1), (inner_r, t1), (inner_r, t0)]
+                                    .iter()
+                                    .map(|(r, t)| handle_center + (r * t.cos(), r * t.sin()).into())
+                                    .collect(),
+                                color,
+                                canvas::Stroke::new_solid(0.0, egui::Color32::TRANSPARENT),
+                                canvas::Highlight::NONE,
+                            );
+                        }
+                    }
+                    for e in [handle_outer_radius, handle_inner_radius] {
+                        canvas.draw_ellipse(
+                            handle_center,
+                            egui::Vec2::splat(e),
+                            egui::Color32::TRANSPARENT,
+                            canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                            canvas::Highlight::NONE,
+                        );
+                    }
+                }
+                NetworkFileKind::Archive => {
+                    const PULLER_COLOR: egui::Color32 = egui::Color32::LIGHT_GRAY;
+                    canvas.draw_rectangle(
+                        egui::Rect::from_center_size(
+                            file_rect.center(),
+                            (2.0, file_rect.height()).into(),
+                        ),
+                        egui::CornerRadius::ZERO,
+                        egui::Color32::WHITE,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                    for e in 0..10 {
+                        canvas.draw_line(
+                            [
+                                (
+                                    file_rect.center().x - 1.0,
+                                    file_rect.top() + 10.0 + 2.0 * e as f32,
+                                )
+                                    .into(),
+                                (
+                                    file_rect.center().x + 1.0,
+                                    file_rect.top() + 10.0 + 2.0 * e as f32,
+                                )
+                                    .into(),
+                            ],
+                            canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                            canvas::Highlight::NONE,
+                        );
+                    }
+                    canvas.draw_rectangle(
+                        egui::Rect::from_center_size(
+                            file_rect.center_top() + (0.0, 2.0).into(),
+                            (6.0, 4.0).into(),
+                        ),
+                        egui::CornerRadius::ZERO,
+                        PULLER_COLOR,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                    canvas.draw_rectangle(
+                        egui::Rect::from_center_size(
+                            file_rect.center_top() + (0.0, 6.0).into(),
+                            (4.0, 8.0).into(),
+                        ),
+                        egui::CornerRadius::ZERO,
+                        PULLER_COLOR,
+                        canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
+                        canvas::Highlight::NONE,
+                    );
+                }
                 k => {
                     let c = match k {
                         NetworkFileKind::Unspecified
                         | NetworkFileKind::Document
-                        | NetworkFileKind::Binary => unreachable!(),
+                        | NetworkFileKind::Binary
+                        | NetworkFileKind::Certificate
+                        | NetworkFileKind::Archive => unreachable!(),
                         NetworkFileKind::SourceCode => "</>",
-                        NetworkFileKind::Certificate => "🔑",
                         NetworkFileKind::Audio => "🔊",
                         NetworkFileKind::Image => "🖼",
                         NetworkFileKind::Video => "📽",
-                        NetworkFileKind::Archive => "📦",
                     };
                     canvas.draw_text(
                         self.position,
