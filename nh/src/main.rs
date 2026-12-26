@@ -1692,7 +1692,7 @@ impl NHContext {
         if ui
             .add_sized(
                 [ui.available_width(), 20.0],
-                egui::TextEdit::singleline(&mut self.search_query),
+                egui::TextEdit::singleline(&mut self.search_query).return_key(None),
             )
             .changed()
         {

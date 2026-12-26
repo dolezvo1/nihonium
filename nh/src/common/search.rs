@@ -216,8 +216,14 @@ impl<'a> ResourceSearcher<'a> {
     }
 
     pub fn check_resource(&mut self, uuid: ResourceUuid, contents: &str) {
-        if check_resource(self.expr, contents) {
-            self.found_matches.push((uuid, Vec::new()));
+        if let Some(mut matches) = check_resource(
+            self.expr,
+            contents,
+            &caseless::default_case_fold_str(contents),
+        ) {
+            matches.sort();
+            matches.dedup_by_key(|e| e.0);
+            self.found_matches.push((uuid, matches));
         }
     }
 
@@ -226,18 +232,55 @@ impl<'a> ResourceSearcher<'a> {
     }
 }
 
-fn check_resource(expr: &ast::Expr, contents: &str) -> bool {
+fn check_resource(
+    expr: &ast::Expr,
+    contents: &str,
+    contents_insensitive: &str,
+) -> Option<Vec<(usize, String)>> {
     match expr {
         ast::Expr::Literal {
             search_term,
             search_insensitively,
-        } => match *search_insensitively {
-            true => caseless::default_case_fold_str(contents).contains(search_term),
-            false => contents.contains(search_term),
+        } => {
+            let mut matches = Vec::new();
+            for (line_no, (line, line_insensitive)) in contents
+                .lines()
+                .zip(contents_insensitive.lines())
+                .enumerate()
+            {
+                let matching = match *search_insensitively {
+                    true => line_insensitive.contains(search_term),
+                    false => line.contains(search_term),
+                };
+                if matching {
+                    matches.push((line_no + 1, line.to_owned()));
+                }
+            }
+            match matches.len() {
+                0 => None,
+                _ => Some(matches),
+            }
+        }
+        ast::Expr::Not(expr) => match check_resource(expr, contents, contents_insensitive) {
+            Some(_) => None,
+            None => Some(Vec::new()),
         },
-        ast::Expr::Not(expr) => !check_resource(expr, contents),
-        ast::Expr::Or(lhs, rhs) => check_resource(lhs, contents) || check_resource(rhs, contents),
-        ast::Expr::And(lhs, rhs) => check_resource(lhs, contents) && check_resource(rhs, contents),
+        ast::Expr::Or(lhs, rhs) => match (
+            check_resource(lhs, contents, contents_insensitive),
+            check_resource(rhs, contents, contents_insensitive),
+        ) {
+            (None, None) => None,
+            (None, Some(rhs)) => Some(rhs),
+            (Some(lhs), None) => Some(lhs),
+            (Some(lhs), Some(rhs)) => Some(lhs.into_iter().chain(rhs.into_iter()).collect()),
+        },
+        ast::Expr::And(lhs, rhs) => match (
+            check_resource(lhs, contents, contents_insensitive),
+            check_resource(rhs, contents, contents_insensitive),
+        ) {
+            (None, None) | (None, Some(_)) | (Some(_), None) => None,
+            (Some(lhs), Some(rhs)) => Some(lhs.into_iter().chain(rhs.into_iter()).collect()),
+        },
     }
 }
 
@@ -267,7 +310,7 @@ impl ResourceSearchResults {
             for (resource, hits) in &self.results {
                 if let Some((name, _)) = gdc.raw_resources.get(resource) {
                     builder.node(
-                        egui_ltreeview::NodeBuilder::leaf(EntityUuid::Resource(*resource))
+                        egui_ltreeview::NodeBuilder::dir(EntityUuid::Resource(*resource))
                             .label(name)
                             .context_menu(|ui| {
                                 ui.set_min_width(crate::MIN_MENU_WIDTH);
@@ -283,6 +326,15 @@ impl ResourceSearchResults {
                                 }
                             }),
                     );
+
+                    for e in hits {
+                        builder.leaf(
+                            EntityUuid::Resource(*resource),
+                            format!("Line {}: {}", e.0, e.1),
+                        );
+                    }
+
+                    builder.close_dir();
                 }
             }
             builder.close_dir();
