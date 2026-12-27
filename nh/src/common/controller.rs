@@ -154,7 +154,10 @@ impl Default for SnapManager {
 #[derive(Clone)]
 pub enum ProjectCommand {
     SimpleProjectCommand(SimpleProjectCommand),
-    RenameProjectElements(HashSet<EntityUuid>, String),
+    RenameProjectElements {
+        targets: HashSet<EntityUuid>,
+        new_name: String,
+    },
 
     SetInsertionTargetFolder(FolderUuid),
     SetClipboard {
@@ -177,7 +180,10 @@ pub enum ProjectCommand {
         content: Vec<u8>,
     },
     DuplicateResource(ResourceUuid),
-    DeleteProjectElements(HashSet<EntityUuid>, usize),
+    DeleteProjectElements {
+        targets: HashSet<EntityUuid>,
+        total_deleted_elements: usize,
+    },
 }
 
 impl From<SimpleProjectCommand> for ProjectCommand {

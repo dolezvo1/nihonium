@@ -1635,10 +1635,10 @@ impl NhContext {
                                     )
                                     .clicked()
                                 {
-                                    commands.push(ProjectCommand::RenameProjectElements(
-                                        self.targets.clone(),
-                                        self.name_buffer.clone(),
-                                    ));
+                                    commands.push(ProjectCommand::RenameProjectElements {
+                                        targets: self.targets.clone(),
+                                        new_name: self.name_buffer.clone(),
+                                    });
                                     result = CustomModalResult::CloseUnmodified;
                                 }
                                 if ui.button(gdc.translate_0("nh-generic-cancel")).clicked() {
@@ -1661,10 +1661,10 @@ impl NhContext {
                     let mut total_elements = HashSet::new();
                     collect_implied_nodes(&self.project_hierarchy, &targets, &mut total_elements);
 
-                    self.confirm_modal_reason = Some(ProjectCommand::DeleteProjectElements(
+                    self.confirm_modal_reason = Some(ProjectCommand::DeleteProjectElements {
                         targets,
-                        total_elements.len(),
-                    ));
+                        total_deleted_elements: total_elements.len(),
+                    });
                 }
             }
         }
@@ -4991,8 +4991,8 @@ impl eframe::App for NhApp {
                             .modifier_settings
                             .unintended_cut_deletes_behavior
                     );
-                } else if let ProjectCommand::DeleteProjectElements(targets, total) = confirm_reason {
-                    ui.label(format!("Are you sure you want to delete {} specified elements? This will result in {} total deletions. Note that this operation cannot be undone.", targets.len(), total));
+                } else if let ProjectCommand::DeleteProjectElements { targets, total_deleted_elements } = confirm_reason {
+                    ui.label(format!("Are you sure you want to delete {} specified elements? This will result in {} total deletions. Note that this operation cannot be undone.", targets.len(), total_deleted_elements));
 
                     ui.horizontal(|ui| {
                         if ui.button(translate!("nh-generic-yes")).clicked() {
@@ -5273,7 +5273,7 @@ impl eframe::App for NhApp {
                         }
                     }
                 }
-                ProjectCommand::RenameProjectElements(targets, new_name) => {
+                ProjectCommand::RenameProjectElements { targets, new_name } => {
                     fn h(
                         e: &mut HierarchyNode,
                         targets: &HashSet<EntityUuid>,
@@ -5354,7 +5354,10 @@ impl eframe::App for NhApp {
                 } => {
                     self.add_diagram(parent, view_uuid, controller);
                 }
-                ProjectCommand::DeleteProjectElements(targets, _) => {
+                ProjectCommand::DeleteProjectElements {
+                    targets,
+                    total_deleted_elements: _,
+                } => {
                     self.delete_elements(&targets);
                 }
                 ProjectCommand::AddNewResource {
