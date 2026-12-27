@@ -25,7 +25,7 @@ use crate::{
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = DemoOfdElement, default_passthrough = "none")]
@@ -121,7 +121,7 @@ impl VisitableElement for DemoOfdElement {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum DemoOfdType {
@@ -371,7 +371,7 @@ pub fn top_sort_info(m: &DemoOfdElement) -> ModelTopSortInfo {
 
 // ---
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct DemoOfdDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -613,7 +613,7 @@ impl FullTextSearchable for DemoOfdDiagram {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdPackage {
     pub uuid: Arc<ModelUuid>,
@@ -738,7 +738,7 @@ impl FullTextSearchable for DemoOfdPackage {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdEntityType {
@@ -792,7 +792,7 @@ impl Model for DemoOfdEntityType {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdEventType {
     pub uuid: Arc<ModelUuid>,
@@ -948,7 +948,7 @@ impl FullTextSearchable for DemoOfdEventType {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdPropertyType {
@@ -1032,7 +1032,7 @@ impl Model for DemoOfdPropertyType {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdSpecialization {
@@ -1104,7 +1104,7 @@ impl Model for DemoOfdSpecialization {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdAggregation {
@@ -1240,7 +1240,7 @@ impl ContainerModel for DemoOfdAggregation {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdPrecedence {
@@ -1312,7 +1312,7 @@ impl Model for DemoOfdPrecedence {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdExclusion {
@@ -1380,7 +1380,7 @@ impl Model for DemoOfdExclusion {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoOfdNote {

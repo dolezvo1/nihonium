@@ -1,4 +1,4 @@
-use crate::common::canvas::{self, NHCanvas, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -13,7 +13,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
@@ -151,7 +151,7 @@ impl Debug for NetworkElementOrVertex {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "NetworkDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum NetworkElementView {
@@ -164,7 +164,7 @@ pub enum NetworkElementView {
     Note(ERef<NetworkNoteView>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct NetworkControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<NetworkDiagram>,
@@ -213,7 +213,7 @@ impl ControllerAdapter<NetworkDomain> for NetworkControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct NetworkDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -679,8 +679,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         NetworkDomain,
         NetworkControllerAdapter,
@@ -1737,7 +1737,7 @@ impl Tool<NetworkDomain> for NaiveNetworkTool {
     fn draw_status_hint(
         &self,
         q: &<NetworkDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.result, &self.initial_stage) {
@@ -2131,7 +2131,7 @@ fn new_network_container_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct NetworkContainerAdapter {
     #[nh_context_serde(entity)]
@@ -2173,7 +2173,7 @@ impl PackageAdapter<NetworkDomain> for NetworkContainerAdapter {
         _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &<NetworkDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<NetworkDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         match &self.custom_image {
@@ -2354,7 +2354,7 @@ fn element_button_rect(
 }
 fn draw_element_button_rects(
     settings: &<NetworkDomain as Domain>::SettingsT,
-    canvas: &mut dyn NHCanvas,
+    canvas: &mut dyn NhCanvas,
     origin: egui::Pos2,
     ui_scale: f32,
 ) {
@@ -2468,7 +2468,7 @@ fn new_network_node_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct NetworkNodeView {
     uuid: Arc<ViewUuid>,
@@ -2491,7 +2491,7 @@ struct NetworkNodeViewTemporaries {
     operating_system_buffer: NetworkNodeOsFamily,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -2515,8 +2515,8 @@ impl ElementController<NetworkElement> for NetworkNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -2653,7 +2653,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
         _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &NetworkSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveNetworkTool)>,
     ) -> TargettingStatus {
         const INNER_SIZE: egui::Vec2 = egui::Vec2::new(40.0, 40.0);
@@ -3783,7 +3783,7 @@ fn new_network_user_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct NetworkUserView {
     uuid: Arc<ViewUuid>,
@@ -3805,7 +3805,7 @@ struct NetworkUserViewTemporaries {
     kind_buffer: NetworkUserKind,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -3829,8 +3829,8 @@ impl ElementController<NetworkElement> for NetworkUserView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -3943,7 +3943,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
         _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &NetworkSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveNetworkTool)>,
     ) -> TargettingStatus {
         const INNER_SIZE: egui::Vec2 = egui::Vec2::new(40.0, 40.0);
@@ -4473,7 +4473,7 @@ fn new_network_file_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct NetworkFileView {
     uuid: Arc<ViewUuid>,
@@ -4495,7 +4495,7 @@ struct NetworkFileViewTemporaries {
     kind_buffer: NetworkFileKind,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -4519,8 +4519,8 @@ impl ElementController<NetworkElement> for NetworkFileView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4633,7 +4633,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
         _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &NetworkSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveNetworkTool)>,
     ) -> TargettingStatus {
         const INNER_SIZE: egui::Vec2 = egui::Vec2::new(40.0, 40.0);
@@ -5150,7 +5150,7 @@ fn new_network_location_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct NetworkLocationView {
     uuid: Arc<ViewUuid>,
@@ -5171,7 +5171,7 @@ struct NetworkLocationViewTemporaries {
     kind_buffer: NetworkLocationKind,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -5195,8 +5195,8 @@ impl ElementController<NetworkElement> for NetworkLocationView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5300,7 +5300,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
         _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &NetworkSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveNetworkTool)>,
     ) -> TargettingStatus {
         const INNER_SIZE: egui::Vec2 = egui::Vec2::new(40.0, 40.0);
@@ -5315,7 +5315,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
             self.temporaries.highlight,
         );
 
-        fn draw_house(canvas: &mut dyn NHCanvas, position: egui::Pos2, scale: f32) {
+        fn draw_house(canvas: &mut dyn NhCanvas, position: egui::Pos2, scale: f32) {
             let roof_rect = egui::Rect::from_center_size(
                 position + scale * egui::Vec2::new(0.0, -7.5),
                 scale * egui::Vec2::new(25.0, 15.0),
@@ -5365,7 +5365,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
                 canvas::Highlight::NONE,
             );
         }
-        fn draw_building(canvas: &mut dyn NHCanvas, position: egui::Pos2, scale: f32) {
+        fn draw_building(canvas: &mut dyn NhCanvas, position: egui::Pos2, scale: f32) {
             let r = egui::Rect::from_center_size(position, scale * egui::Vec2::new(15.0, 35.0));
             canvas.draw_rectangle(
                 r,
@@ -5785,7 +5785,7 @@ fn new_network_association_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct NetworkAssociationAdapter {
     #[nh_context_serde(entity)]
@@ -6320,7 +6320,7 @@ pub fn new_network_note_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct NetworkNoteView {
     uuid: Arc<ViewUuid>,
@@ -6340,7 +6340,7 @@ struct NetworkNoteViewTemporaries {
     request_focus: bool,
     text_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -6368,8 +6368,8 @@ impl ElementController<NetworkElement> for NetworkNoteView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -6482,7 +6482,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNoteView {
         _q: &<NetworkDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<NetworkDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveNetworkTool)>,
     ) -> TargettingStatus {
         let read = self.model.read();

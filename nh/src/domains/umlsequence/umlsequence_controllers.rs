@@ -3,7 +3,7 @@ use super::umlsequence_models::{
     UmlSequenceHorizontalElement, UmlSequenceLifeline, UmlSequenceMessage, UmlSequenceNote,
     UmlSequenceNoteLink,
 };
-use crate::common::canvas::{self, NHCanvas, NHIcon, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhIcon, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -18,7 +18,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -206,7 +206,7 @@ impl TryFrom<UmlSequenceElementOrVertex> for UmlSequenceElementView {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "UmlSequenceDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum UmlSequenceElementView {
@@ -232,7 +232,7 @@ impl UmlSequenceElementView {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "UmlSequenceDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum UmlSequenceHorizontalElementView {
@@ -270,7 +270,7 @@ impl UmlSequenceHorizontalElementView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlSequenceSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> (TargettingStatus, egui::Rect) {
         match self {
@@ -556,7 +556,7 @@ impl ActivationsCounter {
     }
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct UmlSequenceControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<UmlSequenceDiagramBoard>,
@@ -605,7 +605,7 @@ impl ControllerAdapter<UmlSequenceDomain> for UmlSequenceControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlSequenceDiagramBoardAdapter {
     #[nh_context_serde(entity)]
@@ -1179,8 +1179,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         UmlSequenceDomain,
         UmlSequenceControllerAdapter,
@@ -2036,7 +2036,7 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
     fn draw_status_hint(
         &self,
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match &self.result {
@@ -2067,7 +2067,7 @@ impl Tool<UmlSequenceDomain> for NaiveUmlSequenceTool {
             }
             PartialUmlSequenceElement::DurationConstraint { y1, y2, x: _ } => {
                 fn draw(
-                    canvas: &mut dyn canvas::NHCanvas,
+                    canvas: &mut dyn canvas::NhCanvas,
                     pos: egui::Pos2,
                     end: bool,
                     v: &UmlSequenceElementView,
@@ -2600,7 +2600,7 @@ pub fn new_umlsequence_diagram_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceDiagramView {
     uuid: Arc<ViewUuid>,
@@ -2752,8 +2752,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceDiagramView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Rect {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -2891,7 +2891,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlSequenceSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> TargettingStatus {
         canvas.draw_rectangle(
@@ -2907,7 +2907,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
             context: &GlobalDrawingContext,
             settings: &<UmlSequenceDomain as Domain>::SettingsT,
-            canvas: &mut dyn canvas::NHCanvas,
+            canvas: &mut dyn canvas::NhCanvas,
             tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
         ) -> TargettingStatus {
             let mut drawn_child_targetting = TargettingStatus::NotDrawn;
@@ -3047,8 +3047,8 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
         {
             let handle_size = self.handle_size(ui_scale);
             for (h, c) in [
-                (self.bounds_rect.left_center(), NHIcon::ArrowLeft),
-                (self.bounds_rect.right_center(), NHIcon::ArrowRight),
+                (self.bounds_rect.left_center(), NhIcon::ArrowLeft),
+                (self.bounds_rect.right_center(), NhIcon::ArrowRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -3068,7 +3068,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NHIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         if canvas.ui_scale().is_some() {
@@ -3361,7 +3361,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                     let translated_bounds = real_bounds.translate(delta);
                     self.temporaries.dragged_type_and_shape =
                         Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
@@ -3424,7 +3424,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,
@@ -4277,7 +4277,7 @@ pub fn new_umlsequence_combinedfragment_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceCombinedFragmentView {
     uuid: Arc<ViewUuid>,
@@ -4367,7 +4367,7 @@ impl UmlSequenceCombinedFragmentView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlSequenceSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> (TargettingStatus, egui::Rect) {
         let spanned_lifeline_views = self.spanned_lifeline_views(lifeline_views);
@@ -4614,8 +4614,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceCombinedFragmentView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4648,7 +4648,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlSequenceDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlSequenceDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -5275,7 +5275,7 @@ pub fn new_umlsequence_combinedfragmentsection_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceCombinedFragmentSectionView {
     uuid: Arc<ViewUuid>,
@@ -5314,7 +5314,7 @@ impl UmlSequenceCombinedFragmentSectionView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlSequenceSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> (TargettingStatus, egui::Rect) {
         canvas.draw_text(
@@ -5886,8 +5886,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceCombinedFragmentSectio
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5962,7 +5962,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentSec
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlSequenceSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -6212,7 +6212,7 @@ impl UmlSequenceLifelineRenderStyle {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceLifelineView {
     uuid: Arc<ViewUuid>,
@@ -6245,7 +6245,7 @@ impl UmlSequenceLifelineView {
         _q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &UmlSequenceSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> TargettingStatus {
         let read = self.model.read();
@@ -6606,8 +6606,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceLifelineView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -6618,7 +6618,7 @@ impl ElementController<UmlSequenceElement> for UmlSequenceLifelineView {
 }
 
 pub fn draw_simple_uml_class(
-    canvas: &mut dyn canvas::NHCanvas,
+    canvas: &mut dyn canvas::NhCanvas,
     position: egui::Pos2,
     top_label: Option<Arc<str>>,
     main_label: &str,
@@ -6827,7 +6827,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlSequenceSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -7087,7 +7087,7 @@ pub fn new_umlsequence_message_view(
     })
 }
 
-#[derive(Clone, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(Clone, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceMessageView {
     uuid: Arc<ViewUuid>,
@@ -7162,7 +7162,7 @@ impl UmlSequenceMessageView {
         _q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &UmlSequenceSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> (TargettingStatus, egui::Rect) {
         let s = canvas::Stroke {
@@ -7334,8 +7334,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceMessageView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -7351,7 +7351,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlSequenceDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlSequenceDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         self.draw_inner(&HashMap::new(), 0.0, q, context, settings, canvas, tool);
@@ -7849,7 +7849,7 @@ pub fn new_umlsequence_ref_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceRefView {
     uuid: Arc<ViewUuid>,
@@ -7903,7 +7903,7 @@ impl UmlSequenceRefView {
         _q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &UmlSequenceSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> (TargettingStatus, egui::Rect) {
         let spanned_lifeline_views = self.spanned_lifeline_views(lifeline_views);
@@ -8085,8 +8085,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceRefView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -8102,7 +8102,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceRefView {
         q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlSequenceDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlSequenceDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         self.draw_inner(&Vec::new(), 0.0, q, context, settings, canvas, tool);
@@ -8338,7 +8338,7 @@ pub fn new_umlsequence_durationconstraint_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 struct DurationViewEnding {
     #[nh_context_serde(entity)]
@@ -8346,7 +8346,7 @@ struct DurationViewEnding {
     end: bool,
 }
 
-#[derive(Clone, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(Clone, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceDurationConstraintView {
     uuid: Arc<ViewUuid>,
@@ -8394,8 +8394,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceDurationConstraintView
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -8411,7 +8411,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDurationConstraintV
         _q: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlSequenceDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlSequenceDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         let source_shape = self.source.view.min_shape();
@@ -8764,7 +8764,7 @@ pub fn new_umlsequence_note_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceNoteView {
     uuid: Arc<ViewUuid>,
@@ -8777,7 +8777,7 @@ pub struct UmlSequenceNoteView {
     text_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -8810,8 +8810,8 @@ impl ElementController<UmlSequenceElement> for UmlSequenceNoteView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -8926,7 +8926,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
         _: &<UmlSequenceDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &UmlSequenceSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlSequenceTool)>,
     ) -> TargettingStatus {
         let read = self.model.read();
@@ -9328,7 +9328,7 @@ pub fn new_umlsequence_notelink_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlSequenceNoteLinkAdapter {
     #[nh_context_serde(entity)]

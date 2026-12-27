@@ -23,18 +23,18 @@ pub fn no_dependencies<T>(_t: &T) -> Vec<EntityUuid> {
     vec![]
 }
 
-pub trait FSWriteAbstraction {
+pub trait FsWriteAbstraction {
     fn write_manifest_file(&mut self, bytes: &[u8]) -> Result<(), std::io::Error>;
     fn write_source_file(&mut self, path: &str, bytes: &[u8]) -> Result<(), std::io::Error>;
 }
 
-pub struct FSRawWriter<'a> {
+pub struct FsRawWriter<'a> {
     root: &'a Path,
     project_file_name: &'a OsStr,
     sources_folder: &'a OsStr,
 }
 
-impl<'a> FSRawWriter<'a> {
+impl<'a> FsRawWriter<'a> {
     pub fn new(
         root: &'a Path,
         project_file_name: &'a OsStr,
@@ -61,7 +61,7 @@ impl<'a> FSRawWriter<'a> {
     }
 }
 
-impl FSWriteAbstraction for FSRawWriter<'_> {
+impl FsWriteAbstraction for FsRawWriter<'_> {
     fn write_manifest_file(&mut self, bytes: &[u8]) -> Result<(), std::io::Error> {
         let path = self.root.join(self.project_file_name);
         let mut file = std::fs::OpenOptions::new()
@@ -82,13 +82,13 @@ impl FSWriteAbstraction for FSRawWriter<'_> {
     }
 }
 
-pub struct ZipFSWriter<'a> {
+pub struct ZipFsWriter<'a> {
     zip: zip::ZipWriter<std::io::Cursor<Vec<u8>>>,
     project_file_name: &'a str,
     sources_folder: &'a str,
 }
 
-impl<'a> ZipFSWriter<'a> {
+impl<'a> ZipFsWriter<'a> {
     pub fn new(project_file_name: &'a str, sources_folder: &'a str) -> Self {
         Self {
             zip: zip::ZipWriter::new(std::io::Cursor::new(Vec::new())),
@@ -102,7 +102,7 @@ impl<'a> ZipFSWriter<'a> {
     }
 }
 
-impl FSWriteAbstraction for ZipFSWriter<'_> {
+impl FsWriteAbstraction for ZipFsWriter<'_> {
     fn write_manifest_file(&mut self, bytes: &[u8]) -> Result<(), std::io::Error> {
         self.zip.start_file(
             self.project_file_name,
@@ -118,19 +118,19 @@ impl FSWriteAbstraction for ZipFSWriter<'_> {
     }
 }
 
-pub trait FSReadAbstraction {
+pub trait FsReadAbstraction {
     fn read_manifest_file(&mut self) -> Result<Vec<u8>, std::io::Error>;
     fn set_source_folder(&mut self, sources_folder: &str);
     fn read_source_file(&mut self, path: &str) -> Result<Vec<u8>, std::io::Error>;
 }
 
-pub struct FSRawReader {
+pub struct FsRawReader {
     root: PathBuf,
     project_file_name: OsString,
     sources_folder: String,
 }
 
-impl<'a> FSRawReader {
+impl<'a> FsRawReader {
     pub fn new(root: PathBuf, project_file_name: OsString) -> Result<Self, std::io::Error> {
         Ok(Self {
             root,
@@ -140,7 +140,7 @@ impl<'a> FSRawReader {
     }
 }
 
-impl FSReadAbstraction for FSRawReader {
+impl FsReadAbstraction for FsRawReader {
     fn read_manifest_file(&mut self) -> Result<Vec<u8>, std::io::Error> {
         let path = self.root.join(&self.project_file_name);
         let mut file = std::fs::File::open(path)?;
@@ -160,13 +160,13 @@ impl FSReadAbstraction for FSRawReader {
     }
 }
 
-pub struct ZipFSReader<'a> {
+pub struct ZipFsReader<'a> {
     zip: zip::ZipArchive<std::io::Cursor<Vec<u8>>>,
     project_file_name: &'a str,
     sources_folder: &'a str,
 }
 
-impl<'a> ZipFSReader<'a> {
+impl<'a> ZipFsReader<'a> {
     pub fn new(
         bytes: Vec<u8>,
         project_file_name: &'a str,
@@ -182,7 +182,7 @@ impl<'a> ZipFSReader<'a> {
     }
 }
 
-impl FSReadAbstraction for ZipFSReader<'_> {
+impl FsReadAbstraction for ZipFsReader<'_> {
     fn read_manifest_file(&mut self) -> Result<Vec<u8>, std::io::Error> {
         self.zip.by_name(self.project_file_name)?.bytes().collect()
     }
@@ -195,11 +195,11 @@ impl FSReadAbstraction for ZipFSReader<'_> {
 
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(tag = "type")]
-enum NHProjectHierarchyNodeSerialization {
+enum NhProjectHierarchyNodeSerialization {
     Folder {
         uuid: FolderUuid,
         name: String,
-        hierarchy: Vec<NHProjectHierarchyNodeSerialization>,
+        hierarchy: Vec<NhProjectHierarchyNodeSerialization>,
     },
     Diagram {
         uuid: ViewUuid,
@@ -217,31 +217,31 @@ pub enum ColorHierarchyNodeDTO {
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct NHProjectSerialization {
+pub struct NhProjectSerialization {
     format_version: String,
     project_meta: ProjectMeta,
     sources_root: String,
     new_diagram_no_counter: usize,
-    hierarchy: Vec<NHProjectHierarchyNodeSerialization>,
-    controllers: Vec<NHControllerInfo>,
+    hierarchy: Vec<NhProjectHierarchyNodeSerialization>,
+    controllers: Vec<NhControllerInfo>,
     global_colors_hierarchy: ColorHierarchyNodeDTO,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct NHControllerInfo {
+pub struct NhControllerInfo {
     uuid: ControllerUuid,
     controller_type: String,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
-pub struct NHEntitySerialization {
+pub struct NhEntitySerialization {
     depends_on: Vec<EntityUuid>,
     main: toml::Value,
     other: Vec<toml::Value>,
 }
 
-impl NHProjectSerialization {
-    pub fn write_to<WA: FSWriteAbstraction>(
+impl NhProjectSerialization {
+    pub fn write_to<WA: FsWriteAbstraction>(
         wa: &mut WA,
         project_meta: &ProjectMeta,
         sources_root: &str,
@@ -250,37 +250,37 @@ impl NHProjectSerialization {
         global_colors: &ColorBundle,
         diagram_controllers: &HashMap<ViewUuid, ERef<dyn DiagramController>>,
         resources: &HashMap<ResourceUuid, (String, Vec<u8>)>,
-    ) -> Result<(), NHSerializeError> {
+    ) -> Result<(), NhSerializeError> {
         fn ph(
             e: &HierarchyNode,
             d: &HashMap<ResourceUuid, (String, Vec<u8>)>,
-        ) -> NHProjectHierarchyNodeSerialization {
+        ) -> NhProjectHierarchyNodeSerialization {
             match e {
                 HierarchyNode::Folder(uuid, name, children) => {
-                    NHProjectHierarchyNodeSerialization::Folder {
+                    NhProjectHierarchyNodeSerialization::Folder {
                         uuid: *uuid,
                         name: name.to_string(),
                         hierarchy: children.iter().map(|e| ph(e, d)).collect(),
                     }
                 }
                 HierarchyNode::Diagram(uuid, _c) => {
-                    NHProjectHierarchyNodeSerialization::Diagram { uuid: *uuid }
+                    NhProjectHierarchyNodeSerialization::Diagram { uuid: *uuid }
                 }
-                HierarchyNode::Resource(uuid) => NHProjectHierarchyNodeSerialization::Resource {
+                HierarchyNode::Resource(uuid) => NhProjectHierarchyNodeSerialization::Resource {
                     uuid: *uuid,
                     name: d.get(uuid).unwrap().0.clone(),
                 },
             }
         }
 
-        let mut serializer = NHSerializer::new();
+        let mut serializer = NhSerializer::new();
         let mut unique_diagram_controllers = HashMap::new();
         for e in diagram_controllers.iter() {
             let r = e.1.read();
             r.serialize_into(&mut serializer)?;
             unique_diagram_controllers.insert(*r.uuid(), r.controller_type().to_owned());
         }
-        NHSerializer::write_all(serializer, wa)?;
+        NhSerializer::write_all(serializer, wa)?;
 
         for (key, (name, content)) in resources.iter() {
             let path = format_resource_path(key, name);
@@ -314,7 +314,7 @@ impl NHProjectSerialization {
             controllers: {
                 let mut controllers: Vec<_> = unique_diagram_controllers
                     .into_iter()
-                    .map(|e| NHControllerInfo {
+                    .map(|e| NhControllerInfo {
                         uuid: e.0,
                         controller_type: e.1,
                     })
@@ -368,7 +368,7 @@ impl NHProjectSerialization {
 
     pub fn deserialize_all(
         &self,
-        ra: &mut dyn FSReadAbstraction,
+        ra: &mut dyn FsReadAbstraction,
         diagram_deserializers: &HashMap<String, &'static DeserializeControllerF>,
     ) -> Result<
         (
@@ -376,27 +376,27 @@ impl NHProjectSerialization {
             HashMap<ViewUuid, ERef<dyn DiagramController>>,
             HashMap<ResourceUuid, (String, Vec<u8>)>,
         ),
-        NHDeserializeError,
+        NhDeserializeError,
     > {
         ra.set_source_folder(&self.sources_root);
-        let mut deserializer = NHDeserializer::new(ra);
+        let mut deserializer = NhDeserializer::new(ra);
 
         // Load all necessary sources
         fn l(
-            e: &NHProjectHierarchyNodeSerialization,
-            d: &mut NHDeserializer,
-        ) -> Result<(), NHDeserializeError> {
+            e: &NhProjectHierarchyNodeSerialization,
+            d: &mut NhDeserializer,
+        ) -> Result<(), NhDeserializeError> {
             match e {
-                NHProjectHierarchyNodeSerialization::Folder { hierarchy, .. } => {
+                NhProjectHierarchyNodeSerialization::Folder { hierarchy, .. } => {
                     for e in hierarchy {
                         l(e, d)?;
                     }
                     Ok(())
                 }
-                NHProjectHierarchyNodeSerialization::Diagram { uuid, .. } => {
+                NhProjectHierarchyNodeSerialization::Diagram { uuid, .. } => {
                     Ok(d.load_sources(EntityUuid::View(*uuid))?)
                 }
-                NHProjectHierarchyNodeSerialization::Resource { .. } => Ok(()),
+                NhProjectHierarchyNodeSerialization::Resource { .. } => Ok(()),
             }
         }
 
@@ -423,14 +423,14 @@ impl NHProjectSerialization {
         }
 
         fn h(
-            e: &NHProjectHierarchyNodeSerialization,
-            d: &mut NHDeserializer,
+            e: &NhProjectHierarchyNodeSerialization,
+            d: &mut NhDeserializer,
             tlc: &HashMap<ViewUuid, ERef<dyn DiagramController + 'static>>,
             resources: &mut HashMap<ResourceUuid, (String, Vec<u8>)>,
             cds: &HashMap<String, &'static DeserializeControllerF>,
-        ) -> Result<HierarchyNode, NHDeserializeError> {
+        ) -> Result<HierarchyNode, NhDeserializeError> {
             match e {
-                NHProjectHierarchyNodeSerialization::Folder {
+                NhProjectHierarchyNodeSerialization::Folder {
                     uuid,
                     name,
                     hierarchy,
@@ -440,15 +440,15 @@ impl NHProjectSerialization {
                     hierarchy
                         .iter()
                         .map(|e| h(e, d, tlc, resources, cds))
-                        .collect::<Result<Vec<_>, NHDeserializeError>>()?,
+                        .collect::<Result<Vec<_>, NhDeserializeError>>()?,
                 )),
-                NHProjectHierarchyNodeSerialization::Diagram { uuid } => {
+                NhProjectHierarchyNodeSerialization::Diagram { uuid } => {
                     let c = tlc
                         .get(uuid)
                         .ok_or_else(|| format!("controller for '{:?}' not found", uuid))?;
                     Ok(HierarchyNode::Diagram(*uuid, c.clone()))
                 }
-                NHProjectHierarchyNodeSerialization::Resource { uuid, name } => {
+                NhProjectHierarchyNodeSerialization::Resource { uuid, name } => {
                     let path = format_resource_path(uuid, name);
                     let bytes = d.ra.read_source_file(&path)?;
                     resources.insert(*uuid, (name.clone(), bytes));
@@ -483,7 +483,7 @@ fn format_resource_path(uuid: &ResourceUuid, name: &str) -> String {
     p
 }
 
-pub struct NHSerializer {
+pub struct NhSerializer {
     stack: Vec<(
         EntityUuid,
         Vec<EntityUuid>,
@@ -493,7 +493,7 @@ pub struct NHSerializer {
     closed_subsets: HashMap<EntityUuid, (Vec<EntityUuid>, HashMap<EntityUuid, toml::Table>)>,
 }
 
-impl NHSerializer {
+impl NhSerializer {
     pub fn new() -> Self {
         Self {
             stack: Vec::new(),
@@ -502,14 +502,14 @@ impl NHSerializer {
         }
     }
 
-    fn write_all<WA: FSWriteAbstraction>(self, wa: &mut WA) -> Result<(), NHSerializeError> {
+    fn write_all<WA: FsWriteAbstraction>(self, wa: &mut WA) -> Result<(), NhSerializeError> {
         for e in self.closed_subsets {
             let (filename, subset) = match e {
                 (u @ EntityUuid::Model(model_uuid), (depends_on, mut e)) => {
                     let main = toml::Value::Table(e.remove(&u).unwrap());
                     let mut models: Vec<_> = e.into_iter().collect();
                     models.sort_by_key(|e| e.0);
-                    let subset = NHEntitySerialization {
+                    let subset = NhEntitySerialization {
                         depends_on,
                         main,
                         other: models
@@ -526,7 +526,7 @@ impl NHSerializer {
                     let main = toml::Value::Table(e.remove(&u).unwrap());
                     let mut views: Vec<_> = e.into_iter().collect();
                     views.sort_by_key(|e| e.0);
-                    let subset = NHEntitySerialization {
+                    let subset = NhEntitySerialization {
                         depends_on,
                         main,
                         other: views.into_iter().map(|e| toml::Value::Table(e.1)).collect(),
@@ -540,7 +540,7 @@ impl NHSerializer {
                     let main = toml::Value::Table(e.remove(&u).unwrap());
                     let mut controllers: Vec<_> = e.into_iter().collect();
                     controllers.sort_by_key(|e| e.0);
-                    let subset = NHEntitySerialization {
+                    let subset = NhEntitySerialization {
                         depends_on,
                         main,
                         other: controllers
@@ -563,7 +563,7 @@ impl NHSerializer {
     }
 }
 
-impl NHSerializer {
+impl NhSerializer {
     pub fn contains(&self, uuid: &EntityUuid) -> bool {
         self.all_contained.contains(uuid)
     }
@@ -584,21 +584,21 @@ impl NHSerializer {
 
 #[allow(dead_code)]
 #[derive(Debug, derive_more::From)]
-pub enum NHSerializeError {
+pub enum NhSerializeError {
     StructureError(String),
     TomlSer(toml::ser::Error),
     IoError(std::io::Error),
 }
 
-pub trait NHContextSerialize {
-    fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError>;
+pub trait NhContextSerialize {
+    fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError>;
 }
 
-impl<T> NHContextSerialize for UFOption<T>
+impl<T> NhContextSerialize for UFOption<T>
 where
-    T: NHContextSerialize,
+    T: NhContextSerialize,
 {
-    fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+    fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
         match self {
             UFOption::None => Ok(()),
             UFOption::Some(e) => e.serialize_into(into),
@@ -606,11 +606,11 @@ where
     }
 }
 
-impl<T> NHContextSerialize for Vec<T>
+impl<T> NhContextSerialize for Vec<T>
 where
-    T: NHContextSerialize,
+    T: NhContextSerialize,
 {
-    fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+    fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
         for e in self.iter() {
             e.serialize_into(into)?;
         }
@@ -618,17 +618,17 @@ where
     }
 }
 
-impl<T> NHContextSerialize for ERef<T>
+impl<T> NhContextSerialize for ERef<T>
 where
-    T: NHContextSerialize,
+    T: NhContextSerialize,
 {
-    fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+    fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
         self.read().serialize_into(into)
     }
 }
 
-pub struct NHDeserializer<'a> {
-    ra: &'a mut dyn FSReadAbstraction,
+pub struct NhDeserializer<'a> {
+    ra: &'a mut dyn FsReadAbstraction,
     // TODO: this could have been two HashMaps total
     source_models: HashMap<ModelUuid, toml::Table>,
     source_views: HashMap<ViewUuid, toml::Table>,
@@ -638,8 +638,8 @@ pub struct NHDeserializer<'a> {
     instantiated_controllers: HashMap<ControllerUuid, Box<dyn Any>>,
 }
 
-impl<'a> NHDeserializer<'a> {
-    fn new(ra: &'a mut dyn FSReadAbstraction) -> Self {
+impl<'a> NhDeserializer<'a> {
+    fn new(ra: &'a mut dyn FsReadAbstraction) -> Self {
         Self {
             ra,
             source_models: HashMap::new(),
@@ -650,7 +650,7 @@ impl<'a> NHDeserializer<'a> {
             instantiated_controllers: HashMap::new(),
         }
     }
-    fn load_sources(&mut self, uuid: EntityUuid) -> Result<(), NHDeserializeError> {
+    fn load_sources(&mut self, uuid: EntityUuid) -> Result<(), NhDeserializeError> {
         let mut queue: VecDeque<_> = std::iter::once(uuid).collect();
         // TODO: cycle detection?
         while let Some(uuid) = queue.pop_front() {
@@ -659,7 +659,7 @@ impl<'a> NHDeserializer<'a> {
                     let path = format!("models/{}.nhe", model_uuid.to_string());
                     let bytes = self.ra.read_source_file(&path)?;
                     let content = str::from_utf8(&bytes)?;
-                    let NHEntitySerialization {
+                    let NhEntitySerialization {
                         depends_on,
                         main,
                         other,
@@ -682,7 +682,7 @@ impl<'a> NHDeserializer<'a> {
                     let path = format!("views/{}.nhe", view_uuid.to_string());
                     let bytes = self.ra.read_source_file(&path)?;
                     let content = str::from_utf8(&bytes)?;
-                    let NHEntitySerialization {
+                    let NhEntitySerialization {
                         depends_on,
                         main,
                         other,
@@ -705,7 +705,7 @@ impl<'a> NHDeserializer<'a> {
                     let path = format!("controllers/{}.nhe", controller_uuid.to_string());
                     let bytes = self.ra.read_source_file(&path)?;
                     let content = str::from_utf8(&bytes)?;
-                    let NHEntitySerialization {
+                    let NhEntitySerialization {
                         depends_on,
                         main,
                         other,
@@ -732,23 +732,23 @@ impl<'a> NHDeserializer<'a> {
     }
 }
 
-pub trait NHDeserializeInstantiator<K> {
-    fn get_entity<T>(&mut self, uuid: &K) -> Result<ERef<T>, NHDeserializeError>
+pub trait NhDeserializeInstantiator<K> {
+    fn get_entity<T>(&mut self, uuid: &K) -> Result<ERef<T>, NhDeserializeError>
     where
-        T: NHContextDeserialize + 'static;
+        T: NhContextDeserialize + 'static;
 }
 
 macro_rules! deserialize_instantiator {
     ($uuid_type:ty, $instantiated:ident, $source:ident) => {
-        impl NHDeserializeInstantiator<$uuid_type> for NHDeserializer<'_> {
-            fn get_entity<T>(&mut self, uuid: &$uuid_type) -> Result<ERef<T>, NHDeserializeError>
+        impl NhDeserializeInstantiator<$uuid_type> for NhDeserializer<'_> {
+            fn get_entity<T>(&mut self, uuid: &$uuid_type) -> Result<ERef<T>, NhDeserializeError>
             where
-                T: NHContextDeserialize + 'static,
+                T: NhContextDeserialize + 'static,
             {
                 if let Some(e) = self.$instantiated.get(uuid) {
                     return Ok(e
                         .downcast_ref::<ERef<T>>()
-                        .ok_or(NHDeserializeError::StructureError(format!(
+                        .ok_or(NhDeserializeError::StructureError(format!(
                             "element has unexpected type: {:?}",
                             uuid
                         )))?
@@ -761,7 +761,7 @@ macro_rules! deserialize_instantiator {
                     .cloned()
                     .map(|e| toml::Value::Table(e))
                 else {
-                    return Err(NHDeserializeError::StructureError(format!(
+                    return Err(NhDeserializeError::StructureError(format!(
                         "element not found in source: {:?}",
                         uuid
                     )));
@@ -781,7 +781,7 @@ deserialize_instantiator!(ControllerUuid, instantiated_controllers, source_contr
 
 #[expect(dead_code)]
 #[derive(Debug, derive_more::From)]
-pub enum NHDeserializeError {
+pub enum NhDeserializeError {
     StructureError(String),
     UuidError(uuid::Error),
     TomlError(toml::de::Error, Option<String>),
@@ -789,21 +789,21 @@ pub enum NHDeserializeError {
     Utf8Error(std::str::Utf8Error),
 }
 
-pub trait NHContextDeserialize: Sized {
+pub trait NhContextDeserialize: Sized {
     fn deserialize(
         source: &toml::Value,
-        deserializer: &mut NHDeserializer,
-    ) -> Result<Self, NHDeserializeError>;
+        deserializer: &mut NhDeserializer,
+    ) -> Result<Self, NhDeserializeError>;
 }
 
-impl<T> NHContextDeserialize for UFOption<T>
+impl<T> NhContextDeserialize for UFOption<T>
 where
-    T: NHContextDeserialize,
+    T: NhContextDeserialize,
 {
     fn deserialize(
         source: &toml::Value,
-        deserializer: &mut NHDeserializer,
-    ) -> Result<Self, NHDeserializeError> {
+        deserializer: &mut NhDeserializer,
+    ) -> Result<Self, NhDeserializeError> {
         #[derive(serde::Deserialize)]
         enum Helper {
             None,
@@ -815,37 +815,37 @@ where
         }
     }
 }
-impl<T> NHContextDeserialize for Vec<T>
+impl<T> NhContextDeserialize for Vec<T>
 where
-    T: NHContextDeserialize,
+    T: NhContextDeserialize,
 {
     fn deserialize(
         source: &toml::Value,
-        deserializer: &mut NHDeserializer,
-    ) -> Result<Self, NHDeserializeError> {
+        deserializer: &mut NhDeserializer,
+    ) -> Result<Self, NhDeserializeError> {
         source
             .as_array()
-            .ok_or_else(|| NHDeserializeError::StructureError("expected array".into()))?
+            .ok_or_else(|| NhDeserializeError::StructureError("expected array".into()))?
             .iter()
             .map(|e| T::deserialize(e, deserializer))
             .collect()
     }
 }
-impl<T> NHContextDeserialize for ERef<T>
+impl<T> NhContextDeserialize for ERef<T>
 where
-    T: NHContextDeserialize + 'static,
+    T: NhContextDeserialize + 'static,
 {
     fn deserialize(
         source: &toml::Value,
-        deserializer: &mut NHDeserializer,
-    ) -> Result<Self, NHDeserializeError> {
+        deserializer: &mut NhDeserializer,
+    ) -> Result<Self, NhDeserializeError> {
         let uuid = toml::Value::try_into(source.clone()).map_err(|e| (e, None))?;
         match uuid {
             EntityUuid::Model(uuid) => deserializer.get_entity(&uuid),
             EntityUuid::View(uuid) => deserializer.get_entity(&uuid),
             EntityUuid::Controller(uuid) => deserializer.get_entity(&uuid),
             EntityUuid::Resource(_) | EntityUuid::Folder(_) => {
-                Err(NHDeserializeError::StructureError(format!(
+                Err(NhDeserializeError::StructureError(format!(
                     "requested deserialization of undeserializable entity {:?}",
                     uuid
                 )))
@@ -854,12 +854,12 @@ where
     }
 }
 
-pub fn get_model_uuid(table: &toml::Table) -> Result<ModelUuid, NHDeserializeError> {
+pub fn get_model_uuid(table: &toml::Table) -> Result<ModelUuid, NhDeserializeError> {
     let v = table.get("uuid").ok_or_else(|| {
-        NHDeserializeError::StructureError(format!("missing model uuid: {:?}", table))
+        NhDeserializeError::StructureError(format!("missing model uuid: {:?}", table))
     })?;
     let toml::Value::String(s) = v else {
-        return Err(NHDeserializeError::StructureError(format!(
+        return Err(NhDeserializeError::StructureError(format!(
             "expected string, found {:?}",
             v
         )));
@@ -867,12 +867,12 @@ pub fn get_model_uuid(table: &toml::Table) -> Result<ModelUuid, NHDeserializeErr
     Ok(uuid::Uuid::parse_str(s)?.into())
 }
 
-pub fn get_view_uuid(table: &toml::Table) -> Result<ViewUuid, NHDeserializeError> {
+pub fn get_view_uuid(table: &toml::Table) -> Result<ViewUuid, NhDeserializeError> {
     let v = table.get("uuid").ok_or_else(|| {
-        NHDeserializeError::StructureError(format!("missing view uuid {:?}", table))
+        NhDeserializeError::StructureError(format!("missing view uuid {:?}", table))
     })?;
     let toml::Value::String(s) = v else {
-        return Err(NHDeserializeError::StructureError(format!(
+        return Err(NhDeserializeError::StructureError(format!(
             "expected string, found {:?}",
             v
         )));
@@ -880,12 +880,12 @@ pub fn get_view_uuid(table: &toml::Table) -> Result<ViewUuid, NHDeserializeError
     Ok(uuid::Uuid::parse_str(s)?.into())
 }
 
-pub fn get_controller_uuid(table: &toml::Table) -> Result<ControllerUuid, NHDeserializeError> {
+pub fn get_controller_uuid(table: &toml::Table) -> Result<ControllerUuid, NhDeserializeError> {
     let v = table.get("uuid").ok_or_else(|| {
-        NHDeserializeError::StructureError(format!("missing controller uuid {:?}", table))
+        NhDeserializeError::StructureError(format!("missing controller uuid {:?}", table))
     })?;
     let toml::Value::String(s) = v else {
-        return Err(NHDeserializeError::StructureError(format!(
+        return Err(NhDeserializeError::StructureError(format!(
             "expected string, found {:?}",
             v
         )));

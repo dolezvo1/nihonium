@@ -20,7 +20,7 @@ use crate::common::{
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlSequenceElement, default_passthrough = "none")]
@@ -406,7 +406,7 @@ pub const NONDIAGRAM_STANDALONE_BUCKET: BucketNoT = 3;
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlSequenceElement, default_passthrough = "none")]
@@ -449,7 +449,7 @@ impl UmlSequenceStandaloneElement {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlSequenceElement, default_passthrough = "none")]
@@ -487,7 +487,7 @@ impl UmlSequenceNonDiagramStandaloneElement {
     derive_more::From,
     nh_derive::Model,
     nh_derive::ContainerModel,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlSequenceElement, default_passthrough = "none")]
@@ -522,7 +522,7 @@ impl UmlSequenceHorizontalElement {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct UmlSequenceDiagramBoard {
     pub uuid: Arc<ModelUuid>,
@@ -822,7 +822,7 @@ impl FullTextSearchable for UmlSequenceDiagramBoard {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -1049,7 +1049,7 @@ impl FullTextSearchable for UmlSequenceDiagram {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceLifeline {
@@ -1145,7 +1145,7 @@ impl UmlSequenceMessageLifecycleKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceMessage {
@@ -1332,7 +1332,7 @@ impl UmlSequenceActivationBehaviour {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceCombinedFragment {
     pub uuid: Arc<ModelUuid>,
@@ -1489,7 +1489,7 @@ impl FullTextSearchable for UmlSequenceCombinedFragment {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceCombinedFragmentSection {
     pub uuid: Arc<ModelUuid>,
@@ -1625,7 +1625,7 @@ impl FullTextSearchable for UmlSequenceCombinedFragmentSection {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceRef {
@@ -1673,7 +1673,7 @@ impl Model for UmlSequenceRef {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DurationEnding {
     #[nh_context_serde(entity)]
@@ -1682,7 +1682,7 @@ pub struct DurationEnding {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceDurationConstraint {
@@ -1761,7 +1761,7 @@ impl Model for UmlSequenceDurationConstraint {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceNote {
@@ -1805,7 +1805,7 @@ impl Model for UmlSequenceNote {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlSequenceNoteLink {

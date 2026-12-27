@@ -33,7 +33,7 @@ pub trait UmlClassVisitor {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlClassElement, default_passthrough = "none")]
@@ -56,7 +56,7 @@ pub enum UmlClassElement {
     NoteLink(ERef<UmlClassNoteLink>),
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum UmlClassAssociable {
@@ -65,7 +65,7 @@ pub enum UmlClassAssociable {
     UseCase(ERef<UmlUseCase>),
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum UmlGeneralization {
@@ -449,7 +449,7 @@ pub fn top_sort_info(m: &UmlClassElement) -> ModelTopSortInfo {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct UmlClassDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -815,7 +815,7 @@ impl UmlClassPackageKind {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassPackage {
     pub uuid: Arc<ModelUuid>,
@@ -953,7 +953,7 @@ impl FullTextSearchable for UmlClassPackage {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassInstance {
@@ -1051,7 +1051,7 @@ pub enum UmlClassMemberInheritanceKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassProperty {
@@ -1150,7 +1150,7 @@ impl Model for UmlClassProperty {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassOperation {
@@ -1240,7 +1240,7 @@ impl Model for UmlClassOperation {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClass {
     pub uuid: Arc<ModelUuid>,
@@ -1447,7 +1447,7 @@ impl FullTextSearchable for UmlClass {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlUseCase {
@@ -1505,7 +1505,7 @@ impl Model for UmlUseCase {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassGeneralization {
@@ -1650,7 +1650,7 @@ impl ContainerModel for UmlClassGeneralization {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassDependency {
@@ -1771,7 +1771,7 @@ impl UmlClassAssociationAggregation {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassAssociation {
@@ -1887,7 +1887,7 @@ impl Model for UmlClassAssociation {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlUseCaseGeneralization {
@@ -2031,7 +2031,7 @@ impl ContainerModel for UmlUseCaseGeneralization {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassNote {
@@ -2078,7 +2078,7 @@ impl Model for UmlClassNote {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassNoteLink {

@@ -1,4 +1,4 @@
-use crate::common::canvas::{self, NHCanvas, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -13,7 +13,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -136,7 +136,7 @@ impl Debug for ArchiMateElementOrVertex {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "ArchiMateDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum ArchiMateElementView {
@@ -144,7 +144,7 @@ pub enum ArchiMateElementView {
     Relationship(ERef<RelationshipViewT>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct ArchiMateControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<ArchiMateDiagram>,
@@ -193,7 +193,7 @@ impl ControllerAdapter<ArchiMateDomain> for ArchiMateControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct ArchiMateDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -757,8 +757,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         ArchiMateDomain,
         ArchiMateControllerAdapter,
@@ -1532,7 +1532,7 @@ impl Tool<ArchiMateDomain> for NaiveArchiMateTool {
     fn draw_status_hint(
         &self,
         q: &<ArchiMateDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.result, &self.initial_stage) {
@@ -1827,7 +1827,7 @@ fn element_button_rect(
 }
 fn draw_element_button_rects(
     settings: &<ArchiMateDomain as Domain>::SettingsT,
-    canvas: &mut dyn NHCanvas,
+    canvas: &mut dyn NhCanvas,
     origin: egui::Pos2,
     ui_scale: f32,
 ) {
@@ -1920,7 +1920,7 @@ fn new_archimate_concept_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct ArchiMateConceptView {
     uuid: Arc<ViewUuid>,
@@ -1947,7 +1947,7 @@ pub struct ArchiMateConceptView {
     comment_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -1976,8 +1976,8 @@ impl ElementController<ArchiMateElement> for ArchiMateConceptView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -2101,7 +2101,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
         q: &<ArchiMateDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &ArchiMateSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveArchiMateTool)>,
     ) -> TargettingStatus {
         let name_bounds = canvas.measure_text(
@@ -3791,7 +3791,7 @@ fn new_archimate_relationship_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct ArchiMateRelationshipAdapter {
     #[nh_context_serde(entity)]
@@ -3842,7 +3842,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
         _q: &<ArchiMateDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<ArchiMateDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<ArchiMateDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         if self.temporaries.is_junction {
@@ -3859,7 +3859,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 highlight,
             );
-            let junction_shape = NHShape::Ellipse {
+            let junction_shape = NhShape::Ellipse {
                 position: center,
                 bounds_radius: radius,
             };

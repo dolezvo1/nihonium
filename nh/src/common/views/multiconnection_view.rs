@@ -15,7 +15,7 @@ use crate::common::{
     entity::{Entity, EntityUuid},
     eref::ERef,
     model::{BucketNoT, DiagramModel},
-    project_serde::{NHContextDeserialize, NHContextSerialize},
+    project_serde::{NhContextDeserialize, NhContextSerialize},
     ufoption::UFOption,
     uuid::{ModelUuid, ViewUuid},
 };
@@ -58,8 +58,8 @@ impl ArrowData {
 /// - detect container-contained relationship (by shape) and create "loop" on top
 /// - otherwise use provided center_point
 pub fn init_points(
-    source_uuids: impl Iterator<Item = (ViewUuid, canvas::NHShape)> + Clone,
-    target_uuids: impl Iterator<Item = (ViewUuid, canvas::NHShape)> + Clone,
+    source_uuids: impl Iterator<Item = (ViewUuid, canvas::NhShape)> + Clone,
+    target_uuids: impl Iterator<Item = (ViewUuid, canvas::NhShape)> + Clone,
     center_point: Option<(ViewUuid, egui::Pos2)>,
 ) -> (
     Vec<Vec<(ViewUuid, egui::Pos2)>>,
@@ -173,7 +173,7 @@ pub enum LoopTargetMoveBehavior {
 }
 
 pub trait MulticonnectionAdapter<DomainT: Domain>:
-    serde::Serialize + NHContextSerialize + NHContextDeserialize + Send + Sync
+    serde::Serialize + NhContextSerialize + NhContextDeserialize + Send + Sync
 {
     fn model(&self) -> DomainT::CommonElementT;
     fn model_uuid(&self) -> Arc<ModelUuid>;
@@ -194,7 +194,7 @@ pub trait MulticonnectionAdapter<DomainT: Domain>:
         _q: &DomainT::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &DomainT::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &DomainT::ToolT)>,
     ) -> Result<(), Arc<str>> {
         Ok(())
@@ -281,11 +281,11 @@ pub struct VertexInformation {
 pub struct FlipMulticonnection {}
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct Ending<T>
 where
-    T: serde::Serialize + NHContextSerialize + NHContextDeserialize + Clone,
+    T: serde::Serialize + NhContextSerialize + NhContextDeserialize + Clone,
 {
     #[nh_context_serde(entity)]
     pub element: T,
@@ -296,7 +296,7 @@ where
 
 impl<T> Ending<T>
 where
-    T: serde::Serialize + NHContextSerialize + NHContextDeserialize + Clone,
+    T: serde::Serialize + NhContextSerialize + NhContextDeserialize + Clone,
 {
     pub fn new(e: T) -> Self {
         Self::new_p(e, vec![(ViewUuid::now_v7(), egui::Pos2::ZERO)])
@@ -310,7 +310,7 @@ where
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct MulticonnectionView<DomainT: Domain, AdapterT: MulticonnectionAdapter<DomainT>> {
     uuid: Arc<ViewUuid>,
@@ -377,7 +377,7 @@ where
 
     fn draw_multiconnection(
         &self,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         central_point: (ViewUuid, egui::Pos2),
         arrow_data: &HashMap<(bool, ModelUuid), ArrowData>,
         primary_color: egui::Color32,
@@ -530,8 +530,8 @@ where
         self.adapter.model()
     }
 
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Rect {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Rect {
             inner: egui::Rect::NOTHING,
         }
     }
@@ -704,7 +704,7 @@ where
         q: &DomainT::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &DomainT::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &DomainT::ToolT)>,
     ) -> TargettingStatus {
         let center_point = if let UFOption::Some(center_point) = &self.center_point {
@@ -767,15 +767,15 @@ where
         }
 
         fn draw_arrow_data(
-            canvas: &mut dyn canvas::NHCanvas,
-            shape: canvas::NHShape,
+            canvas: &mut dyn canvas::NhCanvas,
+            shape: canvas::NhShape,
             shape_intersect: egui::Pos2,
             next_point: egui::Pos2,
             data: &ArrowData,
         ) {
             fn draw_small_labels(
-                canvas: &mut dyn canvas::NHCanvas,
-                bounds: canvas::NHShape,
+                canvas: &mut dyn canvas::NhCanvas,
+                bounds: canvas::NhShape,
                 pos: egui::Pos2,
                 labels: [Option<&str>; 2],
             ) {
@@ -817,7 +817,7 @@ where
             );
 
             fn draw_reading(
-                canvas: &mut dyn canvas::NHCanvas,
+                canvas: &mut dyn canvas::NhCanvas,
                 intersect: egui::Pos2,
                 next: egui::Pos2,
                 reading_text: &str,
@@ -935,7 +935,7 @@ where
         {
             am.add_shape(
                 p.0,
-                canvas::NHShape::Rect {
+                canvas::NhShape::Rect {
                     inner: egui::Rect::from_min_size(p.1, egui::Vec2::ZERO),
                 },
             );
@@ -1169,7 +1169,7 @@ where
 
                 let translated_real_pos = dragged_vertex.1 + delta;
                 self.dragged_vertex = Some((dragged_vertex.0, translated_real_pos));
-                let translated_real_shape = canvas::NHShape::Rect {
+                let translated_real_shape = canvas::NhShape::Rect {
                     inner: egui::Rect::from_pos(translated_real_pos),
                 };
                 let coerced_pos = if self.selected_vertices.contains(&dragged_vertex.0) {

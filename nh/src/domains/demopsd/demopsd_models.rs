@@ -25,7 +25,7 @@ use crate::{
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = DemoPsdElement, default_passthrough = "none")]
@@ -48,7 +48,7 @@ pub enum DemoPsdElement {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = DemoPsdElement, default_passthrough = "none")]
@@ -335,7 +335,7 @@ pub fn top_sort_info(m: &DemoPsdElement) -> ModelTopSortInfo {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct DemoPsdDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -514,7 +514,7 @@ impl FullTextSearchable for DemoPsdDiagram {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdPackage {
     pub uuid: Arc<ModelUuid>,
@@ -639,7 +639,7 @@ impl FullTextSearchable for DemoPsdPackage {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoPsdStateInfo {
     #[nh_context_serde(entity)]
@@ -647,7 +647,7 @@ pub struct DemoPsdStateInfo {
     pub executor: bool,
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdTransaction {
     pub uuid: Arc<ModelUuid>,
@@ -928,7 +928,7 @@ impl FullTextSearchable for DemoPsdTransaction {
 
 // "Disc"
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdFact {
@@ -981,7 +981,7 @@ impl Model for DemoPsdFact {
 
 // "Box"
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdAct {
@@ -1058,7 +1058,7 @@ impl DemoPsdLinkType {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdLink {
@@ -1137,7 +1137,7 @@ impl Model for DemoPsdLink {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdNote {

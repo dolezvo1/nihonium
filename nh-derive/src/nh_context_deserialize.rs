@@ -4,7 +4,7 @@ use quote::quote;
 
 #[derive(FromDeriveInput)]
 #[darling(attributes(nh_context_serde))]
-struct DeriveNHContextSerDeOpts {
+struct DeriveNhContextSerDeOpts {
     #[expect(dead_code)]
     #[darling(default)]
     is_entity: bool,
@@ -17,7 +17,7 @@ struct DeriveNHContextSerDeOpts {
 
 #[derive(FromField)]
 #[darling(attributes(nh_context_serde))]
-struct DeriveNHContextSerDeFieldOpts {
+struct DeriveNhContextSerDeFieldOpts {
     #[darling(default)]
     entity: bool,
     #[darling(default)]
@@ -26,14 +26,14 @@ struct DeriveNHContextSerDeFieldOpts {
 
 pub fn derive_nh_context_deserialize(input: TokenStream) -> TokenStream {
     let input_ast = syn::parse_macro_input!(input as syn::DeriveInput);
-    let opts = match DeriveNHContextSerDeOpts::from_derive_input(&input_ast) {
+    let opts = match DeriveNhContextSerDeOpts::from_derive_input(&input_ast) {
         Ok(opts) => opts,
         Err(e) => return e.write_errors().into(),
     };
     let syn::Data::Struct(struct_data) = &input_ast.data else {
         return syn::Error::new(
                 input_ast.ident.span(),
-                "NHContextDeserialize can only be derived for structs (you can use NHContextSerDeTag to derive all necessary implementations for enums)",
+                "NhContextDeserialize can only be derived for structs (you can use NhContextSerDeTag to derive all necessary implementations for enums)",
             )
             .to_compile_error()
             .into();
@@ -47,7 +47,7 @@ pub fn derive_nh_context_deserialize(input: TokenStream) -> TokenStream {
     let mut entity_fields_deserialize = Vec::new();
 
     struct_data.fields.iter().for_each(|e| {
-        if let Ok(o) = DeriveNHContextSerDeFieldOpts::from_field(e) {
+        if let Ok(o) = DeriveNhContextSerDeFieldOpts::from_field(e) {
             let field_name = &e.ident;
             let field_type = &e.ty;
             if o.skip_and_default {
@@ -56,9 +56,9 @@ pub fn derive_nh_context_deserialize(input: TokenStream) -> TokenStream {
                 });
             } else if o.entity {
                 entity_fields_deserialize.push(quote! {
-                    #field_name: <#field_type as crate::common::project_serde::NHContextDeserialize>::deserialize(
+                    #field_name: <#field_type as crate::common::project_serde::NhContextDeserialize>::deserialize(
                         source.get(stringify!(#field_name))
-                            .ok_or_else(|| NHDeserializeError::StructureError(format!("missing field {} on instance of {}", stringify!(#field_name), stringify!(#ident))))?,
+                            .ok_or_else(|| NhDeserializeError::StructureError(format!("missing field {} on instance of {}", stringify!(#field_name), stringify!(#ident))))?,
                         deserializer)?,
                 });
             } else {
@@ -94,10 +94,10 @@ pub fn derive_nh_context_deserialize(input: TokenStream) -> TokenStream {
         #[allow(non_snake_case)]
         mod #des_mod_name {
             use super::*;
-            use crate::common::project_serde::{NHContextDeserialize, NHDeserializer, NHDeserializeError};
+            use crate::common::project_serde::{NhContextDeserialize, NhDeserializer, NhDeserializeError};
 
-            impl #impl_generics NHContextDeserialize for #ident #type_generics #where_clause {
-                fn deserialize(source: &toml::Value, deserializer: &mut NHDeserializer) -> Result<Self, NHDeserializeError> {
+            impl #impl_generics NhContextDeserialize for #ident #type_generics #where_clause {
+                fn deserialize(source: &toml::Value, deserializer: &mut NhDeserializer) -> Result<Self, NhDeserializeError> {
                     #[derive(serde::Deserialize)]
                     struct Helper {
                         #(#basic_fields_def)*

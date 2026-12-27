@@ -3,7 +3,7 @@ use super::umlclass_models::{
     UmlClassAssociationNavigability, UmlClassDependency, UmlClassDiagram, UmlClassElement,
     UmlClassGeneralization, UmlClassInstance, UmlClassNote, UmlClassNoteLink, UmlClassPackage,
 };
-use crate::common::canvas::{self, Highlight, NHCanvas, NHShape};
+use crate::common::canvas::{self, Highlight, NhCanvas, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -18,7 +18,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
@@ -314,7 +314,7 @@ impl<P: UmlClassProfile> TryFrom<UmlClassElementOrVertex<P>> for UmlClassElement
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "UmlClassDomain<P>")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum UmlClassElementView<P: UmlClassProfile> {
@@ -332,7 +332,7 @@ pub enum UmlClassElementView<P: UmlClassProfile> {
     NoteLink(ERef<NoteLinkViewT<P>>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct UmlClassControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<UmlClassDiagram>,
@@ -384,7 +384,7 @@ impl ControllerAdapter<UmlClassDomain<UmlClassNullProfile>> for UmlClassControll
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlClassDiagramAdapter<P: UmlClassProfile> {
     #[nh_context_serde(entity)]
@@ -1357,8 +1357,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         UmlClassDomain<UmlClassNullProfile>,
         UmlClassControllerAdapter,
@@ -2763,7 +2763,7 @@ impl<P: UmlClassProfile> Tool<UmlClassDomain<P>> for NaiveUmlClassTool<P> {
     fn draw_status_hint(
         &self,
         q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match &self.result {
@@ -3370,7 +3370,7 @@ fn show_visibility_selectbox(
 /// whereas class operations, classes and packages use solid shapes
 const VISIBILITY_ICON_MAX_SIZE: egui::Vec2 = egui::Vec2::splat(10.0);
 fn draw_visibility_icon(
-    canvas: &mut dyn canvas::NHCanvas,
+    canvas: &mut dyn canvas::NhCanvas,
     at: egui::Pos2,
     visibility: UmlClassVisibilityKind,
     solid: bool,
@@ -3493,7 +3493,7 @@ pub fn new_umlclass_package_view<P: UmlClassProfile>(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlClassPackageAdapter<P: UmlClassProfile> {
     #[nh_context_serde(entity)]
@@ -3550,7 +3550,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         let background_color = self.background_color(&gdc.global_colors);
@@ -3600,7 +3600,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
             UmlClassPackageKind::Cloud => {
                 let ch = Self::CLOUD_HEIGHT;
                 let circle_radius = egui::Vec2::splat(ch);
-                let draw_circles = |canvas: &mut dyn canvas::NHCanvas,
+                let draw_circles = |canvas: &mut dyn canvas::NhCanvas,
                                     x_start: f32,
                                     x_end: f32,
                                     y_start: f32,
@@ -3710,7 +3710,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<egui::Rect, (egui::Color32, Arc<str>)> {
         let visibility_size = self.temporaries.visibility_buffer.as_ref().map_or(
@@ -4147,7 +4147,7 @@ fn new_umlclass_instance_view<P: UmlClassProfile>(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassInstanceView<P: UmlClassProfile> {
     uuid: Arc<ViewUuid>,
@@ -4172,7 +4172,7 @@ struct UmlClassInstanceViewTemporaries<P: UmlClassProfile> {
     slots_buffer: String,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
     _profile: PhantomData<P>,
 }
@@ -4212,8 +4212,8 @@ impl<P: UmlClassProfile> ElementController<UmlClassElement> for UmlClassInstance
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4336,7 +4336,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassIn
         _: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlClassTool<P>)>,
     ) -> TargettingStatus {
         let read = self.model.read();
@@ -4811,7 +4811,7 @@ fn new_umlclass_property_view<P: UmlClassProfile>(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassPropertyView<P: UmlClassProfile> {
     uuid: Arc<ViewUuid>,
@@ -4851,7 +4851,7 @@ impl<P: UmlClassProfile> UmlClassPropertyView<P> {
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlClassTool<P>)>,
     ) -> (egui::Rect, TargettingStatus) {
         let visibility_size = self.temporaries.visibility_buffer.as_ref().map_or(
@@ -4954,8 +4954,8 @@ impl<P: UmlClassProfile> ElementController<UmlClassElement> for UmlClassProperty
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5134,7 +5134,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -5500,7 +5500,7 @@ fn new_umlclass_operation_view<P: UmlClassProfile>(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassOperationView<P: UmlClassProfile> {
     uuid: Arc<ViewUuid>,
@@ -5538,7 +5538,7 @@ impl<P: UmlClassProfile> UmlClassOperationView<P> {
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlClassTool<P>)>,
     ) -> (egui::Rect, TargettingStatus) {
         let visibility_size = self.temporaries.visibility_buffer.as_ref().map_or(
@@ -5646,8 +5646,8 @@ impl<P: UmlClassProfile> ElementController<UmlClassElement> for UmlClassOperatio
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5799,7 +5799,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -6170,7 +6170,7 @@ impl UmlClassRenderStyle {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassView<P: UmlClassProfile> {
     uuid: Arc<ViewUuid>,
@@ -6204,7 +6204,7 @@ pub struct UmlClassViewTemporaries<P: UmlClassProfile> {
     is_abstract_buffer: bool,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
     _profile: PhantomData<P>,
 }
@@ -6244,8 +6244,8 @@ impl<P: UmlClassProfile> ElementController<UmlClassElement> for UmlClassView<P> 
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -6259,7 +6259,7 @@ pub const IS_ABSTRACT_COLOR: egui::Color32 = egui::Color32::from_rgb(130, 130, 1
 pub const STATIC_UNDERLINE_WIDTH: f32 = 2.0;
 pub fn draw_uml_class<'a, P: UmlClassProfile>(
     settings: &UmlClassSettings<P>,
-    canvas: &'a mut dyn canvas::NHCanvas,
+    canvas: &'a mut dyn canvas::NhCanvas,
     position: egui::Pos2,
     top_label: Option<Arc<str>>,
     main_label: &str,
@@ -6268,7 +6268,7 @@ pub fn draw_uml_class<'a, P: UmlClassProfile>(
     is_abstract: bool,
     compartments: &[(
         egui::Vec2,
-        Box<dyn Fn(&mut dyn canvas::NHCanvas, egui::Pos2) + 'a>,
+        Box<dyn Fn(&mut dyn canvas::NhCanvas, egui::Pos2) + 'a>,
     )],
     fill: egui::Color32,
     stroke: canvas::Stroke,
@@ -6666,7 +6666,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlClassTool<P>)>,
     ) -> TargettingStatus {
         fn rect_union_fold<I: Iterator<Item = egui::Rect>>(elements: I) -> egui::Rect {
@@ -6753,7 +6753,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
             UmlClassRenderStyle::Class => {
                 let mut body = Vec::<(
                     egui::Vec2,
-                    Box<dyn Fn(&mut dyn canvas::NHCanvas, egui::Pos2)>,
+                    Box<dyn Fn(&mut dyn canvas::NhCanvas, egui::Pos2)>,
                 )>::new();
                 if !self.suppress_properties && !self.properties_views.is_empty() {
                     body.push((
@@ -7799,7 +7799,7 @@ impl UseCaseRenderStyle {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlUseCaseView<P: UmlClassProfile> {
     uuid: Arc<ViewUuid>,
@@ -7824,7 +7824,7 @@ struct UmlUseCaseViewTemporaries<P: UmlClassProfile> {
     extension_points_buffer: String,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
     _profile: PhantomData<P>,
 }
@@ -7849,13 +7849,13 @@ impl<P: UmlClassProfile> ElementController<UmlClassElement> for UmlUseCaseView<P
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
+    fn min_shape(&self) -> NhShape {
         match self.render_style {
-            UseCaseRenderStyle::Ellipse => NHShape::Ellipse {
+            UseCaseRenderStyle::Ellipse => NhShape::Ellipse {
                 position: self.bounds_rect.center(),
                 bounds_radius: self.bounds_rect.size() / 2.0,
             },
-            UseCaseRenderStyle::RectangleWithEllipseIcon => NHShape::Rect {
+            UseCaseRenderStyle::RectangleWithEllipseIcon => NhShape::Rect {
                 inner: self.bounds_rect,
             },
         }
@@ -8005,7 +8005,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlClassTool<P>)>,
     ) -> TargettingStatus {
         let name_bounds = canvas.measure_text(
@@ -8479,7 +8479,7 @@ pub fn new_umlclass_generalization_view<P: UmlClassProfile>(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlClassGeneralizationAdapter {
     #[nh_context_serde(entity)]
@@ -8521,7 +8521,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         match self.temporaries.midpoint_label.clone() {
@@ -8863,7 +8863,7 @@ pub fn new_umlclass_dependency_view<P: UmlClassProfile>(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlClassDependencyAdapter<P: UmlClassProfile> {
     #[nh_context_serde(entity)]
@@ -8905,7 +8905,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         match self.temporaries.midpoint_label.clone() {
@@ -9165,7 +9165,7 @@ pub fn new_umlclass_association_view<P: UmlClassProfile>(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlClassAssociationAdapter<P: UmlClassProfile> {
     #[nh_context_serde(entity)]
@@ -9216,7 +9216,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         macro_rules! draw_cross {
@@ -9840,7 +9840,7 @@ pub fn new_uml_usecasegeneralization_view<P: UmlClassProfile>(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlUseCaseGeneralizationAdapter {
     #[nh_context_serde(entity)]
@@ -9882,7 +9882,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         _q: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlClassDomain<P> as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         match self.temporaries.midpoint_label.clone() {
@@ -10203,7 +10203,7 @@ pub fn new_umlclass_note_view<P: UmlClassProfile>(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlClassNoteView<P: UmlClassProfile> {
     uuid: Arc<ViewUuid>,
@@ -10225,7 +10225,7 @@ struct UmlClassNoteViewTemporaries<P: UmlClassProfile> {
     stereotype_controller: P::NoteStereotypeController,
     text_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
     _profile: PhantomData<P>,
 }
@@ -10260,8 +10260,8 @@ impl<P: UmlClassProfile> ElementController<UmlClassElement> for UmlClassNoteView
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -10387,7 +10387,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
         _: &<UmlClassDomain<P> as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &<UmlClassDomain<P> as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlClassTool<P>)>,
     ) -> TargettingStatus {
         let align_offset = egui::Vec2 {
@@ -10843,7 +10843,7 @@ pub fn new_umlclass_notelink_view<P: UmlClassProfile>(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlClassNoteLinkAdapter {
     #[nh_context_serde(entity)]

@@ -179,7 +179,7 @@ pub fn derive_view(input: TokenStream) -> TokenStream {
                     #(#arms_model),*
                 }
             }
-            fn min_shape(&self) -> NHShape {
+            fn min_shape(&self) -> NhShape {
                 match self {
                     #(#arms_min_shape),*
                 }
@@ -217,7 +217,7 @@ pub fn derive_view(input: TokenStream) -> TokenStream {
                 q: &<#domain as crate::common::controller::Domain> :: QueryableT<'_>,
                 context: &GlobalDrawingContext,
                 settings: &<#domain as crate::common::controller::Domain> :: SettingsT,
-                canvas: &mut dyn canvas::NHCanvas,
+                canvas: &mut dyn canvas::NhCanvas,
                 tool: &Option<(egui::Pos2, &<#domain as crate::common::controller::Domain> :: ToolT)>,
             ) -> TargettingStatus {
                 match self {

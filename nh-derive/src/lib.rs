@@ -34,17 +34,17 @@ pub fn derive_view(input: TokenStream) -> TokenStream {
     view::derive_view(input)
 }
 
-#[proc_macro_derive(NHContextSerialize, attributes(nh_context_serde))]
+#[proc_macro_derive(NhContextSerialize, attributes(nh_context_serde))]
 pub fn derive_nh_context_serialize(input: TokenStream) -> TokenStream {
     nh_context_serialize::derive_nh_context_serialize(input)
 }
 
-#[proc_macro_derive(NHContextDeserialize, attributes(nh_context_serde))]
+#[proc_macro_derive(NhContextDeserialize, attributes(nh_context_serde))]
 pub fn derive_nh_context_deserialize(input: TokenStream) -> TokenStream {
     nh_context_deserialize::derive_nh_context_deserialize(input)
 }
 
-#[proc_macro_derive(NHContextSerDeTag, attributes(nh_context_serde))]
+#[proc_macro_derive(NhContextSerDeTag, attributes(nh_context_serde))]
 pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
     nh_context_serde_tag::derive_nh_context_serde_tag(input)
 }

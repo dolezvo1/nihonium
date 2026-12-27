@@ -14,7 +14,7 @@ use common::canvas::UiCanvas;
 use common::controller::{
     Arrangement, GlobalDrawingContext, HierarchyNode, ProjectCommand, SimpleProjectCommand,
 };
-use common::project_serde::{NHDeserializeError, NHDeserializer, NHSerializeError};
+use common::project_serde::{NhDeserializeError, NhDeserializer, NhSerializeError};
 use common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
 use eframe::egui::{self, CentralPanel, Frame, Slider, ViewportBuilder, WidgetText, vec2};
 
@@ -38,7 +38,7 @@ use crate::common::diagram_settings::{DiagramSettings, ShowSettingsResult};
 use crate::common::entity::EntityUuid;
 use crate::common::eref::ERef;
 use crate::common::project_serde::{
-    FSRawReader, FSRawWriter, FSReadAbstraction, FSWriteAbstraction, ZipFSReader, ZipFSWriter,
+    FsRawReader, FsRawWriter, FsReadAbstraction, FsWriteAbstraction, ZipFsReader, ZipFsWriter,
 };
 use crate::common::search::{ModelSearchResults, ResourceSearchResults};
 use crate::common::ui_ext::UiExt;
@@ -99,7 +99,7 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Nihonium",
         options,
-        Box::new(|cc| Ok(Box::new(NHApp::load_or_new(cc)))),
+        Box::new(|cc| Ok(Box::new(NhApp::load_or_new(cc)))),
     )
 }
 
@@ -123,7 +123,7 @@ fn main() {
             .start(
                 canvas,
                 Default::default(),
-                Box::new(|cc| Ok(Box::new(NHApp::load_or_new(cc)))),
+                Box::new(|cc| Ok(Box::new(NhApp::load_or_new(cc)))),
             )
             .await;
 
@@ -216,7 +216,7 @@ pub trait CustomTab {
         ui: &mut egui::Ui,
         commands: &mut Vec<ProjectCommand>,
     );
-    //fn on_close(&mut self, context: &mut NHApp);
+    //fn on_close(&mut self, context: &mut NhApp);
 }
 
 pub enum CustomModalResult {
@@ -265,7 +265,7 @@ enum FileIOOperation {
     ProjectOpen(FileHandle),
     ProjectOpenContent(
         FileHandle,
-        Result<Box<dyn FSReadAbstraction + Send>, NHDeserializeError>,
+        Result<Box<dyn FsReadAbstraction + Send>, NhDeserializeError>,
     ),
     FilesUpload(Vec<FileHandle>),
     FilesUploadContent(Vec<(FileHandle, Vec<u8>)>),
@@ -300,8 +300,8 @@ type DefaultNameF = fn(u32) -> String;
 type DiagramConstructorF = fn(&str) -> (ViewUuid, ERef<dyn DiagramController + 'static>);
 type DeserializeControllerF = fn(
     ControllerUuid,
-    &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError>;
+    &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError>;
 
 #[derive(Clone)]
 struct DiagramCreationData {
@@ -340,7 +340,7 @@ pub struct ProjectMeta {
     author: String,
 }
 
-struct NHContext {
+struct NhContext {
     file_io_channel: (Sender<FileIOOperation>, Receiver<FileIOOperation>),
     project_path: Option<std::path::PathBuf>,
     pub diagram_controllers: HashMap<ViewUuid, ERef<dyn DiagramController>>,
@@ -412,7 +412,7 @@ struct NHContext {
     show_window_collapse: bool,
 }
 
-impl NHContext {
+impl NhContext {
     const DEFAULT_TOOL_ITEM_HEIGHT: u32 = 60;
 
     fn default_shades_profiles() -> Vec<ShadesProfile> {
@@ -543,7 +543,7 @@ impl NHContext {
     }
 }
 
-impl TabViewer for NHContext {
+impl TabViewer for NhContext {
     type Tab = NhTab;
 
     fn id(&mut self, tab: &mut Self::Tab) -> egui::Id {
@@ -772,7 +772,7 @@ fn is_previewable_resource(name: &str) -> bool {
     })
 }
 
-impl NHContext {
+impl NhContext {
     fn set_project_path(&mut self, project_path: Option<PathBuf>) {
         self.project_path = project_path;
         self.should_change_title = true;
@@ -782,7 +782,7 @@ impl NHContext {
         self.should_change_title = true;
     }
 
-    fn export_project(&self, fh: FileHandle) -> Result<(), NHSerializeError> {
+    fn export_project(&self, fh: FileHandle) -> Result<(), NhSerializeError> {
         let project_file_name = PathBuf::from(fh.file_name());
         let extension = if cfg!(target_arch = "wasm32") {
             "nhpz"
@@ -807,18 +807,18 @@ impl NHContext {
                             .and_then(|n| s.to_str().map(|s2| (s, s2, n)))
                     })
                     .ok_or_else(|| supported_extensions!(project_file_path))?;
-                let mut wa = FSRawWriter::new(containing_folder, file_name, sources_folder_name)?;
+                let mut wa = FsRawWriter::new(containing_folder, file_name, sources_folder_name)?;
                 self.export_project_nhp(&mut wa, sources_folder_name_str)
             }
             "nhpz" => {
                 let s = self.file_io_channel.0.clone();
-                let mut wa = ZipFSWriter::new("project.nhp", "project");
+                let mut wa = ZipFsWriter::new("project.nhp", "project");
                 if let Err(e) = self.export_project_nhp(&mut wa, "project") {
                     let _ = s.send(FileIOOperation::Error(format!("Error exporting: {:?}", e)));
                     return Err(e);
                 };
                 execute(async move {
-                    match ZipFSWriter::into_bytes(wa) {
+                    match ZipFsWriter::into_bytes(wa) {
                         Err(e) => {
                             let _ =
                                 s.send(FileIOOperation::Error(format!("Error exporting: {:?}", e)));
@@ -836,18 +836,18 @@ impl NHContext {
             _otherwise => Err(supported_extensions!(project_file_name).into()),
         }
     }
-    fn export_project_nhp<WA: FSWriteAbstraction>(
+    fn export_project_nhp<WA: FsWriteAbstraction>(
         &self,
         wa: &mut WA,
         sources_folder_name: &str,
-    ) -> Result<(), NHSerializeError> {
+    ) -> Result<(), NhSerializeError> {
         let HierarchyNode::Folder(.., children) = &self.project_hierarchy else {
             return Err("invalid hierarchy root for project export"
                 .to_owned()
                 .into());
         };
 
-        common::project_serde::NHProjectSerialization::write_to(
+        common::project_serde::NhProjectSerialization::write_to(
             wa,
             &self.project_meta,
             sources_folder_name,
@@ -858,7 +858,7 @@ impl NHContext {
             &self.drawing_context.raw_resources,
         )
     }
-    fn import_project(&mut self, fh: FileHandle) -> Result<(), NHDeserializeError> {
+    fn import_project(&mut self, fh: FileHandle) -> Result<(), NhDeserializeError> {
         let project_file_name = PathBuf::from(fh.file_name());
         let extension = if cfg!(target_arch = "wasm32") {
             "nhpz"
@@ -879,8 +879,8 @@ impl NHContext {
                     .file_name()
                     .ok_or_else(|| supported_extensions!(project_file_path))?;
                 let rr =
-                    FSRawReader::new(containing_folder.to_path_buf(), file_name.to_os_string())
-                        .map(|e| Box::new(e) as Box<dyn FSReadAbstraction + Send>)
+                    FsRawReader::new(containing_folder.to_path_buf(), file_name.to_os_string())
+                        .map(|e| Box::new(e) as Box<dyn FsReadAbstraction + Send>)
                         .map_err(|e| e.into());
                 let _ = self
                     .file_io_channel
@@ -892,8 +892,8 @@ impl NHContext {
                 let s = self.file_io_channel.0.clone();
                 execute(async move {
                     let file_contents = fh.read().await;
-                    let zfsr = ZipFSReader::new(file_contents, "project.nhp", "project")
-                        .map(|e| Box::new(e) as Box<dyn FSReadAbstraction + Send>)
+                    let zfsr = ZipFsReader::new(file_contents, "project.nhp", "project")
+                        .map(|e| Box::new(e) as Box<dyn FsReadAbstraction + Send>)
                         .map_err(|e| e.into());
                     let _ = s.send(FileIOOperation::ProjectOpenContent(fh, zfsr));
                 });
@@ -904,11 +904,11 @@ impl NHContext {
     }
     fn import_project_nhp(
         &mut self,
-        ra: &mut dyn FSReadAbstraction,
-    ) -> Result<(), NHDeserializeError> {
+        ra: &mut dyn FsReadAbstraction,
+    ) -> Result<(), NhDeserializeError> {
         let project_file_bytes = ra.read_manifest_file()?;
         let project_file_str = str::from_utf8(&project_file_bytes)?;
-        let pdto: common::project_serde::NHProjectSerialization =
+        let pdto: common::project_serde::NhProjectSerialization =
             toml::from_str(project_file_str).map_err(|e| (e, None))?;
         let (hierarchy, top_level_views, resources) =
             pdto.deserialize_all(ra, &self.diagram_deserializers)?;
@@ -3385,13 +3385,13 @@ impl DiagramTypeHierarchyNode {
     }
 }
 
-struct NHApp {
-    context: NHContext,
+struct NhApp {
+    context: NhContext,
     tree: DockState<NhTab>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
-struct NHStoredApp {
+struct NhStoredApp {
     zoom_factor: f32,
     shortcuts: HashMap<SimpleProjectCommand, egui::KeyboardShortcut>,
     selected_shades_profile: usize,
@@ -3402,13 +3402,13 @@ struct NHStoredApp {
     tree: DockState<NhTab>,
 }
 
-impl NHApp {
+impl NhApp {
     fn load_or_new(cc: &eframe::CreationContext) -> Self {
         egui_extras::install_image_loaders(&cc.egui_ctx);
 
         if let Some(value) = cc
             .storage
-            .and_then(|e| eframe::get_value::<NHStoredApp>(e, eframe::APP_KEY))
+            .and_then(|e| eframe::get_value::<NhStoredApp>(e, eframe::APP_KEY))
         {
             return Self::new(
                 value.zoom_factor,
@@ -3449,9 +3449,9 @@ impl NHApp {
 
         Self::new(
             1.0,
-            NHContext::default_shortcuts(),
+            NhContext::default_shortcuts(),
             0,
-            NHContext::default_shades_profiles(),
+            NhContext::default_shades_profiles(),
             HashMap::new(),
             tree,
         )
@@ -3533,7 +3533,7 @@ impl NHApp {
         let fluent_bundle = common::fluent::create_fluent_bundle(&languages_order)
             .expect("Could not establish base FluentBundle");
 
-        let mut context = NHContext {
+        let mut context = NhContext {
             file_io_channel: std::sync::mpsc::channel(),
             project_path: None,
             diagram_controllers: HashMap::new(),
@@ -3568,12 +3568,12 @@ impl NHApp {
             selected_shades_profile,
             selected_language: 0,
             languages_order,
-            modifier_settings: NHContext::default_modifier_settings(),
+            modifier_settings: NhContext::default_modifier_settings(),
             drawing_context: GlobalDrawingContext {
                 global_colors: ColorBundle::new(),
                 fluent_bundle,
                 shortcuts,
-                tool_palette_item_height: NHContext::DEFAULT_TOOL_ITEM_HEIGHT,
+                tool_palette_item_height: NhContext::DEFAULT_TOOL_ITEM_HEIGHT,
                 model_labels: LabelProvider::new(),
                 raw_resources: HashMap::new(),
                 image_data: HashMap::new().into(),
@@ -3654,7 +3654,7 @@ macro_rules! push_tab_to_best {
     };
 }
 
-impl NHApp {
+impl NhApp {
     fn switch_to_tab(&mut self, tab: &NhTab) {
         let Some(t) = self.tree.find_tab(tab) else {
             return;
@@ -3795,7 +3795,7 @@ fn new_project() -> Result<(), &'static str> {
 /// TODO: remove when egui/#5138 is fixed
 pub const MIN_MENU_WIDTH: f32 = 250.0;
 
-impl eframe::App for NHApp {
+impl eframe::App for NhApp {
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         let zoom_factor = self.context.zoom_factor;
         let shortcuts = self.context.drawing_context.shortcuts.clone();
@@ -3812,7 +3812,7 @@ impl eframe::App for NHApp {
 
         let tree = self.tree.filter_tabs(|e| e.is_persistable());
 
-        let storable = NHStoredApp {
+        let storable = NhStoredApp {
             zoom_factor,
             shortcuts,
             selected_shades_profile,

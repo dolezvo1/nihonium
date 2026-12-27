@@ -292,7 +292,7 @@ pub fn top_sort_info(m: &BpmnElement) -> ModelTopSortInfo {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = BpmnElement, default_passthrough = "none")]
@@ -466,7 +466,7 @@ impl VisitableElement for BpmnElement {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = BpmnElement, default_passthrough = "none")]
@@ -556,7 +556,7 @@ impl BpmnStandaloneElement {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum BpmnSequenceNonFinalElement {
@@ -581,7 +581,7 @@ impl BpmnSequenceNonFinalElement {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum BpmnSequenceNonInitialElement {
@@ -604,7 +604,7 @@ impl BpmnSequenceNonInitialElement {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum BpmnMessageableElement {
@@ -631,7 +631,7 @@ impl BpmnMessageableElement {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum BpmnAssociableElement {
@@ -641,7 +641,7 @@ pub enum BpmnAssociableElement {
     Data(ERef<BpmnData>),
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum BpmnEvent {
@@ -662,7 +662,7 @@ impl BpmnEvent {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct BpmnDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -1005,7 +1005,7 @@ impl BpmnTaskKind {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnTask {
     pub uuid: Arc<ModelUuid>,
@@ -1151,7 +1151,7 @@ impl BpmnSubprocessKind {
     }
 }
 
-#[derive(Clone, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(Clone, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnSubprocess {
     pub uuid: Arc<ModelUuid>,
@@ -1387,7 +1387,7 @@ impl BpmnStartEventKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnStartEvent {
@@ -1462,7 +1462,7 @@ impl BpmnIntermediateEventKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnIntermediateEvent {
@@ -1537,7 +1537,7 @@ impl BpmnBoundaryIntermediateEventKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnBoundaryIntermediateEvent {
@@ -1595,7 +1595,7 @@ impl Entity for BpmnBoundaryIntermediateEvent {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnEndEvent {
@@ -1680,7 +1680,7 @@ impl BpmnGatewayKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnGateway {
@@ -1728,7 +1728,7 @@ impl Entity for BpmnGateway {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnPool {
     pub uuid: Arc<ModelUuid>,
@@ -1858,7 +1858,7 @@ impl FullTextSearchable for BpmnPool {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnPoolSwimlane {
     pub uuid: Arc<ModelUuid>,
@@ -2005,7 +2005,7 @@ impl BpmnDataKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnData {
@@ -2078,7 +2078,7 @@ impl BpmnSequenceEdgeKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnSequenceEdge {
@@ -2179,7 +2179,7 @@ impl BpmnMessageEdgeKind {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnMessageEdge {
@@ -2260,7 +2260,7 @@ impl Entity for BpmnMessageEdge {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnAssociation {
@@ -2326,7 +2326,7 @@ impl Entity for BpmnAssociation {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct BpmnAnnotation {

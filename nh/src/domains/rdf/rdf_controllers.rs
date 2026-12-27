@@ -1,7 +1,7 @@
 use super::rdf_models::{
     RdfDiagram, RdfElement, RdfGraph, RdfLiteral, RdfNode, RdfPredicate, RdfTargettableElement,
 };
-use crate::common::canvas::{self, NHCanvas, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -16,7 +16,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -148,7 +148,7 @@ impl Debug for RdfElementOrVertex {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "RdfDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum RdfElementView {
@@ -158,7 +158,7 @@ pub enum RdfElementView {
     Predicate(ERef<LinkViewT>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct RdfControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<RdfDiagram>,
@@ -207,7 +207,7 @@ impl ControllerAdapter<RdfDomain> for RdfControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct RdfDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -590,8 +590,8 @@ pub fn stress_test<const N1: usize, const DX: u32, const DY: u32>(
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         RdfDomain,
         RdfControllerAdapter,
@@ -1110,7 +1110,7 @@ impl Tool<RdfDomain> for NaiveRdfTool {
     fn draw_status_hint(
         &self,
         q: &<RdfDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.result, &self.initial_stage) {
@@ -1407,7 +1407,7 @@ fn new_rdf_graph_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct RdfGraphAdapter {
     #[nh_context_serde(entity)]
@@ -1448,7 +1448,7 @@ impl PackageAdapter<RdfDomain> for RdfGraphAdapter {
         _q: &<RdfDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &<RdfDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<RdfDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err((
@@ -1606,7 +1606,7 @@ fn new_rdf_node_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct RdfNodeView {
     uuid: Arc<ViewUuid>,
@@ -1625,7 +1625,7 @@ struct RdfNodeViewTemporaries {
     iri_buffer: String,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
     bounds_radius: egui::Vec2,
 }
@@ -1687,8 +1687,8 @@ impl ElementController<RdfElement> for RdfNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: self.temporaries.bounds_radius,
         }
@@ -1778,7 +1778,7 @@ impl ElementControllerGen2<RdfDomain> for RdfNodeView {
         _q: &<RdfDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &RdfSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveRdfTool)>,
     ) -> TargettingStatus {
         // Draw shape and text
@@ -2178,7 +2178,7 @@ fn new_rdf_literal_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct RdfLiteralView {
     uuid: Arc<ViewUuid>,
@@ -2200,7 +2200,7 @@ struct RdfLiteralViewTemporaries {
     langtag_buffer: String,
     comment_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -2224,8 +2224,8 @@ impl ElementController<RdfElement> for RdfLiteralView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -2334,7 +2334,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
         _q: &<RdfDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &RdfSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveRdfTool)>,
     ) -> TargettingStatus {
         // Draw shape and text
@@ -2631,7 +2631,7 @@ fn new_rdf_predicate_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct RdfPredicateAdapter {
     #[nh_context_serde(entity)]
@@ -2668,7 +2668,7 @@ impl MulticonnectionAdapter<RdfDomain> for RdfPredicateAdapter {
         _q: &<RdfDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<RdfDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<RdfDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         Err(self.model.read().iri.clone())

@@ -1,10 +1,10 @@
 use super::entity::{Entity, EntityUuid};
 use super::eref::ERef;
-use super::project_serde::{NHContextDeserialize, NHContextSerialize};
+use super::project_serde::{NhContextDeserialize, NhContextSerialize};
 use super::uuid::{ModelUuid, ViewUuid};
 use super::views::ordered_views::OrderedViews;
 use crate::common::canvas::{
-    self, Highlight, ImageData, InitiableNHCanvas, NHCanvas, NHShape, UiCanvas,
+    self, Highlight, ImageData, InitiableNhCanvas, NhCanvas, NhShape, UiCanvas,
 };
 use crate::common::diagram_settings::{DiagramSettings, DiagramSettings2, GroupDisplayStyle};
 use crate::common::model::{
@@ -45,7 +45,7 @@ impl SnapManager {
             best_xy: RwLock::new((None, None)),
         }
     }
-    pub fn add_shape(&mut self, uuid: ViewUuid, shape: canvas::NHShape) {
+    pub fn add_shape(&mut self, uuid: ViewUuid, shape: canvas::NhShape) {
         if shape.bounding_box().intersects(self.input_restriction) {
             for e in shape.guidelines_anchors().into_iter() {
                 self.guidelines_x.push((e.0.x, e.1, uuid));
@@ -58,7 +58,7 @@ impl SnapManager {
         self.guidelines_y.sort_by(|a, b| a.0.total_cmp(&b.0));
     }
 
-    pub fn coerce<F>(&self, s: canvas::NHShape, uuids_filter: F) -> egui::Pos2
+    pub fn coerce<F>(&self, s: canvas::NhShape, uuids_filter: F) -> egui::Pos2
     where
         F: Fn(&ViewUuid) -> bool,
     {
@@ -114,7 +114,7 @@ impl SnapManager {
         )
     }
 
-    pub fn draw_best(&self, canvas: &mut dyn NHCanvas, color: egui::Color32, rect: egui::Rect) {
+    pub fn draw_best(&self, canvas: &mut dyn NhCanvas, color: egui::Color32, rect: egui::Rect) {
         let (best_x, best_y) = *self.best_xy.read().unwrap();
         if let Some(bx) = best_x {
             canvas.draw_line(
@@ -870,7 +870,7 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
         ui: &mut egui::Ui,
         ui_scale: Option<f32>,
     ) -> (
-        Box<dyn InitiableNHCanvas>,
+        Box<dyn InitiableNhCanvas>,
         egui::Response,
         Option<egui::Pos2>,
     );
@@ -878,7 +878,7 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
         &mut self,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn InitiableNHCanvas,
+        canvas: &mut dyn InitiableNhCanvas,
         draw_background: bool,
         draw_gridlines: bool,
     );
@@ -886,7 +886,7 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
         &mut self,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         mouse_pos: Option<egui::Pos2>,
     );
 
@@ -991,7 +991,7 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
     fn shallow_copy(&self) -> ERef<Self>;
 }
 
-pub trait DiagramController: Any + NHContextSerialize {
+pub trait DiagramController: Any + NhContextSerialize {
     fn uuid(&self) -> Arc<ControllerUuid>;
     fn model_uuid(&self) -> Arc<ModelUuid>;
     fn controller_type(&self) -> &'static str;
@@ -1042,7 +1042,7 @@ pub trait DiagramController: Any + NHContextSerialize {
         ui: &mut egui::Ui,
         ui_scale: Option<f32>,
     ) -> (
-        Box<dyn InitiableNHCanvas>,
+        Box<dyn InitiableNhCanvas>,
         egui::Response,
         Option<egui::Pos2>,
     );
@@ -1051,7 +1051,7 @@ pub trait DiagramController: Any + NHContextSerialize {
         uuid: &ViewUuid,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn InitiableNHCanvas,
+        canvas: &mut dyn InitiableNhCanvas,
         draw_background: bool,
         draw_gridlines: bool,
     );
@@ -1060,7 +1060,7 @@ pub trait DiagramController: Any + NHContextSerialize {
         uuid: &ViewUuid,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         mouse_pos: Option<egui::Pos2>,
     );
 
@@ -1171,7 +1171,7 @@ pub trait DiagramController: Any + NHContextSerialize {
 pub trait ElementController<CommonElementT>: View {
     fn model(&self) -> CommonElementT;
 
-    fn min_shape(&self) -> NHShape;
+    fn min_shape(&self) -> NhShape;
     fn bounding_box(&self) -> egui::Rect {
         self.min_shape().bounding_box()
     }
@@ -1538,14 +1538,14 @@ pub trait Domain: Sized + 'static {
     type CommonElementT: Model + VisitableElement + Clone;
     type DiagramModelT: DiagramModel
         + ContainerModel<ElementT = Self::CommonElementT>
-        + NHContextSerialize
-        + NHContextDeserialize
+        + NhContextSerialize
+        + NhContextDeserialize
         + VisitableDiagram
         + FullTextSearchable;
     type CommonElementViewT: ElementControllerGen2<Self>
         + serde::Serialize
-        + NHContextSerialize
-        + NHContextDeserialize
+        + NhContextSerialize
+        + NhContextDeserialize
         + Clone;
     type ViewTargettingSectionT: Into<Self::CommonElementT>;
     type QueryableT<'a>: Queryable<'a, Self>;
@@ -1689,7 +1689,7 @@ pub trait Tool<DomainT: Domain> {
     fn draw_status_hint(
         &self,
         q: &DomainT::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     );
 
@@ -1764,7 +1764,7 @@ impl<DomainT: Domain> PropertiesStatus<DomainT> {
 }
 
 pub trait ElementControllerGen2<DomainT: Domain>:
-    ElementController<DomainT::CommonElementT> + NHContextSerialize + Send + Sync
+    ElementController<DomainT::CommonElementT> + NhContextSerialize + Send + Sync
 {
     fn show_properties(
         &mut self,
@@ -1786,7 +1786,7 @@ pub trait ElementControllerGen2<DomainT: Domain>:
         _q: &DomainT::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DomainT::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &DomainT::ToolT)>,
     ) -> TargettingStatus;
     fn collect_allignment(&mut self, am: &mut SnapManager) {
@@ -1865,7 +1865,7 @@ pub trait ElementControllerGen2<DomainT: Domain>:
 }
 
 pub trait ControllerAdapter<DomainT: Domain>:
-    serde::Serialize + NHContextSerialize + NHContextDeserialize + 'static
+    serde::Serialize + NhContextSerialize + NhContextDeserialize + 'static
 {
     type DiagramViewT;
 
@@ -1894,14 +1894,14 @@ enum ModelHierarchyNode {
     Simple(Arc<ModelUuid>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = Self::depends_on)]
 pub struct MultiDiagramController<
     DomainT: Domain,
     AdapterT: ControllerAdapter<DomainT, DiagramViewT = DiagramViewT>,
     DiagramViewT,
 > where
-    DiagramViewT: DiagramView2<DomainT> + NHContextSerialize + NHContextDeserialize + 'static,
+    DiagramViewT: DiagramView2<DomainT> + NhContextSerialize + NhContextDeserialize + 'static,
 {
     uuid: Arc<ControllerUuid>,
 
@@ -1965,7 +1965,7 @@ impl<
     DiagramViewT,
 > MultiDiagramController<DomainT, AdapterT, DiagramViewT>
 where
-    DiagramViewT: DiagramView2<DomainT> + NHContextSerialize + NHContextDeserialize + 'static,
+    DiagramViewT: DiagramView2<DomainT> + NhContextSerialize + NhContextDeserialize + 'static,
 {
     pub fn new(uuid: ControllerUuid, adapter: AdapterT, views: Vec<ERef<DiagramViewT>>) -> Self {
         Self {
@@ -2130,7 +2130,7 @@ impl<
     DiagramViewT,
 > Entity for MultiDiagramController<DomainT, AdapterT, DiagramViewT>
 where
-    DiagramViewT: DiagramView2<DomainT> + NHContextSerialize + NHContextDeserialize + 'static,
+    DiagramViewT: DiagramView2<DomainT> + NhContextSerialize + NhContextDeserialize + 'static,
 {
     fn tagged_uuid(&self) -> EntityUuid {
         (*self.uuid).into()
@@ -2158,7 +2158,7 @@ impl<
     DiagramViewT,
 > DiagramController for MultiDiagramController<DomainT, AdapterT, DiagramViewT>
 where
-    DiagramViewT: DiagramView2<DomainT> + NHContextSerialize + NHContextDeserialize + 'static,
+    DiagramViewT: DiagramView2<DomainT> + NhContextSerialize + NhContextDeserialize + 'static,
 {
     fn uuid(&self) -> Arc<ControllerUuid> {
         self.uuid.clone()
@@ -2741,7 +2741,7 @@ where
         ui: &mut egui::Ui,
         ui_scale: Option<f32>,
     ) -> (
-        Box<dyn InitiableNHCanvas>,
+        Box<dyn InitiableNhCanvas>,
         egui::Response,
         Option<egui::Pos2>,
     ) {
@@ -2753,7 +2753,7 @@ where
         uuid: &ViewUuid,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn InitiableNHCanvas,
+        canvas: &mut dyn InitiableNhCanvas,
         draw_background: bool,
         draw_gridlines: bool,
     ) {
@@ -2766,7 +2766,7 @@ where
         uuid: &ViewUuid,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         mouse_pos: Option<egui::Pos2>,
     ) {
         let view = self.views.get(uuid).unwrap();
@@ -3140,7 +3140,7 @@ where
 }
 
 pub trait DiagramAdapter<DomainT: Domain>:
-    serde::Serialize + NHContextSerialize + NHContextDeserialize + 'static
+    serde::Serialize + NhContextSerialize + NhContextDeserialize + 'static
 {
     fn model(&self) -> ERef<DomainT::DiagramModelT>;
     fn model_uuid(&self) -> Arc<ModelUuid>;
@@ -3250,7 +3250,7 @@ pub trait DiagramAdapter<DomainT: Domain>:
 
 /// This is a generic DiagramController implementation.
 /// Hopefully it should reduce the amount of code, but nothing prevents creating fully custom DiagramController implementations.
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = Self::depends_on, initialize_with = Self::initialize)]
 pub struct DiagramControllerGen2<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> {
     uuid: Arc<ViewUuid>,
@@ -3887,7 +3887,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
         ui: &mut egui::Ui,
         ui_scale: Option<f32>,
     ) -> (
-        Box<dyn InitiableNHCanvas>,
+        Box<dyn InitiableNhCanvas>,
         egui::Response,
         Option<egui::Pos2>,
     ) {
@@ -3938,7 +3938,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
         &mut self,
         context: &GlobalDrawingContext,
         _settings: &dyn DiagramSettings,
-        canvas: &mut dyn InitiableNHCanvas,
+        canvas: &mut dyn InitiableNhCanvas,
         draw_background: bool,
         draw_gridlines: bool,
     ) {
@@ -5141,7 +5141,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
         &mut self,
         context: &GlobalDrawingContext,
         settings: &dyn DiagramSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         mouse_pos: Option<egui::Pos2>,
     ) {
         let Some(settings) = (settings as &dyn Any).downcast_ref::<DomainT::SettingsT>() else {

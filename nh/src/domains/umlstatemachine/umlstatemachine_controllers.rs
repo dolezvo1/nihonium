@@ -1,4 +1,4 @@
-use crate::common::canvas::{self, NHCanvas, NHIcon, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhIcon, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -13,7 +13,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -174,7 +174,7 @@ impl TryFrom<UmlStateMachineElementOrVertex> for UmlStateMachineElementView {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "UmlStateMachineDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum UmlStateMachineElementView {
@@ -190,7 +190,7 @@ pub enum UmlStateMachineElementView {
     NoteLink(ERef<NoteLinkViewT>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct UmlStateMachineControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<UmlStateMachineDiagram>,
@@ -239,7 +239,7 @@ impl ControllerAdapter<UmlStateMachineDomain> for UmlStateMachineControllerAdapt
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlStateMachineDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -858,8 +858,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         UmlStateMachineDomain,
         UmlStateMachineControllerAdapter,
@@ -1838,7 +1838,7 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
     fn draw_status_hint(
         &self,
         q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.current_stage, &self.result) {
@@ -2397,7 +2397,7 @@ pub fn new_umlstatemachine_statemachine_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlStateMachineAdapter {
     #[nh_context_serde(entity)]
@@ -2440,7 +2440,7 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlStateMachineDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err((
@@ -2457,7 +2457,7 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlStateMachineDomain as Domain>::ToolT)>,
     ) -> Result<egui::Rect, (egui::Color32, Arc<str>)> {
         // Draw top left pentagon
@@ -2743,7 +2743,7 @@ pub fn new_umlstatemachine_compositestate_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineCompositeStateView {
     uuid: Arc<ViewUuid>,
@@ -2806,8 +2806,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineCompositeState
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -2823,7 +2823,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
         q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlStateMachineDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         let background_color = gdc
@@ -2986,8 +2986,8 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
             let handle_size = self.handle_size(ui_scale);
             let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (handles_rect.left_center(), NHIcon::ArrowLeft),
-                (handles_rect.right_center(), NHIcon::ArrowRight),
+                (handles_rect.left_center(), NhIcon::ArrowLeft),
+                (handles_rect.right_center(), NhIcon::ArrowRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -3007,7 +3007,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NHIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         if child_targetting_drawn {
@@ -3334,7 +3334,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     let translated_bounds = real_bounds.translate(delta);
                     self.temporaries.dragged_type_and_shape =
                         Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
@@ -3396,7 +3396,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,
@@ -4278,7 +4278,7 @@ pub fn new_umlstatemachine_compositestateregion_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineCompositeStateRegionView {
     uuid: Arc<ViewUuid>,
@@ -4430,8 +4430,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineCompositeState
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4463,7 +4463,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
         q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlStateMachineSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlStateMachineTool)>,
     ) -> TargettingStatus {
         canvas.draw_rectangle(
@@ -4482,8 +4482,8 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
             let handle_size = self.handle_size(ui_scale);
             let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (handles_rect.center_top(), NHIcon::ArrowUp),
-                (handles_rect.center_bottom(), NHIcon::ArrowDown),
+                (handles_rect.center_top(), NhIcon::ArrowUp),
+                (handles_rect.center_bottom(), NhIcon::ArrowDown),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -4638,7 +4638,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     let translated_bounds = real_bounds.translate(delta);
                     self.temporaries.dragged_type_and_shape =
                         Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc
@@ -4694,7 +4694,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,
@@ -5023,7 +5023,7 @@ fn nonfinal_node_button_rect(
 }
 fn draw_button_rects(
     buttons: &[(usize, usize, &'static str, &NonFinalStateButtonF)],
-    canvas: &mut dyn NHCanvas,
+    canvas: &mut dyn NhCanvas,
     origin: egui::Pos2,
     ui_scale: f32,
 ) {
@@ -5099,7 +5099,7 @@ fn new_umlstatemachine_internaltransition_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineInternalTransitionView {
     uuid: Arc<ViewUuid>,
@@ -5216,7 +5216,7 @@ impl UmlStateMachineInternalTransitionView {
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlStateMachineTool)>,
     ) -> (egui::Rect, TargettingStatus) {
         self.bounds_rect =
@@ -5274,8 +5274,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineInternalTransi
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5307,7 +5307,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineInternalTra
         q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlStateMachineDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -5536,7 +5536,7 @@ fn new_umlstatemachine_initialpseudostate_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineInitialPseudostateView {
     uuid: Arc<ViewUuid>,
@@ -5544,7 +5544,7 @@ pub struct UmlStateMachineInitialPseudostateView {
     pub model: ERef<UmlStateMachineInitialPseudostate>,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     position: egui::Pos2,
@@ -5577,8 +5577,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineInitialPseudos
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: egui::Vec2::splat(Self::CIRCLE_RADIUS),
         }
@@ -5636,7 +5636,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineInitialPseu
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlStateMachineDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         canvas.draw_ellipse(
@@ -5904,7 +5904,7 @@ pub fn new_umlstatemachine_terminatepseudostate_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineTerminatePseudostateView {
     uuid: Arc<ViewUuid>,
@@ -5912,7 +5912,7 @@ pub struct UmlStateMachineTerminatePseudostateView {
     pub model: ERef<UmlStateMachineTerminatePseudostate>,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -5942,8 +5942,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineTerminatePseud
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: egui::Vec2::splat(
                 UmlStateMachineInitialPseudostateView::CIRCLE_RADIUS + Self::RADIUS_INCREMENT,
@@ -6003,7 +6003,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineTerminatePs
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlStateMachineTool)>,
     ) -> TargettingStatus {
         let r = UmlStateMachineInitialPseudostateView::CIRCLE_RADIUS + Self::RADIUS_INCREMENT;
@@ -6245,7 +6245,7 @@ pub fn new_umlstatemachine_finalstate_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineFinalStateView {
     uuid: Arc<ViewUuid>,
@@ -6253,7 +6253,7 @@ pub struct UmlStateMachineFinalStateView {
     pub model: ERef<UmlStateMachineFinalState>,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -6283,8 +6283,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineFinalStateView
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: egui::Vec2::splat(
                 UmlStateMachineInitialPseudostateView::CIRCLE_RADIUS + Self::RADIUS_INCREMENT,
@@ -6344,7 +6344,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineFinalStateV
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlStateMachineTool)>,
     ) -> TargettingStatus {
         let r = UmlStateMachineInitialPseudostateView::CIRCLE_RADIUS + Self::RADIUS_INCREMENT;
@@ -6604,7 +6604,7 @@ pub fn new_umlstatemachine_edge_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlStateMachineEdgeAdapter {
     #[nh_context_serde(entity)]
@@ -6641,7 +6641,7 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineEdgeAdapte
         _q: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlStateMachineDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         match self.temporaries.midpoint_label.clone() {
@@ -6842,7 +6842,7 @@ pub fn new_umlstatemachine_note_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineNoteView {
     uuid: Arc<ViewUuid>,
@@ -6859,7 +6859,7 @@ pub struct UmlStateMachineNoteView {
     text_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -6898,8 +6898,8 @@ impl ElementController<UmlStateMachineElement> for UmlStateMachineNoteView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -7021,7 +7021,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
         _: &<UmlStateMachineDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &<UmlStateMachineDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlStateMachineTool)>,
     ) -> TargettingStatus {
         let align_offset = egui::Vec2 {
@@ -7476,7 +7476,7 @@ pub fn new_umlstatemachine_notelink_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlStateMachineNoteLinkAdapter {
     #[nh_context_serde(entity)]

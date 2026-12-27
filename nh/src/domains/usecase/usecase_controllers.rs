@@ -17,7 +17,7 @@ use crate::{
         diagram_settings::DiagramSettings,
         eref::ERef,
         model::{BucketNoT, PositionNoT},
-        project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer},
+        project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer},
         string_ext::StringExt,
         uuid::{ControllerUuid, ModelUuid, ViewUuid},
     },
@@ -43,7 +43,7 @@ impl UmlClassProfile for UseCaseProfile {
     }
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct OntoUmlControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<UmlClassDiagram>,
@@ -234,8 +234,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         UmlClassDomain<UseCaseProfile>,
         OntoUmlControllerAdapter,

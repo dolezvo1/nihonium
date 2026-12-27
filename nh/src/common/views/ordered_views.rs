@@ -4,8 +4,8 @@ use crate::common::{
     controller::{Arrangement, View},
     eref::ERef,
     project_serde::{
-        NHContextDeserialize, NHContextSerialize, NHDeserializeError, NHDeserializer,
-        NHSerializeError, NHSerializer,
+        NhContextDeserialize, NhContextSerialize, NhDeserializeError, NhDeserializer,
+        NhSerializeError, NhSerializer,
     },
     uuid::ViewUuid,
 };
@@ -173,11 +173,11 @@ where
     }
 }
 
-impl<T> NHContextSerialize for OrderedViews<T>
+impl<T> NhContextSerialize for OrderedViews<T>
 where
-    T: View + NHContextSerialize,
+    T: View + NhContextSerialize,
 {
-    fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+    fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
         for e in self.views.values() {
             e.serialize_into(into)?;
         }
@@ -185,14 +185,14 @@ where
     }
 }
 
-impl<T> NHContextDeserialize for OrderedViews<T>
+impl<T> NhContextDeserialize for OrderedViews<T>
 where
-    T: View + NHContextDeserialize,
+    T: View + NhContextDeserialize,
 {
     fn deserialize(
         source: &toml::Value,
-        deserializer: &mut NHDeserializer,
-    ) -> Result<Self, NHDeserializeError> {
+        deserializer: &mut NhDeserializer,
+    ) -> Result<Self, NhDeserializeError> {
         Ok(Self::new(
             <Vec<T>>::deserialize(source, deserializer)?
                 .into_iter()
@@ -269,11 +269,11 @@ where
     }
 }
 
-impl<T> NHContextSerialize for OrderedViewRefs<T>
+impl<T> NhContextSerialize for OrderedViewRefs<T>
 where
-    T: View + NHContextSerialize,
+    T: View + NhContextSerialize,
 {
-    fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+    fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
         for e in self.views.values() {
             e.serialize_into(into)?;
         }
@@ -281,14 +281,14 @@ where
     }
 }
 
-impl<T> NHContextDeserialize for OrderedViewRefs<T>
+impl<T> NhContextDeserialize for OrderedViewRefs<T>
 where
-    T: View + NHContextDeserialize + 'static,
+    T: View + NhContextDeserialize + 'static,
 {
     fn deserialize(
         source: &toml::Value,
-        deserializer: &mut NHDeserializer,
-    ) -> Result<Self, NHDeserializeError> {
+        deserializer: &mut NhDeserializer,
+    ) -> Result<Self, NhDeserializeError> {
         Ok(Self::new(
             <Vec<ERef<T>>>::deserialize(source, deserializer)?
                 .into_iter()

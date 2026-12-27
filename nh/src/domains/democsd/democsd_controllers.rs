@@ -6,7 +6,7 @@ use super::democsd_models::{
     DemoCsdDiagram, DemoCsdElement, DemoCsdLink, DemoCsdLinkType, DemoCsdPackage,
     DemoCsdTransaction, DemoCsdTransactor,
 };
-use crate::common::canvas::{self, Highlight, NHShape};
+use crate::common::canvas::{self, Highlight, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -21,7 +21,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
@@ -144,7 +144,7 @@ impl Debug for DemoCsdElementOrVertex {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "DemoCsdDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum DemoCsdElementView {
@@ -161,7 +161,7 @@ impl Debug for DemoCsdElementView {
     }
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct DemoCsdControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<DemoCsdDiagram>,
@@ -250,7 +250,7 @@ impl ControllerAdapter<DemoCsdDomain> for DemoCsdControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoCsdDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -709,8 +709,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         DemoCsdDomain,
         DemoCsdControllerAdapter,
@@ -1404,7 +1404,7 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
     fn draw_status_hint(
         &self,
         q: &<DemoCsdDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.current_stage, &self.result) {
@@ -1757,7 +1757,7 @@ impl Tool<DemoCsdDomain> for NaiveDemoCsdTool {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoCsdPackageAdapter {
     #[nh_context_serde(entity)]
@@ -1797,7 +1797,7 @@ impl PackageAdapter<DemoCsdDomain> for DemoCsdPackageAdapter {
         _q: &<DemoCsdDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<DemoCsdDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<DemoCsdDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err(match self.temporaries.kind_buffer {
@@ -2023,7 +2023,7 @@ fn new_democsd_transactor_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdTransactorView {
     uuid: Arc<ViewUuid>,
@@ -2048,7 +2048,7 @@ pub struct DemoCsdTransactorView {
     comment_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     position: egui::Pos2,
@@ -2108,8 +2108,8 @@ impl ElementController<DemoCsdElement> for DemoCsdTransactorView {
     fn model(&self) -> DemoCsdElement {
         self.model.clone().into()
     }
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Rect {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -2247,7 +2247,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
         queryable: &<DemoCsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DemoCsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoCsdTool)>,
     ) -> TargettingStatus {
         let read = self.model.read();
@@ -3025,14 +3025,14 @@ fn new_democsd_transaction_view(
             } else {
                 egui::Vec2::ZERO
             },
-        min_shape: canvas::NHShape::Ellipse {
+        min_shape: canvas::NhShape::Ellipse {
             position,
             bounds_radius: egui::Vec2::ZERO,
         },
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdTransactionView {
     uuid: Arc<ViewUuid>,
@@ -3057,7 +3057,7 @@ pub struct DemoCsdTransactionView {
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     position: egui::Pos2,
-    min_shape: canvas::NHShape,
+    min_shape: canvas::NhShape,
 }
 
 impl Entity for DemoCsdTransactionView {
@@ -3079,7 +3079,7 @@ impl ElementController<DemoCsdElement> for DemoCsdTransactionView {
     fn model(&self) -> DemoCsdElement {
         self.model.clone().into()
     }
-    fn min_shape(&self) -> canvas::NHShape {
+    fn min_shape(&self) -> canvas::NhShape {
         self.min_shape
     }
     fn position(&self) -> egui::Pos2 {
@@ -3089,7 +3089,7 @@ impl ElementController<DemoCsdElement> for DemoCsdTransactionView {
 
 const TX_MULTIPLE_OFFSET: egui::Vec2 = egui::Vec2::new(5.0, 0.0);
 fn draw_tx_mark(
-    canvas: &mut dyn canvas::NHCanvas,
+    canvas: &mut dyn canvas::NhCanvas,
     identifier: &str,
     multiple: bool,
     position: egui::Pos2,
@@ -3098,7 +3098,7 @@ fn draw_tx_mark(
     background: egui::Color32,
     foreground: egui::Color32,
     transaction: egui::Color32,
-) -> canvas::NHShape {
+) -> canvas::NhShape {
     let position = if !multiple {
         position
     } else {
@@ -3148,7 +3148,7 @@ fn draw_tx_mark(
         foreground,
     );
 
-    canvas::NHShape::Ellipse {
+    canvas::NhShape::Ellipse {
         position,
         bounds_radius: egui::Vec2::splat(radius),
     }
@@ -3260,7 +3260,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
         _q: &<DemoCsdDomain as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         _settings: &DemoCsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoCsdTool)>,
     ) -> TargettingStatus {
         let radius = 2.0 * canvas::CLASS_MIDDLE_FONT_SIZE;
@@ -3565,7 +3565,7 @@ fn new_democsd_link_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoCsdLinkAdapter {
     #[nh_context_serde(entity)]
@@ -3824,7 +3824,7 @@ pub fn new_democsd_note_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdNoteView {
     uuid: Arc<ViewUuid>,
@@ -3837,7 +3837,7 @@ pub struct DemoCsdNoteView {
     text_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -3870,8 +3870,8 @@ impl ElementController<DemoCsdElement> for DemoCsdNoteView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -3980,7 +3980,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdNoteView {
         _: &<DemoCsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &<DemoCsdDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoCsdTool)>,
     ) -> TargettingStatus {
         let align_offset = egui::Vec2 {

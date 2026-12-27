@@ -1,4 +1,4 @@
-use crate::common::canvas::{self, NHCanvas, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -13,7 +13,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -181,7 +181,7 @@ impl TryFrom<BpmnElementOrVertex> for BpmnElementView {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "BpmnDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum BpmnElementView {
@@ -198,7 +198,7 @@ pub enum BpmnElementView {
     Annotation(ERef<BpmnAnnotationView>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct BpmnControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<BpmnDiagram>,
@@ -247,7 +247,7 @@ impl ControllerAdapter<BpmnDomain> for BpmnControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct BpmnDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -1052,8 +1052,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         BpmnDomain,
         BpmnControllerAdapter,
@@ -2276,7 +2276,7 @@ impl Tool<BpmnDomain> for NaiveBpmnTool {
     fn draw_status_hint(
         &self,
         q: &<BpmnDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.current_stage, &self.result) {
@@ -3070,7 +3070,7 @@ pub fn new_bpmn_subprocess_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnSubprocessView {
     uuid: Arc<ViewUuid>,
@@ -3168,8 +3168,8 @@ impl ElementController<BpmnElement> for BpmnSubprocessView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -3311,7 +3311,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
         q: &<BpmnDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<BpmnDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         canvas.draw_rectangle(
@@ -3357,19 +3357,19 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
             let handle_size = self.handle_size(ui_scale);
 
             for (h, c) in [
-                (self.bounds_rect.left_top(), canvas::NHIcon::ArrowUpLeft),
-                (self.bounds_rect.center_top(), canvas::NHIcon::ArrowUp),
-                (self.bounds_rect.right_top(), canvas::NHIcon::ArrowUpRight),
-                (self.bounds_rect.left_center(), canvas::NHIcon::ArrowLeft),
-                (self.bounds_rect.right_center(), canvas::NHIcon::ArrowRight),
+                (self.bounds_rect.left_top(), canvas::NhIcon::ArrowUpLeft),
+                (self.bounds_rect.center_top(), canvas::NhIcon::ArrowUp),
+                (self.bounds_rect.right_top(), canvas::NhIcon::ArrowUpRight),
+                (self.bounds_rect.left_center(), canvas::NhIcon::ArrowLeft),
+                (self.bounds_rect.right_center(), canvas::NhIcon::ArrowRight),
                 (
                     self.bounds_rect.left_bottom(),
-                    canvas::NHIcon::ArrowDownLeft,
+                    canvas::NhIcon::ArrowDownLeft,
                 ),
-                (self.bounds_rect.center_bottom(), canvas::NHIcon::ArrowDown),
+                (self.bounds_rect.center_bottom(), canvas::NhIcon::ArrowDown),
                 (
                     self.bounds_rect.right_bottom(),
-                    canvas::NHIcon::ArrowDownRight,
+                    canvas::NhIcon::ArrowDownRight,
                 ),
             ] {
                 canvas.draw_rectangle(
@@ -3390,7 +3390,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            canvas::NHIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            canvas::NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
         // Draw buttons
         if let Some(ui_scale) = canvas
@@ -3632,7 +3632,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                     let translated_bounds = real_bounds.translate(delta);
                     self.temporaries.dragged_type_and_shape =
                         Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
@@ -3695,7 +3695,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,
@@ -4267,7 +4267,7 @@ pub fn new_bpmn_pool_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnPoolView {
     uuid: Arc<ViewUuid>,
@@ -4307,8 +4307,8 @@ impl ElementController<BpmnElement> for BpmnPoolView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4324,7 +4324,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolView {
         q: &<BpmnDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<BpmnDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         let mut child_targetting_drawn = false;
@@ -5139,7 +5139,7 @@ pub fn new_bpmn_poolswimlane_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnPoolSwimlaneView {
     uuid: Arc<ViewUuid>,
@@ -5296,8 +5296,8 @@ impl ElementController<BpmnElement> for BpmnPoolSwimlaneView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5329,7 +5329,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
         q: &<BpmnDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &BpmnSettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveBpmnTool)>,
     ) -> TargettingStatus {
         let background_color = context
@@ -5592,7 +5592,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                     let translated_bounds = real_bounds.translate(delta);
                     self.temporaries.dragged_type_and_shape =
                         Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc
@@ -5648,7 +5648,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,
@@ -6020,7 +6020,7 @@ fn button_rect(
 }
 fn draw_button_rects(
     settings: &<BpmnDomain as Domain>::SettingsT,
-    canvas: &mut dyn NHCanvas,
+    canvas: &mut dyn NhCanvas,
     origin: egui::Pos2,
     ui_scale: f32,
     element: &BpmnElement,
@@ -6176,7 +6176,7 @@ fn new_bpmn_task_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnTaskView {
     uuid: Arc<ViewUuid>,
@@ -6202,7 +6202,7 @@ struct BpmnTaskViewTemporaries {
     kind_buffer: BpmnTaskKind,
     is_call_buffer: bool,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -6255,8 +6255,8 @@ impl ElementController<BpmnElement> for BpmnTaskView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -6383,7 +6383,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
         q: &<BpmnDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveBpmnTool)>,
     ) -> TargettingStatus {
         let background_color = context
@@ -7289,7 +7289,7 @@ fn new_bpmn_event_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnEventView {
     uuid: Arc<ViewUuid>,
@@ -7308,7 +7308,7 @@ struct BpmnEventViewTemporaries {
     subkind_buffer: BpmnEventViewSubkindBuffer,
     name_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -7348,8 +7348,8 @@ impl ElementController<BpmnElement> for BpmnEventView {
         self.model.clone().to_element()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: egui::Vec2::splat(Self::CIRCLE_RADIUS),
         }
@@ -7492,7 +7492,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<BpmnDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         // draw circle type based on event type
@@ -8301,7 +8301,7 @@ pub fn new_bpmn_gateway_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnGatewayView {
     uuid: Arc<ViewUuid>,
@@ -8316,7 +8316,7 @@ pub struct BpmnGatewayView {
     condition_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -8352,8 +8352,8 @@ impl ElementController<BpmnElement> for BpmnGatewayView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rhombus {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rhombus {
             position: self.position,
             bounds_radius: self.bounds_radius,
         }
@@ -8441,7 +8441,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnGatewayView {
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveBpmnTool)>,
     ) -> TargettingStatus {
         // Draw shape
@@ -8899,7 +8899,7 @@ pub fn new_bpmn_data_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnDataView {
     uuid: Arc<ViewUuid>,
@@ -8920,7 +8920,7 @@ pub struct BpmnDataViewTemporaries {
     is_collection_buffer: bool,
     name_buffer: String,
 
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     highlight: canvas::Highlight,
 }
 
@@ -8949,8 +8949,8 @@ impl ElementController<BpmnElement> for BpmnDataView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -9057,7 +9057,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveBpmnTool)>,
     ) -> TargettingStatus {
         // Draw shape and text
@@ -9528,7 +9528,7 @@ pub fn new_bpmn_sequenceedge_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct BpmnSequenceEdgeAdapter {
     #[nh_context_serde(entity)]
@@ -9566,7 +9566,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<BpmnDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         if self.temporaries.kind_buffer == BpmnSequenceEdgeKind::DefaultBranch {
@@ -9796,7 +9796,7 @@ pub fn new_bpmn_messageedge_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct BpmnMessageEdgeAdapter {
     #[nh_context_serde(entity)]
@@ -9834,7 +9834,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<BpmnDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         let align_point = match self.temporaries.kind_buffer {
@@ -10095,7 +10095,7 @@ pub fn new_bpmn_association_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct BpmnAssociationAdapter {
     #[nh_context_serde(entity)]
@@ -10241,7 +10241,7 @@ pub fn new_bpmn_annotation_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct BpmnAnnotationView {
     uuid: Arc<ViewUuid>,
@@ -10254,7 +10254,7 @@ pub struct BpmnAnnotationView {
     text_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -10286,8 +10286,8 @@ impl ElementController<BpmnElement> for BpmnAnnotationView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -10362,7 +10362,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnAnnotationView {
         _q: &<BpmnDomain as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         _settings: &<BpmnDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveBpmnTool)>,
     ) -> TargettingStatus {
         self.bounds_rect = canvas
@@ -10381,7 +10381,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnAnnotationView {
             self.highlight,
         );
 
-        let self_shape = NHShape::Rect {
+        let self_shape = NhShape::Rect {
             inner: self.bounds_rect,
         };
         let target_shape = self.target_view.min_shape();

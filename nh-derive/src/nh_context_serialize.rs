@@ -4,7 +4,7 @@ use quote::quote;
 
 #[derive(FromDeriveInput)]
 #[darling(attributes(nh_context_serde))]
-struct DeriveNHContextSerDeOpts {
+struct DeriveNhContextSerDeOpts {
     #[darling(default)]
     is_entity: bool,
     #[darling(default)]
@@ -16,7 +16,7 @@ struct DeriveNHContextSerDeOpts {
 
 #[derive(FromField)]
 #[darling(attributes(nh_context_serde))]
-struct DeriveNHContextSerDeFieldOpts {
+struct DeriveNhContextSerDeFieldOpts {
     #[darling(default)]
     entity: bool,
     #[darling(default)]
@@ -25,14 +25,14 @@ struct DeriveNHContextSerDeFieldOpts {
 
 pub fn derive_nh_context_serialize(input: TokenStream) -> TokenStream {
     let input_ast = syn::parse_macro_input!(input as syn::DeriveInput);
-    let opts = match DeriveNHContextSerDeOpts::from_derive_input(&input_ast) {
+    let opts = match DeriveNhContextSerDeOpts::from_derive_input(&input_ast) {
         Ok(opts) => opts,
         Err(e) => return e.write_errors().into(),
     };
     let syn::Data::Struct(struct_data) = &input_ast.data else {
         return syn::Error::new(
                 input_ast.ident.span(),
-                "NHContextSerialize can only be derived for structs (you can use NHContextSerDeTag to derive all necessary implementations for enums)",
+                "NhContextSerialize can only be derived for structs (you can use NhContextSerDeTag to derive all necessary implementations for enums)",
             )
             .to_compile_error()
             .into();
@@ -41,7 +41,7 @@ pub fn derive_nh_context_serialize(input: TokenStream) -> TokenStream {
     let ident = &input_ast.ident;
     let (impl_generics, type_generics, where_clause) = input_ast.generics.split_for_impl();
     let (all_fields_insert, entity_fields_serialize) = struct_data.fields.iter().filter_map(|e|
-        DeriveNHContextSerDeFieldOpts::from_field(e).map(|o| {
+        DeriveNhContextSerDeFieldOpts::from_field(e).map(|o| {
             let field = &e.ident;
             (
                 if o.skip_and_default {
@@ -98,10 +98,10 @@ pub fn derive_nh_context_serialize(input: TokenStream) -> TokenStream {
         #[allow(non_snake_case)]
         mod #ser_mod_name {
             use super::*;
-            use crate::common::project_serde::{NHContextSerialize, NHSerializer, NHSerializeError};
+            use crate::common::project_serde::{NhContextSerialize, NhSerializer, NhSerializeError};
 
-            impl #impl_generics NHContextSerialize for #ident #type_generics #where_clause {
-                fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+            impl #impl_generics NhContextSerialize for #ident #type_generics #where_clause {
+                fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
                     // check for presence and insert, if applicable
                     #check_and_insert
 

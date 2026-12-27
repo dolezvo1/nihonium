@@ -21,7 +21,7 @@ use crate::common::{
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = ArchiMateElement, default_passthrough = "none")]
@@ -212,7 +212,7 @@ pub fn top_sort_info(m: &ArchiMateElement) -> ModelTopSortInfo {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct ArchiMateDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -714,7 +714,7 @@ impl ArchiMateConceptKind {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct ArchiMateConcept {
     pub uuid: Arc<ModelUuid>,
@@ -931,7 +931,7 @@ impl ArchiMateRelationshipKind {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct ArchiMateRelationshipEnding {
     #[nh_context_serde(entity)]
@@ -940,7 +940,7 @@ pub struct ArchiMateRelationshipEnding {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct ArchiMateRelationship {

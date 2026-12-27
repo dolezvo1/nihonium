@@ -6,7 +6,7 @@ use std::{
 use eframe::{egui, epaint};
 
 use crate::common::{
-    canvas::{self, NHIcon},
+    canvas::{self, NhIcon},
     controller::{
         ColorChangeData, DeleteKind, Domain, ElementController, ElementControllerGen2,
         EventHandlingContext, EventHandlingStatus, GlobalDrawingContext, InputEvent,
@@ -16,13 +16,13 @@ use crate::common::{
     entity::{Entity, EntityUuid},
     eref::ERef,
     model::{BucketNoT, DiagramModel, PositionNoT},
-    project_serde::{NHContextDeserialize, NHContextSerialize},
+    project_serde::{NhContextDeserialize, NhContextSerialize},
     uuid::{ModelUuid, ViewUuid},
     views::ordered_views::OrderedViews,
 };
 
 pub trait PackageAdapter<DomainT: Domain>:
-    serde::Serialize + NHContextSerialize + NHContextDeserialize + Send + Sync + 'static
+    serde::Serialize + NhContextSerialize + NhContextDeserialize + Send + Sync + 'static
 {
     fn model_section(&self) -> DomainT::ViewTargettingSectionT;
     fn model_uuid(&self) -> Arc<ModelUuid>;
@@ -37,7 +37,7 @@ pub trait PackageAdapter<DomainT: Domain>:
         _q: &<DomainT as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<DomainT as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<DomainT as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err((
@@ -52,7 +52,7 @@ pub trait PackageAdapter<DomainT: Domain>:
         _q: &DomainT::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &DomainT::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &DomainT::ToolT)>,
     ) -> Result<egui::Rect, (egui::Color32, Arc<str>)> {
         Err((egui::Color32::BLACK, self.model_name()))
@@ -119,7 +119,7 @@ pub enum PackageDragType {
     Resize(egui::Align2),
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct PackageView<DomainT: Domain, AdapterT: PackageAdapter<DomainT>> {
     uuid: Arc<ViewUuid>,
@@ -230,8 +230,8 @@ impl<DomainT: Domain, AdapterT: PackageAdapter<DomainT>> ElementController<Domai
         self.adapter.model_section().into()
     }
 
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Rect {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -334,7 +334,7 @@ where
         q: &DomainT::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DomainT::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &DomainT::ToolT)>,
     ) -> TargettingStatus {
         match self.adapter.draw_area_or_get_props(
@@ -386,14 +386,14 @@ where
             let handle_size = self.handle_size(ui_scale);
 
             for (h, c) in [
-                (self.bounds_rect.left_top(), NHIcon::ArrowUpLeft),
-                (self.bounds_rect.center_top(), NHIcon::ArrowUp),
-                (self.bounds_rect.right_top(), NHIcon::ArrowUpRight),
-                (self.bounds_rect.left_center(), NHIcon::ArrowLeft),
-                (self.bounds_rect.right_center(), NHIcon::ArrowRight),
-                (self.bounds_rect.left_bottom(), NHIcon::ArrowDownLeft),
-                (self.bounds_rect.center_bottom(), NHIcon::ArrowDown),
-                (self.bounds_rect.right_bottom(), NHIcon::ArrowDownRight),
+                (self.bounds_rect.left_top(), NhIcon::ArrowUpLeft),
+                (self.bounds_rect.center_top(), NhIcon::ArrowUp),
+                (self.bounds_rect.right_top(), NhIcon::ArrowUpRight),
+                (self.bounds_rect.left_center(), NhIcon::ArrowLeft),
+                (self.bounds_rect.right_center(), NhIcon::ArrowRight),
+                (self.bounds_rect.left_bottom(), NhIcon::ArrowDownLeft),
+                (self.bounds_rect.center_bottom(), NhIcon::ArrowDown),
+                (self.bounds_rect.right_bottom(), NhIcon::ArrowDownRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -413,7 +413,7 @@ where
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NHIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         let mut drawn_child_targetting = TargettingStatus::NotDrawn;
@@ -597,7 +597,7 @@ where
                 Some((PackageDragType::Move, real_bounds)) => {
                     let translated_bounds = real_bounds.translate(delta);
                     self.dragged_type_and_shape = Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
@@ -660,7 +660,7 @@ where
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,

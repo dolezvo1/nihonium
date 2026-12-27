@@ -6,7 +6,7 @@ pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
     let syn::Data::Enum(data_enum) = &input_ast.data else {
         return syn::Error::new(
             input_ast.ident.span(),
-            "NHContextSerDeTag can only be derived for enums",
+            "NhContextSerDeTag can only be derived for enums",
         )
         .to_compile_error()
         .into();
@@ -25,7 +25,7 @@ pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
             quote! { #variant ( toml::Value ), },
         (
             quote! { super :: #ident :: #variant (e) => Self :: #variant ( toml::Value::try_from(&e)? ) },
-            quote! { Self :: #variant (e) => Ok( super :: #ident :: #variant ( < #inner_type as NHContextDeserialize > :: deserialize (e, deserializer)? ) ), }
+            quote! { Self :: #variant (e) => Ok( super :: #ident :: #variant ( < #inner_type as NhContextDeserialize > :: deserialize (e, deserializer)? ) ), }
         )))
     }).collect::<(Vec<_>, (Vec<_>, (Vec<_>, Vec<_>)))>();
 
@@ -50,8 +50,8 @@ pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
         mod #tag_mod_name {
             use super::*;
             use serde::ser::Error;
-            use crate::common::project_serde::{NHContextSerialize, NHSerializer, NHSerializeError};
-            use crate::common::project_serde::{NHContextDeserialize, NHDeserializer, NHDeserializeError, NHDeserializeInstantiator};
+            use crate::common::project_serde::{NhContextSerialize, NhSerializer, NhSerializeError};
+            use crate::common::project_serde::{NhContextDeserialize, NhDeserializer, NhDeserializeError, NhDeserializeInstantiator};
 
             impl #impl_generics serde::Serialize for super :: #ident #type_generics #where_clause {
                 fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error> where S: serde::Serializer {
@@ -60,19 +60,19 @@ pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
                 }
             }
 
-            impl #impl_generics NHContextSerialize for super :: #ident #type_generics #where_clause {
-                fn serialize_into(&self, into: &mut NHSerializer) -> Result<(), NHSerializeError> {
+            impl #impl_generics NhContextSerialize for super :: #ident #type_generics #where_clause {
+                fn serialize_into(&self, into: &mut NhSerializer) -> Result<(), NhSerializeError> {
                     match self {
                         #(#arms_serialize_passthrough),*
                     }
                 }
             }
 
-            impl #impl_generics NHContextDeserialize for super :: #ident #type_generics #where_clause {
-                fn deserialize(source: &toml::Value, deserializer: &mut NHDeserializer) -> Result<Self, NHDeserializeError> {
+            impl #impl_generics NhContextDeserialize for super :: #ident #type_generics #where_clause {
+                fn deserialize(source: &toml::Value, deserializer: &mut NhDeserializer) -> Result<Self, NhDeserializeError> {
                     let tag = toml::Value::try_into::<#ident #type_generics>(source.clone())
                         .map_err(|e| (e, None))?;
-                    Ok(tag.deserialize_referenced(deserializer)?)
+                    tag.deserialize_referenced(deserializer)
                 }
             }
 
@@ -83,8 +83,8 @@ pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
             }
 
             impl #impl_generics TryFrom<&super::#ident #type_generics> for #ident #type_generics #where_clause {
-                type Error = NHSerializeError;
-                fn try_from(e: &super::#ident #type_generics) -> Result<Self, NHSerializeError> {
+                type Error = NhSerializeError;
+                fn try_from(e: &super::#ident #type_generics) -> Result<Self, NhSerializeError> {
                     Ok(
                         match e {
                             #(#arms_tag_from),*
@@ -94,7 +94,7 @@ pub fn derive_nh_context_serde_tag(input: TokenStream) -> TokenStream {
             }
 
             impl #impl_generics #ident #type_generics #where_clause {
-                pub(super) fn deserialize_referenced(&self, deserializer: &mut NHDeserializer) -> Result<super :: #ident #type_generics, NHDeserializeError> {
+                pub(super) fn deserialize_referenced(&self, deserializer: &mut NhDeserializer) -> Result<super :: #ident #type_generics, NhDeserializeError> {
                     match self {
                         #(#arms_tag_deserialize_referenced)*
                         Self::__PhantomData(_) => panic!("input data is phantom data"),

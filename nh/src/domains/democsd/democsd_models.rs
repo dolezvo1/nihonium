@@ -18,7 +18,7 @@ use std::{collections::HashMap, sync::Arc};
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = DemoCsdElement, default_passthrough = "none")]
@@ -243,7 +243,7 @@ pub fn top_sort_info(m: &DemoCsdElement) -> ModelTopSortInfo {
 
 // ---
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct DemoCsdDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -423,7 +423,7 @@ impl FullTextSearchable for DemoCsdDiagram {
 
 // ---
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdPackage {
     pub uuid: Arc<ModelUuid>,
@@ -548,7 +548,7 @@ impl FullTextSearchable for DemoCsdPackage {
 
 // ---
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdTransactor {
     pub uuid: Arc<ModelUuid>,
@@ -695,7 +695,7 @@ impl FullTextSearchable for DemoCsdTransactor {
 // ---
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdTransaction {
@@ -794,7 +794,7 @@ impl DemoCsdLinkType {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdLink {
     pub uuid: Arc<ModelUuid>,
@@ -877,7 +877,7 @@ impl FullTextSearchable for DemoCsdLink {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct DemoCsdNote {

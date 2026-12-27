@@ -1,4 +1,4 @@
-use crate::common::canvas::{self, NHCanvas, NHIcon, NHShape};
+use crate::common::canvas::{self, NhCanvas, NhIcon, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -13,7 +13,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, ModelUuid, ViewUuid};
@@ -181,7 +181,7 @@ impl TryFrom<UmlActivityElementOrVertex> for UmlActivityElementView {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "UmlActivityDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum UmlActivityElementView {
@@ -200,7 +200,7 @@ pub enum UmlActivityElementView {
     NoteLink(ERef<NoteLinkViewT>),
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct UmlActivityControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<UmlActivityDiagram>,
@@ -249,7 +249,7 @@ impl ControllerAdapter<UmlActivityDomain> for UmlActivityControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlActivityDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -900,8 +900,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         UmlActivityDomain,
         UmlActivityControllerAdapter,
@@ -2028,7 +2028,7 @@ impl Tool<UmlActivityDomain> for NaiveUmlActivityTool {
     fn draw_status_hint(
         &self,
         q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         pos: egui::Pos2,
     ) {
         match (&self.current_stage, &self.result) {
@@ -2672,7 +2672,7 @@ pub fn new_umlactivity_activity_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlActivityAdapter {
     #[nh_context_serde(entity)]
@@ -2715,7 +2715,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         gdc: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err((
@@ -2732,7 +2732,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> Result<egui::Rect, (egui::Color32, Arc<str>)> {
         // Draw top left pentagon
@@ -3001,7 +3001,7 @@ pub fn new_umlactivity_interruptibleregion_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlActivityInterruptibleRegionAdapter {
     #[nh_context_serde(entity)]
@@ -3039,7 +3039,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityInterruptibleRegionAdapter
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err((
@@ -3054,7 +3054,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityInterruptibleRegionAdapter
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> Result<egui::Rect, (egui::Color32, Arc<str>)> {
         Err((egui::Color32::BLACK, self.display_text.clone()))
@@ -3204,7 +3204,7 @@ pub fn new_umlactivity_partition_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityPartitionView {
     uuid: Arc<ViewUuid>,
@@ -3243,8 +3243,8 @@ impl ElementController<UmlActivityElement> for UmlActivityPartitionView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -3260,7 +3260,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionView {
         q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         let mut child_targetting_drawn = false;
@@ -4055,7 +4055,7 @@ pub fn new_umlactivity_partitionsection_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityPartitionSectionView {
     uuid: Arc<ViewUuid>,
@@ -4261,8 +4261,8 @@ impl ElementController<UmlActivityElement> for UmlActivityPartitionSectionView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4294,7 +4294,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
         q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &UmlActivitySettings,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         let background_color = context
@@ -4343,14 +4343,14 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
             let handle_size = self.handle_size(ui_scale);
             let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (handles_rect.left_top(), NHIcon::ArrowUpLeft),
-                (handles_rect.center_top(), NHIcon::ArrowUp),
-                (handles_rect.right_top(), NHIcon::ArrowUpRight),
-                (handles_rect.left_center(), NHIcon::ArrowLeft),
-                (handles_rect.right_center(), NHIcon::ArrowRight),
-                (handles_rect.left_bottom(), NHIcon::ArrowDownLeft),
-                (handles_rect.center_bottom(), NHIcon::ArrowDown),
-                (handles_rect.right_bottom(), NHIcon::ArrowDownRight),
+                (handles_rect.left_top(), NhIcon::ArrowUpLeft),
+                (handles_rect.center_top(), NhIcon::ArrowUp),
+                (handles_rect.right_top(), NhIcon::ArrowUpRight),
+                (handles_rect.left_center(), NhIcon::ArrowLeft),
+                (handles_rect.right_center(), NhIcon::ArrowRight),
+                (handles_rect.left_bottom(), NhIcon::ArrowDownLeft),
+                (handles_rect.center_bottom(), NhIcon::ArrowDown),
+                (handles_rect.right_bottom(), NhIcon::ArrowDownRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -4370,7 +4370,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NHIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         macro_rules! draw_header_and_children {
@@ -4546,7 +4546,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
                     let translated_bounds = real_bounds.translate(delta);
                     self.temporaries.dragged_type_and_shape =
                         Some((PackageDragType::Move, translated_bounds));
-                    let translated_real_shape = canvas::NHShape::Rect {
+                    let translated_real_shape = canvas::NhShape::Rect {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc
@@ -4602,7 +4602,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
                         egui::Align::Max => (new_real_bounds.top(), self.bounds_rect.top()),
                     };
                     let coerced_point = ehc.snap_manager.coerce(
-                        canvas::NHShape::Rect {
+                        canvas::NhShape::Rect {
                             inner: egui::Rect::from_min_size(
                                 egui::Pos2::new(handle_x.0, handle_y.0),
                                 egui::Vec2::ZERO,
@@ -4982,7 +4982,7 @@ fn nonfinal_node_button_rect(
 }
 fn draw_nonfinal_node_button_rects(
     settings: &<UmlActivityDomain as Domain>::SettingsT,
-    canvas: &mut dyn NHCanvas,
+    canvas: &mut dyn NhCanvas,
     origin: egui::Pos2,
     ui_scale: f32,
 ) {
@@ -5065,7 +5065,7 @@ fn new_umlactivity_actionnode_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityActionNodeView {
     uuid: Arc<ViewUuid>,
@@ -5084,7 +5084,7 @@ pub struct UmlActivityActionNodeView {
     kind_buffer: UmlActivityActionKind,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -5112,8 +5112,8 @@ impl ElementController<UmlActivityElement> for UmlActivityActionNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -5220,7 +5220,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityActionNodeView {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         let background_color = context
@@ -5723,7 +5723,7 @@ fn new_umlactivity_initialnode_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityInitialNodeView {
     uuid: Arc<ViewUuid>,
@@ -5731,7 +5731,7 @@ pub struct UmlActivityInitialNodeView {
     pub model: ERef<UmlActivityInitialNode>,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     position: egui::Pos2,
@@ -5764,8 +5764,8 @@ impl ElementController<UmlActivityElement> for UmlActivityInitialNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: egui::Vec2::splat(Self::CIRCLE_RADIUS),
         }
@@ -5823,7 +5823,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityInitialNodeView {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> TargettingStatus {
         canvas.draw_ellipse(
@@ -6083,7 +6083,7 @@ pub fn new_umlactivity_finalnode_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityFinalNodeView {
     uuid: Arc<ViewUuid>,
@@ -6094,7 +6094,7 @@ pub struct UmlActivityFinalNodeView {
     kind_buffer: UmlActivityFinalNodeKind,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -6124,8 +6124,8 @@ impl ElementController<UmlActivityElement> for UmlActivityFinalNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Ellipse {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Ellipse {
             position: self.position,
             bounds_radius: egui::Vec2::splat(
                 UmlActivityInitialNodeView::CIRCLE_RADIUS + Self::RADIUS_INCREMENT,
@@ -6204,7 +6204,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityFinalNodeView {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         let r = UmlActivityInitialNodeView::CIRCLE_RADIUS + Self::RADIUS_INCREMENT;
@@ -6493,7 +6493,7 @@ pub fn new_umlactivity_decisionnode_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityDecisionNodeView {
     uuid: Arc<ViewUuid>,
@@ -6504,7 +6504,7 @@ pub struct UmlActivityDecisionNodeView {
     name_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -6540,8 +6540,8 @@ impl ElementController<UmlActivityElement> for UmlActivityDecisionNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rhombus {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rhombus {
             position: self.position,
             bounds_radius: self.bounds_radius,
         }
@@ -6611,7 +6611,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityDecisionNodeView {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         // Draw shape and text
@@ -6913,7 +6913,7 @@ pub fn new_umlactivity_forknode_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityForkNodeView {
     uuid: Arc<ViewUuid>,
@@ -6921,7 +6921,7 @@ pub struct UmlActivityForkNodeView {
     pub model: ERef<UmlActivityForkNode>,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -6954,8 +6954,8 @@ impl ElementController<UmlActivityElement> for UmlActivityForkNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -7032,7 +7032,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityForkNodeView {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         self.bounds_rect = egui::Rect::from_center_size(
@@ -7339,7 +7339,7 @@ pub fn new_umlactivity_objectnode_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityObjectNodeView {
     uuid: Arc<ViewUuid>,
@@ -7356,7 +7356,7 @@ pub struct UmlActivityObjectNodeView {
     name_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -7384,8 +7384,8 @@ impl ElementController<UmlActivityElement> for UmlActivityObjectNodeView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -7475,7 +7475,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityObjectNodeView {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         // Draw shape and text
@@ -7832,7 +7832,7 @@ pub fn new_umlactivity_edge_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlActivityEdgeAdapter {
     #[nh_context_serde(entity)]
@@ -7870,7 +7870,7 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
         _q: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<UmlActivityDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         match self.temporaries.midpoint_label.clone() {
@@ -8106,7 +8106,7 @@ pub fn new_umlactivity_note_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlActivityNoteView {
     uuid: Arc<ViewUuid>,
@@ -8123,7 +8123,7 @@ pub struct UmlActivityNoteView {
     text_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -8162,8 +8162,8 @@ impl ElementController<UmlActivityElement> for UmlActivityNoteView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -8285,7 +8285,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
         _: &<UmlActivityDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &<UmlActivityDomain as Domain>::SettingsT,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveUmlActivityTool)>,
     ) -> TargettingStatus {
         let align_offset = egui::Vec2 {
@@ -8735,7 +8735,7 @@ pub fn new_umlactivity_notelink_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct UmlActivityNoteLinkAdapter {
     #[nh_context_serde(entity)]

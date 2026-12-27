@@ -189,7 +189,7 @@ fn ellipse_orthogonal_intersection(
 }
 
 #[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
-pub enum NHShape {
+pub enum NhShape {
     Rect {
         inner: egui::Rect,
     },
@@ -203,24 +203,24 @@ pub enum NHShape {
     },
 }
 
-impl NHShape {
+impl NhShape {
     /// Returns copy of a shape translated by delta
     pub fn translate(&self, delta: egui::Vec2) -> Self {
         match self {
-            NHShape::Rect { inner } => NHShape::Rect {
+            NhShape::Rect { inner } => NhShape::Rect {
                 inner: inner.translate(delta),
             },
-            NHShape::Ellipse {
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
-            } => NHShape::Ellipse {
+            } => NhShape::Ellipse {
                 position: *position + delta,
                 bounds_radius: *bounds_radius,
             },
-            NHShape::Rhombus {
+            NhShape::Rhombus {
                 position,
                 bounds_radius,
-            } => NHShape::Rhombus {
+            } => NhShape::Rhombus {
                 position: *position + delta,
                 bounds_radius: *bounds_radius,
             },
@@ -230,20 +230,20 @@ impl NHShape {
     /// Returns the center point of the shape
     pub fn center(&self) -> egui::Pos2 {
         match &self {
-            NHShape::Rect { inner } => inner.center(),
-            NHShape::Ellipse { position, .. } | NHShape::Rhombus { position, .. } => *position,
+            NhShape::Rect { inner } => inner.center(),
+            NhShape::Ellipse { position, .. } | NhShape::Rhombus { position, .. } => *position,
         }
     }
 
     /// Returns the intersection of a segment from given point to shape's center and the shape's border
     pub fn center_intersect(&self, point: egui::Pos2) -> egui::Pos2 {
         match &self {
-            NHShape::Rect { inner } => segment_rect_point(point, *inner).unwrap_or(point),
-            NHShape::Ellipse {
+            NhShape::Rect { inner } => segment_rect_point(point, *inner).unwrap_or(point),
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             } => segment_ellipse_point(point, (*position, *bounds_radius)),
-            NHShape::Rhombus {
+            NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => segment_rhombus_point(point, (*position, *bounds_radius)).unwrap_or(point),
@@ -254,7 +254,7 @@ impl NHShape {
     /// or None if the point is not orthogonally aligned
     pub fn orthogonal_intersect(&self, point: egui::Pos2) -> Option<egui::Pos2> {
         match &self {
-            NHShape::Rect { inner } => match point {
+            NhShape::Rect { inner } => match point {
                 egui::Pos2 { x, y } if inner.left() < x && x < inner.right() => Some(egui::Pos2 {
                     x,
                     y: y.clamp(inner.top(), inner.bottom()),
@@ -265,11 +265,11 @@ impl NHShape {
                 }),
                 _ => None,
             },
-            NHShape::Ellipse {
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             } => ellipse_orthogonal_intersection(point, (*position, *bounds_radius)),
-            NHShape::Rhombus {
+            NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => {
@@ -298,18 +298,18 @@ impl NHShape {
     /// Returns smallest rectangle that contains given shape
     pub fn bounding_box(&self) -> egui::Rect {
         match self {
-            NHShape::Rect { inner } => *inner,
-            NHShape::Ellipse {
+            NhShape::Rect { inner } => *inner,
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             }
-            | NHShape::Rhombus {
+            | NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => egui::Rect::from_center_size(*position, 2.0 * *bounds_radius),
         }
     }
-    pub fn nice_midpoint(&self, other: &NHShape) -> egui::Pos2 {
+    pub fn nice_midpoint(&self, other: &NhShape) -> egui::Pos2 {
         let (a, b) = (self.bounding_box(), other.bounding_box());
 
         if a.left() < b.right() && b.left() < a.right() {
@@ -331,7 +331,7 @@ impl NHShape {
     /// Should return the smallest possible distance from given point to any point on the border
     pub fn border_distance(&self, point: egui::Pos2) -> f32 {
         match &self {
-            NHShape::Rect { inner } => {
+            NhShape::Rect { inner } => {
                 if inner.contains(point) {
                     (point.x - inner.left())
                         .abs()
@@ -347,11 +347,11 @@ impl NHShape {
                 }
             }
             // TODO: This is actually hard to do for ellipse, so just approximate it as a rhombus
-            NHShape::Ellipse {
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             }
-            | NHShape::Rhombus {
+            | NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => {
@@ -381,8 +381,8 @@ impl NHShape {
     }
     pub fn contains(&self, point: egui::Pos2) -> bool {
         match &self {
-            NHShape::Rect { inner } => inner.contains(point),
-            NHShape::Ellipse {
+            NhShape::Rect { inner } => inner.contains(point),
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             } => {
@@ -390,7 +390,7 @@ impl NHShape {
                     + (point.y - position.y).powf(2.0) / (bounds_radius.y).powf(2.0);
                 d <= 1.0
             }
-            NHShape::Rhombus {
+            NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => {
@@ -402,12 +402,12 @@ impl NHShape {
     }
     pub fn is_contained_within(&self, rect: egui::Rect) -> bool {
         match &self {
-            NHShape::Rect { inner } => rect.contains_rect(*inner),
-            NHShape::Ellipse {
+            NhShape::Rect { inner } => rect.contains_rect(*inner),
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             }
-            | NHShape::Rhombus {
+            | NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => rect.contains_rect(egui::Rect::from_center_size(
@@ -419,16 +419,16 @@ impl NHShape {
 
     pub fn guidelines_anchors(&self) -> Vec<(egui::Pos2, egui::Align)> {
         match self {
-            NHShape::Rect { inner } => vec![
+            NhShape::Rect { inner } => vec![
                 (inner.min, egui::Align::Min),
                 (inner.center(), egui::Align::Center),
                 (inner.max, egui::Align::Max),
             ],
-            NHShape::Ellipse {
+            NhShape::Ellipse {
                 position,
                 bounds_radius,
             }
-            | NHShape::Rhombus {
+            | NhShape::Rhombus {
                 position,
                 bounds_radius,
             } => vec![
@@ -446,7 +446,7 @@ impl NHShape {
         padding: f32,
     ) -> [egui::Pos2; 2] {
         let [x0, x1, y0, y1] = match self {
-            NHShape::Rect { inner } => {
+            NhShape::Rect { inner } => {
                 let [x0, x1] = if around.x <= inner.left() {
                     [
                         around.x - sizes[0].x / 2.0 - padding,
@@ -481,7 +481,7 @@ impl NHShape {
                 };
                 [x0, x1, y0, y1]
             }
-            NHShape::Ellipse { position, .. } | NHShape::Rhombus { position, .. } => {
+            NhShape::Ellipse { position, .. } | NhShape::Rhombus { position, .. } => {
                 // TODO: doesn't actually generate two unique positions, but close enough
                 let [x0, x1] = if around.x < position.x {
                     [
@@ -587,7 +587,7 @@ impl ArrowheadType {
 
     pub fn draw_in(
         &self,
-        canvas: &mut (impl NHCanvas + ?Sized),
+        canvas: &mut (impl NhCanvas + ?Sized),
         focal_point: egui::Pos2,
         other: egui::Pos2,
         (primary_color, secondary_color): (egui::Color32, egui::Color32),
@@ -690,7 +690,7 @@ impl ArrowheadType {
 }
 
 #[derive(Copy, Clone, PartialEq, Debug)]
-pub enum NHIcon {
+pub enum NhIcon {
     ArrowUpLeft,
     ArrowUp,
     ArrowUpRight,
@@ -702,53 +702,53 @@ pub enum NHIcon {
     Move,
 }
 
-impl NHIcon {
+impl NhIcon {
     pub fn draw(
         &self,
-        canvas: &mut dyn NHCanvas,
+        canvas: &mut dyn NhCanvas,
         position: egui::Pos2,
         size: f32,
         color: egui::Color32,
     ) {
         match self {
-            NHIcon::ArrowUpLeft
-            | NHIcon::ArrowUp
-            | NHIcon::ArrowUpRight
-            | NHIcon::ArrowLeft
-            | NHIcon::ArrowRight
-            | NHIcon::ArrowDownLeft
-            | NHIcon::ArrowDown
-            | NHIcon::ArrowDownRight => {
+            NhIcon::ArrowUpLeft
+            | NhIcon::ArrowUp
+            | NhIcon::ArrowUpRight
+            | NhIcon::ArrowLeft
+            | NhIcon::ArrowRight
+            | NhIcon::ArrowDownLeft
+            | NhIcon::ArrowDown
+            | NhIcon::ArrowDownRight => {
                 let (source, target) = match self {
-                    NHIcon::ArrowUp => (
+                    NhIcon::ArrowUp => (
                         position + egui::Vec2::new(0.0, size / 2.0),
                         position + egui::Vec2::new(0.0, -size / 2.0),
                     ),
-                    NHIcon::ArrowDown => (
+                    NhIcon::ArrowDown => (
                         position + egui::Vec2::new(0.0, -size / 2.0),
                         position + egui::Vec2::new(0.0, size / 2.0),
                     ),
-                    NHIcon::ArrowLeft => (
+                    NhIcon::ArrowLeft => (
                         position + egui::Vec2::new(size / 2.0, 0.0),
                         position + egui::Vec2::new(-size / 2.0, 0.0),
                     ),
-                    NHIcon::ArrowRight => (
+                    NhIcon::ArrowRight => (
                         position + egui::Vec2::new(-size / 2.0, 0.0),
                         position + egui::Vec2::new(size / 2.0, 0.0),
                     ),
-                    NHIcon::ArrowUpLeft => (
+                    NhIcon::ArrowUpLeft => (
                         position + egui::Vec2::new(size / 2.0, size / 2.0),
                         position + egui::Vec2::new(-size / 2.0, -size / 2.0),
                     ),
-                    NHIcon::ArrowDownRight => (
+                    NhIcon::ArrowDownRight => (
                         position + egui::Vec2::new(-size / 2.0, -size / 2.0),
                         position + egui::Vec2::new(size / 2.0, size / 2.0),
                     ),
-                    NHIcon::ArrowUpRight => (
+                    NhIcon::ArrowUpRight => (
                         position + egui::Vec2::new(-size / 2.0, size / 2.0),
                         position + egui::Vec2::new(size / 2.0, -size / 2.0),
                     ),
-                    NHIcon::ArrowDownLeft => (
+                    NhIcon::ArrowDownLeft => (
                         position + egui::Vec2::new(size / 2.0, -size / 2.0),
                         position + egui::Vec2::new(-size / 2.0, size / 2.0),
                     ),
@@ -768,7 +768,7 @@ impl NHIcon {
                 canvas.draw_line([target, p2], Stroke::new_solid(1.0, color), Highlight::NONE);
             }
 
-            NHIcon::Move => {
+            NhIcon::Move => {
                 canvas.draw_line(
                     [
                         position - egui::Vec2::new(0.0, size / 2.0),
@@ -979,7 +979,7 @@ pub enum HeaderLocation {
 }
 
 pub const MULTICONNECTION_HANDLE_PROXIMITY: f32 = 20.0;
-pub trait NHCanvas {
+pub trait NhCanvas {
     // These functions are must haves
     /// None if not interactive
     fn ui_scale(&self) -> Option<f32>;
@@ -1049,7 +1049,7 @@ pub trait NHCanvas {
         None
     }
 }
-pub trait InitiableNHCanvas: NHCanvas {
+pub trait InitiableNhCanvas: NhCanvas {
     fn clear(&mut self, color: egui::Color32);
     fn draw_gridlines(
         &mut self,
@@ -1215,7 +1215,7 @@ impl UiCanvas {
     }
 }
 
-impl NHCanvas for UiCanvas {
+impl NhCanvas for UiCanvas {
     fn ui_scale(&self) -> Option<f32> {
         self.ui_scale.map(|e| self.camera_scale / e)
     }
@@ -1722,7 +1722,7 @@ impl NHCanvas for UiCanvas {
         ))
     }
 }
-impl InitiableNHCanvas for UiCanvas {
+impl InitiableNhCanvas for UiCanvas {
     fn clear(&mut self, color: egui::Color32) {
         self.main_area_painter.rect(
             self.canvas,
@@ -1797,7 +1797,7 @@ impl<'a> MeasuringCanvas<'a> {
     }
 }
 
-impl<'a> NHCanvas for MeasuringCanvas<'a> {
+impl<'a> NhCanvas for MeasuringCanvas<'a> {
     fn ui_scale(&self) -> Option<f32> {
         None
     }
@@ -1873,7 +1873,7 @@ impl<'a> NHCanvas for MeasuringCanvas<'a> {
         self.bounds = self.bounds.union(rect);
     }
 }
-impl<'a> InitiableNHCanvas for MeasuringCanvas<'a> {
+impl<'a> InitiableNhCanvas for MeasuringCanvas<'a> {
     fn clear(&mut self, _color: egui::Color32) {}
     fn draw_gridlines(
         &mut self,
@@ -1967,7 +1967,7 @@ impl<'a> SvgCanvas<'a> {
     }
 }
 
-impl<'a> NHCanvas for SvgCanvas<'a> {
+impl<'a> NhCanvas for SvgCanvas<'a> {
     fn ui_scale(&self) -> Option<f32> {
         None
     }
@@ -2157,7 +2157,7 @@ impl<'a> NHCanvas for SvgCanvas<'a> {
         ));
     }
 }
-impl<'a> InitiableNHCanvas for SvgCanvas<'a> {
+impl<'a> InitiableNhCanvas for SvgCanvas<'a> {
     fn clear(&mut self, color: egui::Color32) {
         self.draw_rectangle(
             egui::Rect::from_min_size(-1.0 * self.camera_offset, self.export_size),

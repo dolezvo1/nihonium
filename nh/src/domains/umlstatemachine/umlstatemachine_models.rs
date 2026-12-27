@@ -244,7 +244,7 @@ pub fn top_sort_info(m: &UmlStateMachineElement) -> ModelTopSortInfo {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlStateMachineElement, default_passthrough = "none")]
@@ -304,7 +304,7 @@ impl UmlStateMachineElement {
     nh_derive::Model,
     nh_derive::ContainerModel,
     nh_derive::FullTextSearchable,
-    nh_derive::NHContextSerDeTag,
+    nh_derive::NhContextSerDeTag,
 )]
 #[model(default_passthrough = "eref")]
 #[container_model(element_type = UmlStateMachineElement, default_passthrough = "none")]
@@ -361,7 +361,7 @@ impl UmlStateMachineStandaloneElement {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum UmlStateMachineNonFinalNode {
@@ -369,7 +369,7 @@ pub enum UmlStateMachineNonFinalNode {
     InitialPseudostate(ERef<UmlStateMachineInitialPseudostate>),
 }
 
-#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::Model, nh_derive::NhContextSerDeTag)]
 #[model(default_passthrough = "eref")]
 #[nh_context_serde(uuid_type = ModelUuid)]
 pub enum UmlStateMachineNonInitialNode {
@@ -448,7 +448,7 @@ impl VisitableElement for UmlStateMachineElement {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity, is_subset_with = crate::common::project_serde::no_dependencies)]
 pub struct UmlStateMachineDiagram {
     pub uuid: Arc<ModelUuid>,
@@ -747,7 +747,7 @@ impl FullTextSearchable for UmlStateMachineDiagram {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachine {
     pub uuid: Arc<ModelUuid>,
@@ -884,7 +884,7 @@ impl FullTextSearchable for UmlStateMachine {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineCompositeState {
     pub uuid: Arc<ModelUuid>,
@@ -1079,7 +1079,7 @@ impl FullTextSearchable for UmlStateMachineCompositeState {
     }
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineCompositeStateRegion {
     pub uuid: Arc<ModelUuid>,
@@ -1190,7 +1190,7 @@ impl FullTextSearchable for UmlStateMachineCompositeStateRegion {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineInternalTransition {
@@ -1240,7 +1240,7 @@ impl Entity for UmlStateMachineInternalTransition {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineInitialPseudostate {
@@ -1281,7 +1281,7 @@ impl Entity for UmlStateMachineInitialPseudostate {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineTerminatePseudostate {
@@ -1322,7 +1322,7 @@ impl Entity for UmlStateMachineTerminatePseudostate {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineFinalState {
@@ -1363,7 +1363,7 @@ impl Entity for UmlStateMachineFinalState {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineEdge {
@@ -1433,7 +1433,7 @@ impl Entity for UmlStateMachineEdge {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineNote {
@@ -1480,7 +1480,7 @@ impl Model for UmlStateMachineNote {
 }
 
 #[derive(
-    nh_derive::FullTextSearchable, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    nh_derive::FullTextSearchable, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 #[nh_context_serde(is_entity)]
 pub struct UmlStateMachineNoteLink {

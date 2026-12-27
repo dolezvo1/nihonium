@@ -6,7 +6,7 @@ use super::demopsd_models::{
     DemoPsdAct, DemoPsdDiagram, DemoPsdElement, DemoPsdFact, DemoPsdLink, DemoPsdLinkType,
     DemoPsdPackage, DemoPsdTransaction,
 };
-use crate::common::canvas::{self, Highlight, NHShape};
+use crate::common::canvas::{self, Highlight, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -21,7 +21,7 @@ use crate::common::diagram_settings::{
 use crate::common::entity::{Entity, EntityUuid};
 use crate::common::eref::ERef;
 use crate::common::model::{BucketNoT, ContainerModel, DiagramModel, Model, PositionNoT};
-use crate::common::project_serde::{NHDeserializeError, NHDeserializeInstantiator, NHDeserializer};
+use crate::common::project_serde::{NhDeserializeError, NhDeserializeInstantiator, NhDeserializer};
 use crate::common::string_ext::StringExt;
 use crate::common::ufoption::UFOption;
 use crate::common::ui_ext::UiExt;
@@ -163,7 +163,7 @@ impl Debug for DemoPsdElementOrVertex {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "DemoPsdDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum DemoPsdElementView {
@@ -194,7 +194,7 @@ impl Debug for DemoPsdElementView {
     }
 }
 
-#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NHContextSerDeTag)]
+#[derive(Clone, derive_more::From, nh_derive::View, nh_derive::NhContextSerDeTag)]
 #[view(default_passthrough = "eref", domain = "DemoPsdDomain")]
 #[nh_context_serde(uuid_type = ViewUuid)]
 pub enum DemoPsdStateView {
@@ -215,7 +215,7 @@ impl DemoPsdStateView {
         q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DemoPsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
         pos: egui::Pos2,
         text_align: egui::Align2,
@@ -260,7 +260,7 @@ impl From<DemoPsdElementTargettingSection> for DemoPsdElement {
     }
 }
 
-#[derive(serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 pub struct DemoPsdControllerAdapter {
     #[nh_context_serde(entity)]
     model: ERef<DemoPsdDiagram>,
@@ -389,7 +389,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoPsdDiagramAdapter {
     #[nh_context_serde(entity)]
@@ -857,8 +857,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
 
 pub fn deserializer(
     uuid: ControllerUuid,
-    d: &mut NHDeserializer,
-) -> Result<ERef<dyn DiagramController>, NHDeserializeError> {
+    d: &mut NhDeserializer,
+) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
         DemoPsdDomain,
         DemoPsdControllerAdapter,
@@ -1504,7 +1504,7 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
     fn draw_status_hint(
         &self,
         q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         pos: egui::Pos2,
     ) {
         match &self.result {
@@ -1775,7 +1775,7 @@ impl Tool<DemoPsdDomain> for NaiveDemoPsdTool {
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoPsdPackageAdapter {
     #[nh_context_serde(entity)]
@@ -1815,7 +1815,7 @@ impl PackageAdapter<DemoPsdDomain> for DemoPsdPackageAdapter {
         _q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<DemoPsdDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<DemoPsdDomain as Domain>::ToolT)>,
     ) -> Result<(), (egui::Color32, canvas::Stroke)> {
         Err(match self.temporaries.kind_buffer {
@@ -2061,7 +2061,7 @@ fn new_demopsd_transaction_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoPsdStateViewInfo {
     #[nh_context_serde(entity)]
@@ -2069,7 +2069,7 @@ pub struct DemoPsdStateViewInfo {
     executor: bool,
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdTransactionView {
     uuid: Arc<ViewUuid>,
@@ -2214,8 +2214,8 @@ impl ElementController<DemoPsdElement> for DemoPsdTransactionView {
     fn model(&self) -> DemoPsdElement {
         self.model.clone().into()
     }
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Rect {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Rect {
             inner: self.tx_outer_rectangle,
         }
     }
@@ -2383,7 +2383,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
         q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DemoPsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
     ) -> TargettingStatus {
         let read = self.model.read();
@@ -2409,7 +2409,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
             self.tx_outer_rectangle.center().y,
         );
 
-        let draw_tx_mark = |canvas: &mut dyn canvas::NHCanvas| {
+        let draw_tx_mark = |canvas: &mut dyn canvas::NhCanvas| {
             canvas.draw_polygon(
                 vec![
                     tx_mark_center - egui::Vec2::new(0.0, radius),
@@ -2717,7 +2717,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
             InputEvent::Drag { delta, .. } if self.dragged_rect.is_some() => {
                 let translated_real_rect = self.dragged_rect.unwrap().translate(delta);
                 self.dragged_rect = Some(translated_real_rect);
-                let translated_shape = canvas::NHShape::Rect {
+                let translated_shape = canvas::NhShape::Rect {
                     inner: translated_real_rect,
                 };
                 let coerced_pos = if self.highlight.selected {
@@ -3551,7 +3551,7 @@ fn new_demopsd_fact_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdFactView {
     uuid: Arc<ViewUuid>,
@@ -3568,7 +3568,7 @@ pub struct DemoPsdFactView {
     comment_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<canvas::NHShape>,
+    dragged_shape: Option<canvas::NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     position: egui::Pos2,
@@ -3582,7 +3582,7 @@ impl DemoPsdFactView {
         _q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         _settings: &DemoPsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
         pos: egui::Pos2,
         text_align: egui::Align2,
@@ -3662,8 +3662,8 @@ impl ElementController<DemoPsdElement> for DemoPsdFactView {
     fn model(&self) -> DemoPsdElement {
         self.model.clone().into()
     }
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Ellipse {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Ellipse {
             position: self.position,
             bounds_radius: Self::RADIUS,
         }
@@ -3779,7 +3779,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdFactView {
         q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DemoPsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -4034,7 +4034,7 @@ fn new_demopsd_act_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdActView {
     uuid: Arc<ViewUuid>,
@@ -4051,7 +4051,7 @@ pub struct DemoPsdActView {
     comment_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<canvas::NHShape>,
+    dragged_shape: Option<canvas::NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     bounds_rect: egui::Rect,
@@ -4065,7 +4065,7 @@ impl DemoPsdActView {
         _q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         _gdc: &GlobalDrawingContext,
         _settings: &DemoPsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
         pos: egui::Pos2,
         text_align: egui::Align2,
@@ -4144,8 +4144,8 @@ impl ElementController<DemoPsdElement> for DemoPsdActView {
     fn model(&self) -> DemoPsdElement {
         self.model.clone().into()
     }
-    fn min_shape(&self) -> canvas::NHShape {
-        canvas::NHShape::Rect {
+    fn min_shape(&self) -> canvas::NhShape {
+        canvas::NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4260,7 +4260,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdActView {
         q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         settings: &DemoPsdSettings,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
     ) -> TargettingStatus {
         self.draw_inner(
@@ -4520,7 +4520,7 @@ fn new_demopsd_link_view(
 }
 
 #[derive(
-    Clone, serde::Serialize, nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize,
+    Clone, serde::Serialize, nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize,
 )]
 pub struct DemoPsdLinkAdapter {
     #[nh_context_serde(entity)]
@@ -4571,7 +4571,7 @@ impl MulticonnectionAdapter<DemoPsdDomain> for DemoPsdLinkAdapter {
         _q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         _context: &GlobalDrawingContext,
         _settings: &<DemoPsdDomain as Domain>::SettingsT,
-        _canvas: &mut dyn canvas::NHCanvas,
+        _canvas: &mut dyn canvas::NhCanvas,
         _tool: &Option<(egui::Pos2, &<DemoPsdDomain as Domain>::ToolT)>,
     ) -> Result<(), Arc<str>> {
         Err(self.model.read().multiplicity.clone())
@@ -4781,7 +4781,7 @@ pub fn new_demopsd_note_view(
     })
 }
 
-#[derive(nh_derive::NHContextSerialize, nh_derive::NHContextDeserialize)]
+#[derive(nh_derive::NhContextSerialize, nh_derive::NhContextDeserialize)]
 #[nh_context_serde(is_entity)]
 pub struct DemoPsdNoteView {
     uuid: Arc<ViewUuid>,
@@ -4794,7 +4794,7 @@ pub struct DemoPsdNoteView {
     text_buffer: String,
 
     #[nh_context_serde(skip_and_default)]
-    dragged_shape: Option<NHShape>,
+    dragged_shape: Option<NhShape>,
     #[nh_context_serde(skip_and_default)]
     highlight: canvas::Highlight,
     pub position: egui::Pos2,
@@ -4827,8 +4827,8 @@ impl ElementController<DemoPsdElement> for DemoPsdNoteView {
         self.model.clone().into()
     }
 
-    fn min_shape(&self) -> NHShape {
-        NHShape::Rect {
+    fn min_shape(&self) -> NhShape {
+        NhShape::Rect {
             inner: self.bounds_rect,
         }
     }
@@ -4937,7 +4937,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdNoteView {
         _: &<DemoPsdDomain as Domain>::QueryableT<'_>,
         context: &GlobalDrawingContext,
         _settings: &<DemoPsdDomain as Domain>::SettingsT,
-        canvas: &mut dyn canvas::NHCanvas,
+        canvas: &mut dyn canvas::NhCanvas,
         tool: &Option<(egui::Pos2, &NaiveDemoPsdTool)>,
     ) -> TargettingStatus {
         let align_offset = egui::Vec2 {
