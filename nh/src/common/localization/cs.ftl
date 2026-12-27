@@ -103,6 +103,7 @@ nh-tab-search-createviewin = Vytvořit pohled v
 nh-tab-toolbar = Nástroje
 nh-tab-toolbar-selectmove = Vybrat/Posunout
 
+nh-tab-clipboardhistory = Historie schránky
 nh-tab-properties = Vlastnosti
 nh-tab-diagram = Diagram
 nh-tab-document = Dokument

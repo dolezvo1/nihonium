@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::{
-    NHTab, ResourceTabMode,
+    NhTab, ResourceTabMode,
     common::{
         controller::{
             DiagramCommand, DiagramController, GlobalDrawingContext, ProjectCommand,
@@ -97,7 +97,7 @@ impl ModelSearchResults {
         macro_rules! focus_element_in {
             ($diagram:expr, $element:expr) => {
                 commands.push(ProjectCommand::OpenAndFocusTab(
-                    NHTab::Diagram { uuid: *$diagram },
+                    NhTab::Diagram { uuid: *$diagram },
                     None,
                 ));
                 commands.extend_from_slice(
@@ -317,7 +317,7 @@ impl ResourceSearchResults {
 
                                 if ui.button("Edit resource").clicked() {
                                     commands.push(ProjectCommand::OpenAndFocusTab(
-                                        NHTab::Resource {
+                                        NhTab::Resource {
                                             uuid: *resource,
                                             mode: ResourceTabMode::Edit,
                                         },

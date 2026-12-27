@@ -15,7 +15,7 @@ use crate::common::search::FullTextSearchable;
 use crate::common::ui_ext::UiExt;
 use crate::common::uuid::{ControllerUuid, FolderUuid, ResourceUuid};
 use crate::common::views::ordered_views::OrderedViewRefs;
-use crate::{CustomModal, CustomTab, NHTab};
+use crate::{CustomModal, CustomTab, NhTab};
 use eframe::egui;
 use egui_ltreeview::DirPosition;
 use fluent_bundle::FluentMessage;
@@ -157,7 +157,11 @@ pub enum ProjectCommand {
     RenameProjectElements(HashSet<EntityUuid>, String),
 
     SetInsertionTargetFolder(FolderUuid),
-    OpenAndFocusTab(NHTab, Option<egui::Pos2>),
+    SetClipboard {
+        source: ViewUuid,
+        contents: Arc<Vec<Box<dyn Any>>>,
+    },
+    OpenAndFocusTab(NhTab, Option<egui::Pos2>),
     AddCustomTab(uuid::Uuid, Arc<RwLock<dyn CustomTab>>),
     SetNewDiagramNumber(u32),
     AddNewDiagram {
@@ -946,17 +950,20 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
         project_commands: &mut Vec<ProjectCommand>,
     );
 
-    fn diagram_command_to_sensitives(
+    fn translate_diagram_command(
         &mut self,
         command: DiagramCommand,
-        clipboard: &mut Vec<Box<dyn Any>>,
-    ) -> Vec<
-        InsensitiveCommand<
-            DomainT::OrdinalMovementT,
-            DomainT::AddCommandElementT,
-            DomainT::PropChangeT,
+        clipboard: &Vec<Box<dyn Any>>,
+    ) -> (
+        Vec<
+            InsensitiveCommand<
+                DomainT::OrdinalMovementT,
+                DomainT::AddCommandElementT,
+                DomainT::PropChangeT,
+            >,
         >,
-    >;
+        Vec<ProjectCommand>,
+    );
     fn apply_command(
         &mut self,
         command: &InsensitiveCommand<
@@ -1129,7 +1136,8 @@ pub trait DiagramController: Any + NHContextSerialize {
         &mut self,
         uuid: &ViewUuid,
         command: DiagramCommand,
-        clipboard: &mut Vec<Box<dyn Any>>,
+        clipboard: &Vec<Box<dyn Any>>,
+        project_commands: &mut Vec<ProjectCommand>,
         affected_models: &mut HashSet<ModelUuid>,
     );
     /// Find the numbers of unintended (i.e. unselected) elements that would also get deleted if all selected elements were deleted
@@ -2571,7 +2579,7 @@ where
                             }),
                         );
                         commands.push(ProjectCommand::OpenAndFocusTab(
-                            NHTab::Diagram { uuid: *uuid },
+                            NhTab::Diagram { uuid: *uuid },
                             None,
                         ));
                     }
@@ -2864,14 +2872,15 @@ where
         &mut self,
         uuid: &ViewUuid,
         command: DiagramCommand,
-        clipboard: &mut Vec<Box<dyn Any>>,
+        clipboard: &Vec<Box<dyn Any>>,
+        project_commands: &mut Vec<ProjectCommand>,
         affected_models: &mut HashSet<ModelUuid>,
     ) {
         let view = self.views.get(uuid).unwrap();
-        let commands = view
-            .write()
-            .diagram_command_to_sensitives(command, clipboard);
-        self.apply_commands(uuid, commands, true, affected_models);
+        let (local_commands, new_project_commands) =
+            view.write().translate_diagram_command(command, clipboard);
+        project_commands.extend(new_project_commands.into_iter());
+        self.apply_commands(uuid, local_commands, true, affected_models);
     }
     fn calculate_unintended_deletes(
         &self,
@@ -2892,16 +2901,16 @@ where
         };
 
         let view = self.views.get(uuid).unwrap();
-        let mut commands = view.write().diagram_command_to_sensitives(
+        let (mut local_commands, _) = view.write().translate_diagram_command(
             DiagramCommand::DeleteSelectedElements(Some(delete_kind), None),
             &mut Vec::new(),
         );
-        let intended = collect_deleted_views(&commands);
-        commands = commands
+        let intended = collect_deleted_views(&local_commands);
+        local_commands = local_commands
             .into_iter()
             .map(|e| self.recurse_delete(view, e, &mut HashSet::new()))
             .collect();
-        let all = collect_deleted_views(&commands);
+        let all = collect_deleted_views(&local_commands);
 
         let mut views_per_views = HashMap::new();
         for v in all.1.iter().filter(|e| !intended.1.contains(e)) {
@@ -2964,7 +2973,7 @@ where
             .redo_stack
             .push((original_view, original_command));
         commands.push(ProjectCommand::OpenAndFocusTab(
-            NHTab::Diagram {
+            NhTab::Diagram {
                 uuid: original_view,
             },
             None,
@@ -2983,7 +2992,7 @@ where
         self.apply_commands(&original_view, vec![redo_command], true, affected_models);
         self.temporaries.redo_stack = redo_stack;
         commands.push(ProjectCommand::OpenAndFocusTab(
-            NHTab::Diagram {
+            NhTab::Diagram {
                 uuid: original_view,
             },
             None,
@@ -3493,7 +3502,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
         handled
     }
 
-    fn set_clipboard_from_selected(&self, clipboard: &mut Vec<Box<dyn Any>>) {
+    fn get_selected_for_clipboard(&self) -> Vec<Box<dyn Any>> {
         let selected = self
             .temporaries
             .flattened_views_status
@@ -3501,7 +3510,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
             .filter(|e| e.1.selected())
             .map(|e| *e.0)
             .collect();
-        *clipboard = Self::elements_deep_copy(
+        Self::elements_deep_copy(
             Some(&selected),
             |_| false,
             HashMap::new(),
@@ -3511,7 +3520,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
         )
         .into_values()
         .map(|e| Box::new(e) as Box<dyn Any>)
-        .collect();
+        .collect()
     }
 
     fn elements_deep_copy<VI>(
@@ -4720,17 +4729,20 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
         );
     }
 
-    fn diagram_command_to_sensitives(
+    fn translate_diagram_command(
         &mut self,
         command: DiagramCommand,
-        clipboard: &mut Vec<Box<dyn Any>>,
-    ) -> Vec<
-        InsensitiveCommand<
-            DomainT::OrdinalMovementT,
-            DomainT::AddCommandElementT,
-            DomainT::PropChangeT,
+        clipboard: &Vec<Box<dyn Any>>,
+    ) -> (
+        Vec<
+            InsensitiveCommand<
+                DomainT::OrdinalMovementT,
+                DomainT::AddCommandElementT,
+                DomainT::PropChangeT,
+            >,
         >,
-    > {
+        Vec<ProjectCommand>,
+    ) {
         macro_rules! se {
             () => {
                 self.temporaries
@@ -4751,45 +4763,51 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
             }
             DiagramCommand::UndoImmediate | DiagramCommand::RedoImmediate => {}
             DiagramCommand::InvertSelection => {
-                return vec![
-                    InsensitiveCommand::HighlightAll(true, Highlight::SELECTED),
-                    InsensitiveCommand::HighlightSpecific(se!(), false, Highlight::SELECTED),
-                ];
+                return (
+                    vec![
+                        InsensitiveCommand::HighlightAll(true, Highlight::SELECTED),
+                        InsensitiveCommand::HighlightSpecific(se!(), false, Highlight::SELECTED),
+                    ],
+                    Vec::new(),
+                );
             }
             DiagramCommand::DeleteSelectedElements(_, _)
             | DiagramCommand::CutSelectedElements(_)
             | DiagramCommand::PasteClipboardElements(..)
             | DiagramCommand::ArrangeSelected(_) => {
-                if matches!(command, DiagramCommand::CutSelectedElements(_)) {
-                    self.set_clipboard_from_selected(clipboard);
-                }
-
                 return match command {
-                    DiagramCommand::DeleteSelectedElements(b, _) => {
+                    DiagramCommand::DeleteSelectedElements(b, _) => (
                         vec![InsensitiveCommand::DeleteSpecificElements(
                             se!(),
                             b.unwrap_or_default(),
-                        )]
-                    }
+                        )],
+                        Vec::new(),
+                    ),
                     DiagramCommand::CutSelectedElements(_) => {
                         let se: HashSet<_> = se!();
-                        vec![InsensitiveCommand::Macro(
-                            "nh-viewcommand-cutelements".to_owned().into(),
-                            se.len(),
-                            vec![InsensitiveCommand::DeleteSpecificElements(
-                                se,
-                                DeleteKind::DeleteAll,
-                            )]
-                            .into(),
-                        )]
+                        (
+                            vec![InsensitiveCommand::Macro(
+                                "nh-viewcommand-cutelements".to_owned().into(),
+                                se.len(),
+                                vec![InsensitiveCommand::DeleteSpecificElements(
+                                    se,
+                                    DeleteKind::DeleteAll,
+                                )]
+                                .into(),
+                            )],
+                            vec![ProjectCommand::SetClipboard {
+                                source: *self.uuid,
+                                contents: self.get_selected_for_clipboard().into(),
+                            }],
+                        )
                     }
                     DiagramCommand::PasteClipboardElements(target, pos) => {
                         let target = target
                             .and_then(|e| self.get_view_for(&e))
                             .unwrap_or(*self.uuid);
 
-                        let mut cmds = Vec::new();
-                        cmds.push(InsensitiveCommand::HighlightAll(
+                        let mut local_commands = Vec::new();
+                        local_commands.push(InsensitiveCommand::HighlightAll(
                             false,
                             canvas::Highlight::SELECTED,
                         ));
@@ -4885,29 +4903,39 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                             });
                         }
 
-                        cmds.push(InsensitiveCommand::Macro(
+                        local_commands.push(InsensitiveCommand::Macro(
                             "nh-viewcommand-pasteelements".to_owned().into(),
                             frm.len(),
                             add_commands.into(),
                         ));
 
-                        cmds
+                        (local_commands, Vec::new())
                     }
-                    DiagramCommand::ArrangeSelected(arr) => {
-                        vec![InsensitiveCommand::ArrangeSpecificElements(se!(), arr)]
-                    }
+                    DiagramCommand::ArrangeSelected(arr) => (
+                        vec![InsensitiveCommand::ArrangeSpecificElements(se!(), arr)],
+                        Vec::new(),
+                    ),
                     _ => unreachable!(),
                 };
             }
             DiagramCommand::ColorSelected(slot, color) => {
                 let ccd = ColorChangeData { slot, color };
-                return vec![InsensitiveCommand::PropertyChange(se!(), ccd.into())];
+                return (
+                    vec![InsensitiveCommand::PropertyChange(se!(), ccd.into())],
+                    Vec::new(),
+                );
             }
             DiagramCommand::CopySelectedElements => {
-                self.set_clipboard_from_selected(clipboard);
+                return (
+                    Vec::new(),
+                    vec![ProjectCommand::SetClipboard {
+                        source: *self.uuid,
+                        contents: self.get_selected_for_clipboard().into(),
+                    }],
+                );
             }
             DiagramCommand::HighlightAllElements(set, h) => {
-                return vec![InsensitiveCommand::HighlightAll(set, h)];
+                return (vec![InsensitiveCommand::HighlightAll(set, h)], Vec::new());
             }
             DiagramCommand::HighlightElement(e, set, h) => {
                 let view_uuid = match e {
@@ -4918,15 +4946,18 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                         .cloned(),
                     EntityUuid::View(view_uuid) => Some(view_uuid),
                     EntityUuid::Controller(_) | EntityUuid::Resource(_) | EntityUuid::Folder(_) => {
-                        return vec![];
+                        return (Vec::new(), Vec::new());
                     }
                 };
                 if let Some(view_uuid) = view_uuid {
-                    return vec![InsensitiveCommand::HighlightSpecific(
-                        std::iter::once(view_uuid).collect(),
-                        set,
-                        h,
-                    )];
+                    return (
+                        vec![InsensitiveCommand::HighlightSpecific(
+                            std::iter::once(view_uuid).collect(),
+                            set,
+                            h,
+                        )],
+                        Vec::new(),
+                    );
                 }
             }
             DiagramCommand::PanToElement(e, force) => {
@@ -4938,7 +4969,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                         .cloned(),
                     EntityUuid::View(view_uuid) => Some(view_uuid),
                     EntityUuid::Controller(_) | EntityUuid::Resource(_) | EntityUuid::Folder(_) => {
-                        return vec![];
+                        return (Vec::new(), Vec::new());
                     }
                 };
                 if let Some((v, _)) =
@@ -5000,7 +5031,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
             }
             DiagramCommand::CreateViewFor(model_uuid) => {
                 if self.adapter.find_element(&model_uuid).is_some() {
-                    let mut cmds = vec![];
+                    let mut local_commands = vec![];
 
                     // create all necessary views, such as parents or elements targetted by a link
                     {
@@ -5046,7 +5077,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                                     pseudo_frm.insert(*model.uuid(), *new_view.uuid());
                                     pseudo_fvs
                                         .insert(*new_view.uuid(), SelectionStatus::NotSelected);
-                                    cmds.push(InsensitiveCommand::AddDependency {
+                                    local_commands.push(InsensitiveCommand::AddDependency {
                                         target: parent_view_uuid,
                                         bucket: b,
                                         position: Some(pos),
@@ -5062,7 +5093,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                         }
                     }
 
-                    return cmds;
+                    return (local_commands, Vec::new());
                 }
             }
             DiagramCommand::DeleteViewFor(model_uuid, including_model) => {
@@ -5071,18 +5102,21 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                     .flattened_represented_models
                     .get(&model_uuid)
                 {
-                    return vec![InsensitiveCommand::DeleteSpecificElements(
-                        std::iter::once(*view_uuid).collect(),
-                        if !including_model {
-                            DeleteKind::DeleteView
-                        } else {
-                            DeleteKind::DeleteAll
-                        },
-                    )];
+                    return (
+                        vec![InsensitiveCommand::DeleteSpecificElements(
+                            std::iter::once(*view_uuid).collect(),
+                            if !including_model {
+                                DeleteKind::DeleteView
+                            } else {
+                                DeleteKind::DeleteAll
+                            },
+                        )],
+                        Vec::new(),
+                    );
                 }
             }
         };
-        vec![]
+        (Vec::new(), Vec::new())
     }
     fn apply_command(
         &mut self,

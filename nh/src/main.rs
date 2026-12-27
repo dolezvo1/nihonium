@@ -152,7 +152,7 @@ pub enum ResourceTabMode {
 }
 
 #[derive(Debug, Hash, Eq, PartialEq, Clone, serde::Serialize, serde::Deserialize)]
-pub enum NHTab {
+pub enum NhTab {
     NewDiagram,
     Settings,
 
@@ -161,6 +161,7 @@ pub enum NHTab {
 
     Search,
     Toolbar,
+    ClipboardHistory,
     Properties,
     ProjectSettings,
     Outline,
@@ -177,24 +178,25 @@ pub enum NHTab {
     },
 }
 
-impl NHTab {
+impl NhTab {
     pub fn name<'a>(&self, gdc: &'a GlobalDrawingContext) -> Cow<'a, str> {
         match self {
-            NHTab::NewDiagram => gdc.translate_0("nh-tab-newdiagram"),
-            NHTab::Settings => gdc.translate_0("nh-tab-settings"),
+            NhTab::NewDiagram => gdc.translate_0("nh-tab-newdiagram"),
+            NhTab::Settings => gdc.translate_0("nh-tab-settings"),
 
-            NHTab::ProjectHierarchy => gdc.translate_0("nh-tab-projecthierarchy"),
-            NHTab::ModelHierarchy => gdc.translate_0("nh-tab-modelhierarchy"),
+            NhTab::ProjectHierarchy => gdc.translate_0("nh-tab-projecthierarchy"),
+            NhTab::ModelHierarchy => gdc.translate_0("nh-tab-modelhierarchy"),
 
-            NHTab::Search => gdc.translate_0("nh-tab-search"),
-            NHTab::Toolbar => gdc.translate_0("nh-tab-toolbar"),
-            NHTab::Properties => gdc.translate_0("nh-tab-properties"),
-            NHTab::ProjectSettings => gdc.translate_0("nh-tab-projectsettings"),
-            NHTab::Outline => gdc.translate_0("nh-tab-outline"),
+            NhTab::Search => gdc.translate_0("nh-tab-search"),
+            NhTab::Toolbar => gdc.translate_0("nh-tab-toolbar"),
+            NhTab::ClipboardHistory => gdc.translate_0("nh-tab-clipboardhistory"),
+            NhTab::Properties => gdc.translate_0("nh-tab-properties"),
+            NhTab::ProjectSettings => gdc.translate_0("nh-tab-projectsettings"),
+            NhTab::Outline => gdc.translate_0("nh-tab-outline"),
 
-            NHTab::Diagram { .. } => gdc.translate_0("nh-tab-diagram"),
-            NHTab::Resource { .. } => gdc.translate_0("nh-tab-document"),
-            NHTab::CustomTab { .. } => gdc.translate_0("nh-tab-customtab"),
+            NhTab::Diagram { .. } => gdc.translate_0("nh-tab-diagram"),
+            NhTab::Resource { .. } => gdc.translate_0("nh-tab-document"),
+            NhTab::CustomTab { .. } => gdc.translate_0("nh-tab-customtab"),
         }
     }
 
@@ -350,7 +352,7 @@ struct NHContext {
     diagram_deserializers: HashMap<String, &'static DeserializeControllerF>,
     new_diagram_no: u32,
     document_buffers: HashMap<ResourceUuid, Option<String>>,
-    clipboard: Vec<Box<dyn Any>>,
+    clipboards: Vec<(ViewUuid, Arc<Vec<Box<dyn Any>>>)>,
     pub custom_tabs: HashMap<uuid::Uuid, Arc<RwLock<dyn CustomTab>>>,
     custom_modal: Option<Box<dyn CustomModal>>,
 
@@ -379,7 +381,7 @@ struct NHContext {
     should_change_title: bool,
     has_unsaved_changes: bool,
 
-    open_unique_tabs: HashSet<NHTab>,
+    open_unique_tabs: HashSet<NhTab>,
     last_focused_diagram: Option<ViewUuid>,
     svg_export_menu: Option<(
         ViewUuid,
@@ -542,7 +544,7 @@ impl NHContext {
 }
 
 impl TabViewer for NHContext {
-    type Tab = NHTab;
+    type Tab = NhTab;
 
     fn id(&mut self, tab: &mut Self::Tab) -> egui::Id {
         egui::Id::unique(tab)
@@ -550,11 +552,11 @@ impl TabViewer for NHContext {
 
     fn title(&mut self, tab: &mut Self::Tab) -> WidgetText {
         match tab {
-            NHTab::Diagram { uuid } => {
+            NhTab::Diagram { uuid } => {
                 let c = self.diagram_controllers.get(uuid).unwrap().read();
                 (&*c.view_name(uuid)).into()
             }
-            NHTab::Resource { uuid, .. } => self
+            NhTab::Resource { uuid, .. } => self
                 .drawing_context
                 .raw_resources
                 .get(uuid)
@@ -562,7 +564,7 @@ impl TabViewer for NHContext {
                 .0
                 .clone()
                 .into(),
-            NHTab::CustomTab { uuid } => self
+            NhTab::CustomTab { uuid } => self
                 .custom_tabs
                 .get(uuid)
                 .unwrap()
@@ -580,20 +582,21 @@ impl TabViewer for NHContext {
         ui.spacing_mut().combo_height = 400.0;
 
         match tab {
-            NHTab::NewDiagram => self.show_newdiagram_tab(ui),
-            NHTab::Settings => self.show_settings_tab(ui),
+            NhTab::NewDiagram => self.show_newdiagram_tab(ui),
+            NhTab::Settings => self.show_settings_tab(ui),
 
-            NHTab::ProjectHierarchy => self.show_project_hierarchy(ui),
-            NHTab::ModelHierarchy => self.show_model_hierarchy(ui),
+            NhTab::ProjectHierarchy => self.show_project_hierarchy(ui),
+            NhTab::ModelHierarchy => self.show_model_hierarchy(ui),
 
-            NHTab::Search => self.show_search(ui),
-            NHTab::Toolbar => self.show_toolbar(ui),
-            NHTab::Properties => self.show_properties(ui),
-            NHTab::ProjectSettings => self.show_project_settings(ui),
-            NHTab::Outline => self.show_outline(ui),
+            NhTab::Search => self.show_search(ui),
+            NhTab::Toolbar => self.show_toolbar(ui),
+            NhTab::ClipboardHistory => self.show_clipboard_history(ui),
+            NhTab::Properties => self.show_properties(ui),
+            NhTab::ProjectSettings => self.show_project_settings(ui),
+            NhTab::Outline => self.show_outline(ui),
 
-            NHTab::Diagram { uuid } => self.show_diagram_tab(uuid, ui),
-            NHTab::Resource { uuid, mode } => match mode {
+            NhTab::Diagram { uuid } => self.show_diagram_tab(uuid, ui),
+            NhTab::Resource { uuid, mode } => match mode {
                 ResourceTabMode::Preview => {
                     if let Some(new_mode) = self.show_resource_preview_tab(uuid, ui) {
                         *mode = new_mode;
@@ -615,20 +618,20 @@ impl TabViewer for NHContext {
                     }
                 }
             },
-            NHTab::CustomTab { uuid } => self.show_custom_tab(uuid, ui),
+            NhTab::CustomTab { uuid } => self.show_custom_tab(uuid, ui),
         }
     }
 
     fn context_menu(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab, _node: NodePath) {
         match tab {
-            NHTab::Toolbar => {
+            NhTab::Toolbar => {
                 if ui.button("Edit").clicked() {
                     self.unprocessed_commands
-                        .push(ProjectCommand::OpenAndFocusTab(NHTab::Settings, None));
+                        .push(ProjectCommand::OpenAndFocusTab(NhTab::Settings, None));
                     // TODO: open relevant collapsible headers
                 }
             }
-            NHTab::Resource { uuid, mode } => {
+            NhTab::Resource { uuid, mode } => {
                 let res = self.drawing_context.raw_resources.get(uuid).unwrap();
                 let is_previewable = is_previewable_resource(&res.0);
 
@@ -697,7 +700,7 @@ fn add_project_element_block(
         .clicked()
     {
         commands.push(ProjectCommand::SetInsertionTargetFolder(*target_folder));
-        commands.push(ProjectCommand::OpenAndFocusTab(NHTab::NewDiagram, None));
+        commands.push(ProjectCommand::OpenAndFocusTab(NhTab::NewDiagram, None));
     }
 
     if ui
@@ -1072,7 +1075,7 @@ impl NHContext {
                                 if uuid.is_nil() {
                                     if ui.button(gdc.translate_0("nh-edit")).clicked() {
                                         commands.push(ProjectCommand::OpenAndFocusTab(
-                                            NHTab::ProjectSettings,
+                                            NhTab::ProjectSettings,
                                             None,
                                         ));
                                     }
@@ -1168,7 +1171,7 @@ impl NHContext {
                                     .clicked()
                                 {
                                     commands.push(ProjectCommand::OpenAndFocusTab(
-                                        NHTab::Diagram { uuid: *uuid },
+                                        NhTab::Diagram { uuid: *uuid },
                                         None,
                                     ));
                                     ui.close();
@@ -1196,7 +1199,7 @@ impl NHContext {
                                         diagram: new_c,
                                     });
                                     commands.push(ProjectCommand::OpenAndFocusTab(
-                                        NHTab::Diagram { uuid: new_uuid },
+                                        NhTab::Diagram { uuid: new_uuid },
                                         None,
                                     ));
                                 }
@@ -1232,7 +1235,7 @@ impl NHContext {
                                     .clicked()
                             {
                                 commands.push(ProjectCommand::OpenAndFocusTab(
-                                    NHTab::Resource {
+                                    NhTab::Resource {
                                         uuid: *uuid,
                                         mode: ResourceTabMode::Preview,
                                     },
@@ -1242,7 +1245,7 @@ impl NHContext {
                             }
                             if ui.button(gdc.translate_0("nh-edit")).clicked() {
                                 commands.push(ProjectCommand::OpenAndFocusTab(
-                                    NHTab::Resource {
+                                    NhTab::Resource {
                                         uuid: *uuid,
                                         mode: ResourceTabMode::Edit,
                                     },
@@ -1387,14 +1390,14 @@ impl NHContext {
                     ($node:expr) => {
                         match ($node, self.project_hierarchy.get($node)) {
                             (EntityUuid::View(uuid), Some((HierarchyNode::Diagram(..), _))) => {
-                                Some(NHTab::Diagram { uuid: *uuid })
+                                Some(NhTab::Diagram { uuid: *uuid })
                             }
                             (
                                 EntityUuid::Resource(uuid),
                                 Some((HierarchyNode::Resource(..), _)),
                             ) => {
                                 let r = self.drawing_context.raw_resources.get(uuid).unwrap();
-                                Some(NHTab::Resource {
+                                Some(NhTab::Resource {
                                     uuid: *uuid,
                                     mode: match is_previewable_resource(&r.0) {
                                         true => ResourceTabMode::Preview,
@@ -1772,6 +1775,33 @@ impl NHContext {
         };
         c.write()
             .show_toolbar(last_focused_diagram, &self.drawing_context, s.as_ref(), ui);
+    }
+
+    fn show_clipboard_history(&mut self, ui: &mut egui::Ui) {
+        let mut new_clipboard = None;
+        for (idx, e) in self.clipboards.iter().rev().enumerate() {
+            ui.add_enabled_ui(idx != 0, |ui| {
+                let size = (ui.available_width(), 20.0);
+                let resp = ui.add_sized(
+                    size,
+                    egui::Button::new(format!(
+                        "{} elements\nfrom: {}",
+                        e.1.len(),
+                        self.diagram_controllers
+                            .get(&e.0)
+                            .map(|c| c.read().view_name(&e.0))
+                            .unwrap_or("unknown".into()),
+                    )),
+                );
+                if resp.clicked() {
+                    new_clipboard = Some(idx);
+                }
+            });
+        }
+        if let Some(idx) = new_clipboard {
+            let clipboard = self.clipboards.remove(self.clipboards.len() - idx - 1);
+            self.clipboards.push(clipboard);
+        }
     }
 
     fn show_properties(&mut self, ui: &mut egui::Ui) {
@@ -2302,7 +2332,7 @@ impl NHContext {
                                 });
                             self.unprocessed_commands
                                 .push(ProjectCommand::OpenAndFocusTab(
-                                    NHTab::Diagram { uuid },
+                                    NhTab::Diagram { uuid },
                                     None,
                                 ));
                         }
@@ -3357,7 +3387,7 @@ impl DiagramTypeHierarchyNode {
 
 struct NHApp {
     context: NHContext,
-    tree: DockState<NHTab>,
+    tree: DockState<NhTab>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -3369,7 +3399,7 @@ struct NHStoredApp {
 
     diagram_specific_settings: HashMap<String, (toml::Value, toml::Value)>,
 
-    tree: DockState<NHTab>,
+    tree: DockState<NhTab>,
 }
 
 impl NHApp {
@@ -3391,29 +3421,31 @@ impl NHApp {
         }
 
         let mut tree = DockState::new(vec![
-            NHTab::NewDiagram,
-            NHTab::Settings,
-            NHTab::ProjectSettings,
+            NhTab::NewDiagram,
+            NhTab::Settings,
+            NhTab::ProjectSettings,
         ]);
         "Undock".clone_into(&mut tree.translations.tab_context_menu.eject_button);
         let [a, b] = tree.main_surface_mut().split_left(
             NodeIndex::root(),
             0.2,
             vec![
-                NHTab::ProjectHierarchy,
-                NHTab::ModelHierarchy,
-                NHTab::Search,
+                NhTab::ProjectHierarchy,
+                NhTab::ModelHierarchy,
+                NhTab::Search,
             ],
         );
         let [_, c] = tree
             .main_surface_mut()
-            .split_right(a, 0.7, vec![NHTab::Properties]);
+            .split_right(a, 0.7, vec![NhTab::Properties]);
+        let [_, _] = tree.main_surface_mut().split_below(
+            b,
+            0.7,
+            vec![NhTab::Toolbar, NhTab::ClipboardHistory],
+        );
         let [_, _] = tree
             .main_surface_mut()
-            .split_below(b, 0.7, vec![NHTab::Toolbar]);
-        let [_, _] = tree
-            .main_surface_mut()
-            .split_below(c, 0.5, vec![NHTab::Outline]);
+            .split_below(c, 0.5, vec![NhTab::Outline]);
 
         Self::new(
             1.0,
@@ -3431,7 +3463,7 @@ impl NHApp {
         selected_shades_profile: usize,
         shades_profiles: Vec<ShadesProfile>,
         diagram_specific_settings: HashMap<String, (toml::Value, toml::Value)>,
-        mut tree: DockState<NHTab>,
+        mut tree: DockState<NhTab>,
     ) -> Self {
         let mut diagram_infos: Vec<_> = inventory::iter::<DiagramInfo>.into_iter().collect();
         diagram_infos.sort_by_cached_key(|e| {
@@ -3522,7 +3554,7 @@ impl NHApp {
             diagram_deserializers,
             new_diagram_no: 1,
             document_buffers: HashMap::new(),
-            clipboard: Vec::new(),
+            clipboards: Vec::new(),
             custom_tabs: HashMap::new(),
             custom_modal: None,
 
@@ -3593,7 +3625,7 @@ impl NHApp {
 macro_rules! push_tab_to_best {
     ($self:expr, $tab:expr) => {
         if let Some(lfd_uuid) = &$self.context.last_focused_diagram
-            && let Some(tab_path) = $self.tree.find_tab(&NHTab::Diagram { uuid: *lfd_uuid })
+            && let Some(tab_path) = $self.tree.find_tab(&NhTab::Diagram { uuid: *lfd_uuid })
         {
             $self
                 .tree
@@ -3623,7 +3655,7 @@ macro_rules! push_tab_to_best {
 }
 
 impl NHApp {
-    fn switch_to_tab(&mut self, tab: &NHTab) {
+    fn switch_to_tab(&mut self, tab: &NhTab) {
         let Some(t) = self.tree.find_tab(tab) else {
             return;
         };
@@ -3634,7 +3666,7 @@ impl NHApp {
         let Some(e) = self.context.last_focused_diagram() else {
             return;
         };
-        self.switch_to_tab(&NHTab::Diagram { uuid: e.0 });
+        self.switch_to_tab(&NhTab::Diagram { uuid: e.0 });
         e.1.write().undo_immediate(
             &mut self.context.unprocessed_commands,
             &mut self.context.affected_models,
@@ -3645,7 +3677,7 @@ impl NHApp {
         let Some(e) = self.context.last_focused_diagram() else {
             return;
         };
-        self.switch_to_tab(&NHTab::Diagram { uuid: e.0 });
+        self.switch_to_tab(&NhTab::Diagram { uuid: e.0 });
         e.1.write().redo_immediate(
             &mut self.context.unprocessed_commands,
             &mut self.context.affected_models,
@@ -3694,7 +3726,7 @@ impl NHApp {
                     self.context.project_hierarchy.remove(&(*t).into());
                     self.context.diagram_controllers.remove(t);
                     self.context.last_focused_diagram.take_if(|e| e == t);
-                    if let Some(snt) = self.tree.find_tab(&NHTab::Diagram { uuid: *t }) {
+                    if let Some(snt) = self.tree.find_tab(&NhTab::Diagram { uuid: *t }) {
                         self.tree.remove_tab(snt);
                     }
                 }
@@ -3703,7 +3735,7 @@ impl NHApp {
                     self.context.project_hierarchy.remove(&(*t).into());
                     self.context.drawing_context.raw_resources.remove(t);
                     self.tree
-                        .retain_tabs(|e| !matches!(e, NHTab::Resource { uuid, .. } if uuid == t));
+                        .retain_tabs(|e| !matches!(e, NhTab::Resource { uuid, .. } if uuid == t));
                 }
                 EntityUuid::Folder(_) => {}
             }
@@ -3733,12 +3765,12 @@ impl NHApp {
     pub fn add_custom_tab(&mut self, uuid: uuid::Uuid, tab: Arc<RwLock<dyn CustomTab>>) {
         self.context.custom_tabs.insert(uuid, tab);
 
-        let tab = NHTab::CustomTab { uuid };
+        let tab = NhTab::CustomTab { uuid };
 
         self.tree[SurfaceIndex::main()].push_to_focused_leaf(tab);
     }
 
-    pub fn clear_nonstatic_tabs(tree: &mut DockState<NHTab>) {
+    pub fn clear_nonstatic_tabs(tree: &mut DockState<NhTab>) {
         tree.retain_tabs(|e| e.is_persistable());
         for e in tree.iter_leaves_mut() {
             if e.1.active.0 >= e.1.tabs.len() {
@@ -3935,7 +3967,7 @@ impl eframe::App for NHApp {
         }
 
         // Set self.context.last_focused_diagram
-        if let Some((_, NHTab::Diagram { uuid })) = self.tree.find_active_focused() {
+        if let Some((_, NhTab::Diagram { uuid })) = self.tree.find_active_focused() {
             self.context.last_focused_diagram = Some(*uuid);
         }
 
@@ -3983,7 +4015,7 @@ impl eframe::App for NHApp {
                     .modifier_settings
                     .unintended_cut_deletes_behavior);
 
-                let Some((_, NHTab::Diagram { uuid })) = self.tree.find_active_focused() else {
+                let Some((_, NhTab::Diagram { uuid })) = self.tree.find_active_focused() else {
                     continue;
                 };
                 let Some(ac) = self.context.diagram_controllers.get(uuid) else {
@@ -4025,7 +4057,7 @@ impl eframe::App for NHApp {
                         {
                             if matches!(
                                 self.tree.find_active_focused(),
-                                Some((_, NHTab::Diagram { .. }))
+                                Some((_, NhTab::Diagram { .. }))
                             ) {
                                 match e {
                                     egui::Event::Cut => {
@@ -4123,7 +4155,7 @@ impl eframe::App for NHApp {
                                             | DiagramCommand::PasteClipboardElements(..) => {
                                                 if matches!(
                                                     self.tree.find_active_focused(),
-                                                    Some((_, NHTab::Diagram { .. }))
+                                                    Some((_, NhTab::Diagram { .. }))
                                                 ) {
                                                     commands.push(e.into())
                                                 }
@@ -4164,7 +4196,7 @@ impl eframe::App for NHApp {
                             && modifiers.matches_logically(egui::Modifiers::COMMAND) =>
                         {
                             if let Some(pos) = &interact_pos
-                                && let Some(t) = self.tree.find_tab(&NHTab::Toolbar)
+                                && let Some(t) = self.tree.find_tab(&NhTab::Toolbar)
                                 && let Ok(ln) = self.tree.leaf(t.node_path())
                                 && ln.active == t.tab
                                 && ln.viewport.contains(*pos)
@@ -4422,15 +4454,16 @@ impl eframe::App for NHApp {
 
                     // allow certain tabs to be toggled
                     for tab in &[
-                        NHTab::NewDiagram,
-                        NHTab::Settings,
-                        NHTab::ProjectHierarchy,
-                        NHTab::ModelHierarchy,
-                        NHTab::Search,
-                        NHTab::Toolbar,
-                        NHTab::Properties,
-                        NHTab::ProjectSettings,
-                        NHTab::Outline,
+                        NhTab::NewDiagram,
+                        NhTab::Settings,
+                        NhTab::ProjectHierarchy,
+                        NhTab::ModelHierarchy,
+                        NhTab::Search,
+                        NhTab::Toolbar,
+                        NhTab::ClipboardHistory,
+                        NhTab::Properties,
+                        NhTab::ProjectSettings,
+                        NhTab::Outline,
                     ] {
                         if ui
                             .selectable_label(
@@ -5046,7 +5079,12 @@ impl eframe::App for NHApp {
                     ac.write().apply_diagram_command(
                         $uuid,
                         $command,
-                        &mut self.context.clipboard,
+                        self.context
+                            .clipboards
+                            .last()
+                            .map(|e| &*e.1)
+                            .unwrap_or(&Vec::new()),
+                        &mut self.context.unprocessed_commands,
                         &mut self.context.affected_models,
                     );
                 }
@@ -5055,7 +5093,7 @@ impl eframe::App for NHApp {
 
         macro_rules! send_to_focused_diagram {
             ($command:expr) => {
-                if let Some((_, NHTab::Diagram { uuid })) = self.tree.find_active_focused() {
+                if let Some((_, NhTab::Diagram { uuid })) = self.tree.find_active_focused() {
                     send_to_diagram!(uuid, $command);
                 }
             };
@@ -5085,7 +5123,7 @@ impl eframe::App for NHApp {
                                         );
                                     }
                                     (otherwise, u) => {
-                                        let Some((_, NHTab::Diagram { uuid })) =
+                                        let Some((_, NhTab::Diagram { uuid })) =
                                             self.tree.find_active_focused()
                                         else {
                                             continue;
@@ -5111,7 +5149,8 @@ impl eframe::App for NHApp {
                                             ac.write().apply_diagram_command(
                                                 uuid,
                                                 DiagramCommand::DeleteSelectedElements(otherwise, u),
-                                                &mut self.context.clipboard,
+                                                self.context.clipboards.last().map(|e| &*e.1).unwrap_or(&Vec::new()),
+                                                &mut self.context.unprocessed_commands,
                                                 &mut self.context.affected_models,
                                             );
                                         }
@@ -5294,6 +5333,12 @@ impl eframe::App for NHApp {
                 ProjectCommand::SetInsertionTargetFolder(uuid) => {
                     self.context.new_diagram_target_folder = uuid;
                 }
+                ProjectCommand::SetClipboard {
+                    source,
+                    contents: new_contents,
+                } => {
+                    self.context.clipboards.push((source, new_contents));
+                }
                 ProjectCommand::OpenAndFocusTab(..) => {
                     unreachable!("this really should not happen")
                 }
@@ -5330,7 +5375,7 @@ impl eframe::App for NHApp {
                     self.context.filtered_project_hierarchy = None;
                     push_tab_to_best!(
                         self,
-                        NHTab::Resource {
+                        NhTab::Resource {
                             uuid,
                             mode: ResourceTabMode::Edit
                         }
@@ -5368,7 +5413,7 @@ impl eframe::App for NHApp {
                     self.context.filtered_project_hierarchy = None;
                     push_tab_to_best!(
                         self,
-                        NHTab::Resource {
+                        NhTab::Resource {
                             uuid: new_uuid,
                             mode: ResourceTabMode::Edit
                         }

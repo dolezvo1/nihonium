@@ -103,6 +103,7 @@ nh-tab-search-createviewin = Create view in
 nh-tab-toolbar = Toolbar
 nh-tab-toolbar-selectmove = Select/Move
 
+nh-tab-clipboardhistory = Clipboard History
 nh-tab-properties = Properties
 nh-tab-diagram = Diagram
 nh-tab-document = Document
