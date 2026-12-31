@@ -165,56 +165,56 @@ impl UmlClassOrdinalMovement {
 
 #[derive(Clone)]
 pub enum UmlClassPropChange {
-    StereotypeChange(Arc<str>),
+    Stereotype(Arc<str>),
 
     InstanceName(Arc<str>),
     InstanceType(Arc<str>),
     InstanceSlots(Arc<str>),
 
-    NameChange(Arc<str>),
-    TemplateParametersChange(Arc<str>),
-    ClassAbstractChange(bool),
-    ClassRenderStyleChange(UmlClassRenderStyle),
+    Name(Arc<str>),
+    TemplateParameters(Arc<str>),
+    ClassAbstract(bool),
+    ClassRenderStyle(UmlClassRenderStyle),
     ClassSuppressTemplateParameters(bool),
     ClassSuppressProperties(bool),
     ClassSuppressOperations(bool),
 
-    PropertyTypeChange(Arc<str>),
-    PropertyMultiplicityChange(Arc<str>),
-    PropertyDefaultValueChange(Arc<str>),
-    OperationParametersChange(Arc<str>),
-    OperationReturnTypeChange(Arc<str>),
-    VisibilityChange(UFOption<UmlClassVisibilityKind>),
-    IsStaticChange(bool),
-    IsDerivedChange(bool),
-    IsReadOnlyChange(bool),
-    IsOrderedChange(bool),
-    IsUniqueChange(bool),
-    IsIdChange(bool),
-    IsAbstractChange(bool),
-    IsQueryChange(bool),
+    PropertyType(Arc<str>),
+    PropertyMultiplicity(Arc<str>),
+    PropertyDefaultValue(Arc<str>),
+    OperationParameters(Arc<str>),
+    OperationReturnType(Arc<str>),
+    Visibility(UFOption<UmlClassVisibilityKind>),
+    IsStatic(bool),
+    IsDerived(bool),
+    IsReadOnly(bool),
+    IsOrdered(bool),
+    IsUnique(bool),
+    IsId(bool),
+    IsAbstract(bool),
+    IsQuery(bool),
 
-    UseCaseExtensionPointsChange(Arc<str>),
-    UseCaseRenderStyleChange(UseCaseRenderStyle),
+    UseCaseExtensionPoints(Arc<str>),
+    UseCaseRenderStyle(UseCaseRenderStyle),
 
-    SetNameChange(Arc<str>),
-    SetCoveringChange(bool),
-    SetDisjointChange(bool),
+    SetName(Arc<str>),
+    SetCovering(bool),
+    SetDisjoint(bool),
 
-    DependencyArrowOpenChange(bool),
+    DependencyArrowOpen(bool),
 
-    LinkNavigabilityChange(/*target?*/ bool, UmlClassAssociationNavigability),
-    LinkAggregationChange(/*target?*/ bool, UmlClassAssociationAggregation),
-    LinkMultiplicityChange(/*target?*/ bool, Arc<str>),
-    LinkRoleChange(/*target?*/ bool, Arc<str>),
-    LinkReadingChange(/*target?*/ bool, Arc<str>),
+    LinkNavigability(/*target?*/ bool, UmlClassAssociationNavigability),
+    LinkAggregation(/*target?*/ bool, UmlClassAssociationAggregation),
+    LinkMultiplicity(/*target?*/ bool, Arc<str>),
+    LinkRole(/*target?*/ bool, Arc<str>),
+    LinkReading(/*target?*/ bool, Arc<str>),
     FlipMulticonnection(FlipMulticonnection),
 
-    PackageKindChange(UmlClassPackageKind),
+    PackageKind(UmlClassPackageKind),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for UmlClassPropChange {
@@ -236,7 +236,7 @@ impl TryFrom<&UmlClassPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for UmlClassPropChange {
     fn from(value: ColorChangeData) -> Self {
-        UmlClassPropChange::ColorChange(value)
+        UmlClassPropChange::Color(value)
     }
 }
 impl TryFrom<UmlClassPropChange> for ColorChangeData {
@@ -244,7 +244,7 @@ impl TryFrom<UmlClassPropChange> for ColorChangeData {
 
     fn try_from(value: UmlClassPropChange) -> Result<Self, Self::Error> {
         match value {
-            UmlClassPropChange::ColorChange(v) => Ok(v),
+            UmlClassPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -256,26 +256,23 @@ impl TryMerge for UmlClassPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::StereotypeChange(_), newer @ Self::StereotypeChange(_))
+            (Self::Stereotype(_), newer @ Self::Stereotype(_))
             | (Self::InstanceName(_), newer @ Self::InstanceName(_))
             | (Self::InstanceType(_), newer @ Self::InstanceType(_))
             | (Self::InstanceSlots(_), newer @ Self::InstanceSlots(_))
-            | (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::TemplateParametersChange(_), newer @ Self::TemplateParametersChange(_))
-            | (Self::PropertyTypeChange(_), newer @ Self::PropertyTypeChange(_))
-            | (Self::PropertyMultiplicityChange(_), newer @ Self::PropertyMultiplicityChange(_))
-            | (Self::PropertyDefaultValueChange(_), newer @ Self::PropertyDefaultValueChange(_))
-            | (Self::OperationParametersChange(_), newer @ Self::OperationParametersChange(_))
-            | (Self::OperationReturnTypeChange(_), newer @ Self::OperationReturnTypeChange(_))
-            | (
-                Self::UseCaseExtensionPointsChange(_),
-                newer @ Self::UseCaseExtensionPointsChange(_),
-            )
-            | (Self::SetNameChange(_), newer @ Self::SetNameChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
-            (Self::LinkMultiplicityChange(b1, _), newer @ Self::LinkMultiplicityChange(b2, _))
-            | (Self::LinkRoleChange(b1, _), newer @ Self::LinkRoleChange(b2, _))
-            | (Self::LinkReadingChange(b1, _), newer @ Self::LinkReadingChange(b2, _))
+            | (Self::Name(_), newer @ Self::Name(_))
+            | (Self::TemplateParameters(_), newer @ Self::TemplateParameters(_))
+            | (Self::PropertyType(_), newer @ Self::PropertyType(_))
+            | (Self::PropertyMultiplicity(_), newer @ Self::PropertyMultiplicity(_))
+            | (Self::PropertyDefaultValue(_), newer @ Self::PropertyDefaultValue(_))
+            | (Self::OperationParameters(_), newer @ Self::OperationParameters(_))
+            | (Self::OperationReturnType(_), newer @ Self::OperationReturnType(_))
+            | (Self::UseCaseExtensionPoints(_), newer @ Self::UseCaseExtensionPoints(_))
+            | (Self::SetName(_), newer @ Self::SetName(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
+            (Self::LinkMultiplicity(b1, _), newer @ Self::LinkMultiplicity(b2, _))
+            | (Self::LinkRole(b1, _), newer @ Self::LinkRole(b2, _))
+            | (Self::LinkReading(b1, _), newer @ Self::LinkReading(b2, _))
                 if b1 == b2 =>
             {
                 Some(newer.clone())
@@ -697,7 +694,7 @@ impl<P: UmlClassProfile> DiagramAdapter<UmlClassDomain<P>> for UmlClassDiagramAd
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlClassPropChange::ColorChange((0, new_color).into()),
+                UmlClassPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -720,7 +717,7 @@ impl<P: UmlClassProfile> DiagramAdapter<UmlClassDomain<P>> for UmlClassDiagramAd
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlClassPropChange::NameChange(self.buffer.name.clone().into()),
+                UmlClassPropChange::Name(self.buffer.name.clone().into()),
             ));
         }
 
@@ -730,7 +727,7 @@ impl<P: UmlClassProfile> DiagramAdapter<UmlClassDomain<P>> for UmlClassDiagramAd
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlClassPropChange::CommentChange(self.buffer.comment.clone().into()),
+                UmlClassPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -754,27 +751,27 @@ impl<P: UmlClassProfile> DiagramAdapter<UmlClassDomain<P>> for UmlClassDiagramAd
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlClassPropChange::NameChange(name) => {
+                UmlClassPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::NameChange(model.name.clone()),
+                        UmlClassPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlClassPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlClassPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::ColorChange(ColorChangeData {
+                        UmlClassPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                UmlClassPropChange::CommentChange(comment) => {
+                UmlClassPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::CommentChange(model.comment.clone()),
+                        UmlClassPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1860,27 +1857,33 @@ pub fn default_settings_helper<P: UmlClassProfile>(
         usize,
         usize,
         &'static str,
-        &'static dyn Fn(
+        &'static (
+                     dyn Fn(
             ERef<UmlClassInstance>,
         ) -> (
             UmlClassToolStage,
             UmlClassToolStage,
             PartialUmlClassElement<P>,
             bool,
-        ),
+        ) + Send
+                         + Sync
+                 ),
     )>,
     class_buttons: Vec<(
         usize,
         usize,
         &'static str,
-        &'static dyn Fn(
+        &'static (
+                     dyn Fn(
             ERef<UmlClass>,
         ) -> (
             UmlClassToolStage,
             UmlClassToolStage,
             PartialUmlClassElement<P>,
             bool,
-        ),
+        ) + Send
+                         + Sync
+                 ),
     )>,
 ) -> Box<UmlClassSettings<P>> {
     let palette_items = palette_items
@@ -2146,21 +2149,23 @@ fn view_for_stage<P: UmlClassProfile>(s: &UmlClassToolStage) -> UmlClassElementV
 }
 
 type InstanceButtonF<P> = dyn Fn(
-    ERef<UmlClassInstance>,
-) -> (
-    UmlClassToolStage,
-    UmlClassToolStage,
-    PartialUmlClassElement<P>,
-    bool,
-);
+        ERef<UmlClassInstance>,
+    ) -> (
+        UmlClassToolStage,
+        UmlClassToolStage,
+        PartialUmlClassElement<P>,
+        bool,
+    ) + Send
+    + Sync;
 type ClassButtonF<P> = dyn Fn(
-    ERef<UmlClass>,
-) -> (
-    UmlClassToolStage,
-    UmlClassToolStage,
-    PartialUmlClassElement<P>,
-    bool,
-);
+        ERef<UmlClass>,
+    ) -> (
+        UmlClassToolStage,
+        UmlClassToolStage,
+        PartialUmlClassElement<P>,
+        bool,
+    ) + Send
+    + Sync;
 mod buttons {
     use super::*;
     use std::sync::LazyLock;
@@ -2189,7 +2194,7 @@ mod buttons {
         )
     }
     type NullInstanceButtonF = InstanceButtonF<UmlClassStandardProfile>;
-    pub const INSTANCE_BUTTONS: LazyLock<
+    pub static INSTANCE_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NullInstanceButtonF)>,
     > = LazyLock::new(|| vec![(0, 0, "\\", &instance_association as &NullInstanceButtonF)]);
     fn class_association(
@@ -2269,7 +2274,7 @@ mod buttons {
         (stage.clone(), stage, PartialUmlClassElement::None, false)
     }
     type NullClassButtonF = ClassButtonF<UmlClassStandardProfile>;
-    pub const CLASS_BUTTONS: LazyLock<
+    pub static CLASS_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NullClassButtonF)>,
     > = LazyLock::new(|| {
         vec![
@@ -2435,27 +2440,33 @@ pub fn settings_deserializer_helper<P: UmlClassProfile>(
         usize,
         usize,
         &'static str,
-        &'static dyn Fn(
+        &'static (
+                     dyn Fn(
             ERef<UmlClassInstance>,
         ) -> (
             UmlClassToolStage,
             UmlClassToolStage,
             PartialUmlClassElement<P>,
             bool,
-        ),
+        ) + Send
+                         + Sync
+                 ),
     )>,
     class_buttons: Vec<(
         usize,
         usize,
         &'static str,
-        &'static dyn Fn(
+        &'static (
+                     dyn Fn(
             ERef<UmlClass>,
         ) -> (
             UmlClassToolStage,
             UmlClassToolStage,
             PartialUmlClassElement<P>,
             bool,
-        ),
+        ) + Send
+                         + Sync
+                 ),
     )>,
 ) -> Result<Box<dyn DiagramSettings>, ()> {
     let toml::Value::Table(value) = value else {
@@ -3915,9 +3926,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -3931,7 +3940,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -3939,7 +3948,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         if let Some(e) = show_visibility_selectbox(ui, &self.temporaries.visibility_buffer) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::VisibilityChange(e),
+                UmlClassPropChange::Visibility(e),
             ));
         }
 
@@ -3954,7 +3963,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::PackageKindChange(self.temporaries.kind_buffer),
+                            UmlClassPropChange::PackageKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -3966,7 +3975,7 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
     }
@@ -4006,49 +4015,49 @@ impl<P: UmlClassProfile> PackageAdapter<UmlClassDomain<P>> for UmlClassPackageAd
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlClassPropChange::StereotypeChange(stereotype) => {
+                UmlClassPropChange::Stereotype(stereotype) => {
                     if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                         return;
                     }
 
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                        UmlClassPropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                UmlClassPropChange::NameChange(name) => {
+                UmlClassPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::NameChange(model.name.clone()),
+                        UmlClassPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlClassPropChange::VisibilityChange(visibility) => {
+                UmlClassPropChange::Visibility(visibility) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::VisibilityChange(model.visibility),
+                        UmlClassPropChange::Visibility(model.visibility),
                     ));
                     model.visibility = *visibility;
                 }
-                UmlClassPropChange::PackageKindChange(kind) => {
+                UmlClassPropChange::PackageKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::PackageKindChange(model.kind),
+                        UmlClassPropChange::PackageKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
-                UmlClassPropChange::CommentChange(comment) => {
+                UmlClassPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::CommentChange(model.comment.clone()),
+                        UmlClassPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
-                UmlClassPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlClassPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::ColorChange(ColorChangeData {
+                        UmlClassPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
@@ -4255,9 +4264,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassIn
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -4302,7 +4309,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassIn
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4333,7 +4340,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassIn
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::ColorChange((0, new_color).into()),
+                UmlClassPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -4662,31 +4669,31 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassIn
                             ));
                             model.instance_slots = s.clone();
                         }
-                        UmlClassPropChange::StereotypeChange(stereotype) => {
+                        UmlClassPropChange::Stereotype(stereotype) => {
                             if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                                 return;
                             }
 
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlClassPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlClassPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlClassPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ColorChange(ColorChangeData {
+                                UmlClassPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlClassPropChange::CommentChange(comment) => {
+                        UmlClassPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::CommentChange(model.comment.clone()),
+                                UmlClassPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -4995,9 +5002,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -5011,7 +5016,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -5022,9 +5027,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::PropertyTypeChange(
-                    self.temporaries.value_type_buffer.clone().into(),
-                ),
+                UmlClassPropChange::PropertyType(self.temporaries.value_type_buffer.clone().into()),
             ));
         }
 
@@ -5037,7 +5040,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::PropertyMultiplicityChange(
+                UmlClassPropChange::PropertyMultiplicity(
                     self.temporaries.multiplicity_buffer.clone().into(),
                 ),
             ));
@@ -5052,7 +5055,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::PropertyDefaultValueChange(
+                UmlClassPropChange::PropertyDefaultValue(
                     self.temporaries.default_value_buffer.clone().into(),
                 ),
             ));
@@ -5061,7 +5064,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         if let Some(e) = show_visibility_selectbox(ui, &self.temporaries.visibility_buffer) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::VisibilityChange(e),
+                UmlClassPropChange::Visibility(e),
             ));
         }
 
@@ -5071,7 +5074,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsStaticChange(self.temporaries.is_static_buffer),
+                UmlClassPropChange::IsStatic(self.temporaries.is_static_buffer),
             ));
         }
         if ui
@@ -5080,7 +5083,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsDerivedChange(self.temporaries.is_derived_buffer),
+                UmlClassPropChange::IsDerived(self.temporaries.is_derived_buffer),
             ));
         }
         if ui
@@ -5089,7 +5092,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsReadOnlyChange(self.temporaries.is_read_only_buffer),
+                UmlClassPropChange::IsReadOnly(self.temporaries.is_read_only_buffer),
             ));
         }
         if ui
@@ -5098,7 +5101,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsOrderedChange(self.temporaries.is_ordered_buffer),
+                UmlClassPropChange::IsOrdered(self.temporaries.is_ordered_buffer),
             ));
         }
         if ui
@@ -5107,7 +5110,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsUniqueChange(self.temporaries.is_unique_buffer),
+                UmlClassPropChange::IsUnique(self.temporaries.is_unique_buffer),
             ));
         }
         if ui
@@ -5116,7 +5119,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsIdChange(self.temporaries.is_id_buffer),
+                UmlClassPropChange::IsId(self.temporaries.is_id_buffer),
             ));
         }
 
@@ -5235,95 +5238,95 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassPr
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlClassPropChange::StereotypeChange(stereotype) => {
+                        UmlClassPropChange::Stereotype(stereotype) => {
                             if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                                 return;
                             }
 
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlClassPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlClassPropChange::NameChange(name) => {
+                        UmlClassPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::NameChange(model.name.clone()),
+                                UmlClassPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlClassPropChange::PropertyTypeChange(value_type) => {
+                        UmlClassPropChange::PropertyType(value_type) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::PropertyTypeChange(model.value_type.clone()),
+                                UmlClassPropChange::PropertyType(model.value_type.clone()),
                             ));
                             model.value_type = value_type.clone();
                         }
-                        UmlClassPropChange::PropertyMultiplicityChange(multiplicity) => {
+                        UmlClassPropChange::PropertyMultiplicity(multiplicity) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::PropertyMultiplicityChange(
+                                UmlClassPropChange::PropertyMultiplicity(
                                     model.multiplicity.clone(),
                                 ),
                             ));
                             model.multiplicity = multiplicity.clone();
                         }
-                        UmlClassPropChange::PropertyDefaultValueChange(default_value) => {
+                        UmlClassPropChange::PropertyDefaultValue(default_value) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::PropertyDefaultValueChange(
+                                UmlClassPropChange::PropertyDefaultValue(
                                     model.default_value.clone(),
                                 ),
                             ));
                             model.default_value = default_value.clone();
                         }
-                        UmlClassPropChange::VisibilityChange(visibility) => {
+                        UmlClassPropChange::Visibility(visibility) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::VisibilityChange(model.visibility),
+                                UmlClassPropChange::Visibility(model.visibility),
                             ));
                             model.visibility = *visibility;
                         }
-                        UmlClassPropChange::IsStaticChange(is_static) => {
+                        UmlClassPropChange::IsStatic(is_static) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsStaticChange(model.is_static),
+                                UmlClassPropChange::IsStatic(model.is_static),
                             ));
                             model.is_static = *is_static;
                         }
-                        UmlClassPropChange::IsDerivedChange(is_derived) => {
+                        UmlClassPropChange::IsDerived(is_derived) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsDerivedChange(model.is_derived),
+                                UmlClassPropChange::IsDerived(model.is_derived),
                             ));
                             model.is_derived = *is_derived;
                         }
-                        UmlClassPropChange::IsReadOnlyChange(is_read_only) => {
+                        UmlClassPropChange::IsReadOnly(is_read_only) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsReadOnlyChange(model.is_read_only),
+                                UmlClassPropChange::IsReadOnly(model.is_read_only),
                             ));
                             model.is_read_only = *is_read_only;
                         }
-                        UmlClassPropChange::IsOrderedChange(is_ordered) => {
+                        UmlClassPropChange::IsOrdered(is_ordered) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsOrderedChange(model.is_ordered),
+                                UmlClassPropChange::IsOrdered(model.is_ordered),
                             ));
                             model.is_ordered = *is_ordered;
                         }
-                        UmlClassPropChange::IsUniqueChange(is_unique) => {
+                        UmlClassPropChange::IsUnique(is_unique) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsUniqueChange(model.is_unique),
+                                UmlClassPropChange::IsUnique(model.is_unique),
                             ));
                             model.is_unique = *is_unique;
                         }
-                        UmlClassPropChange::IsIdChange(is_id) => {
+                        UmlClassPropChange::IsId(is_id) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsIdChange(model.is_id),
+                                UmlClassPropChange::IsId(model.is_id),
                             ));
                             model.is_id = *is_id;
                         }
@@ -5687,9 +5690,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -5703,7 +5704,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -5714,7 +5715,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::OperationParametersChange(
+                UmlClassPropChange::OperationParameters(
                     self.temporaries.parameters_buffer.clone().into(),
                 ),
             ));
@@ -5726,7 +5727,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::OperationReturnTypeChange(
+                UmlClassPropChange::OperationReturnType(
                     self.temporaries.return_type_buffer.clone().into(),
                 ),
             ));
@@ -5735,7 +5736,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         if let Some(e) = show_visibility_selectbox(ui, &self.temporaries.visibility_buffer) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::VisibilityChange(e),
+                UmlClassPropChange::Visibility(e),
             ));
         }
 
@@ -5745,7 +5746,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsStaticChange(self.temporaries.is_static_buffer),
+                UmlClassPropChange::IsStatic(self.temporaries.is_static_buffer),
             ));
         }
         if ui
@@ -5754,7 +5755,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsAbstractChange(self.temporaries.is_abstract_buffer),
+                UmlClassPropChange::IsAbstract(self.temporaries.is_abstract_buffer),
             ));
         }
         if ui
@@ -5763,7 +5764,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsQueryChange(self.temporaries.is_query_buffer),
+                UmlClassPropChange::IsQuery(self.temporaries.is_query_buffer),
             ));
         }
         if ui
@@ -5772,7 +5773,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsOrderedChange(self.temporaries.is_ordered_buffer),
+                UmlClassPropChange::IsOrdered(self.temporaries.is_ordered_buffer),
             ));
         }
         if ui
@@ -5781,7 +5782,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::IsUniqueChange(self.temporaries.is_unique_buffer),
+                UmlClassPropChange::IsUnique(self.temporaries.is_unique_buffer),
             ));
         }
 
@@ -5900,81 +5901,77 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassOp
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlClassPropChange::StereotypeChange(stereotype) => {
+                        UmlClassPropChange::Stereotype(stereotype) => {
                             if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                                 return;
                             }
 
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlClassPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlClassPropChange::NameChange(name) => {
+                        UmlClassPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::NameChange(model.name.clone()),
+                                UmlClassPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlClassPropChange::OperationParametersChange(parameters) => {
+                        UmlClassPropChange::OperationParameters(parameters) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::OperationParametersChange(
-                                    model.parameters.clone(),
-                                ),
+                                UmlClassPropChange::OperationParameters(model.parameters.clone()),
                             ));
                             model.parameters = parameters.clone();
                         }
-                        UmlClassPropChange::OperationReturnTypeChange(return_type) => {
+                        UmlClassPropChange::OperationReturnType(return_type) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::OperationReturnTypeChange(
-                                    model.return_type.clone(),
-                                ),
+                                UmlClassPropChange::OperationReturnType(model.return_type.clone()),
                             ));
                             model.return_type = return_type.clone();
                         }
-                        UmlClassPropChange::VisibilityChange(visibility) => {
+                        UmlClassPropChange::Visibility(visibility) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::VisibilityChange(model.visibility),
+                                UmlClassPropChange::Visibility(model.visibility),
                             ));
                             model.visibility = *visibility;
                         }
-                        UmlClassPropChange::IsStaticChange(is_static) => {
+                        UmlClassPropChange::IsStatic(is_static) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsStaticChange(model.is_static),
+                                UmlClassPropChange::IsStatic(model.is_static),
                             ));
                             model.is_static = *is_static;
                         }
-                        UmlClassPropChange::IsAbstractChange(is_abstract) => {
+                        UmlClassPropChange::IsAbstract(is_abstract) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsAbstractChange(model.is_abstract),
+                                UmlClassPropChange::IsAbstract(model.is_abstract),
                             ));
                             model.is_abstract = *is_abstract;
                         }
-                        UmlClassPropChange::IsQueryChange(is_query) => {
+                        UmlClassPropChange::IsQuery(is_query) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsQueryChange(model.is_query),
+                                UmlClassPropChange::IsQuery(model.is_query),
                             ));
                             model.is_query = *is_query;
                         }
-                        UmlClassPropChange::IsOrderedChange(is_ordered) => {
+                        UmlClassPropChange::IsOrdered(is_ordered) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsOrderedChange(model.is_ordered),
+                                UmlClassPropChange::IsOrdered(model.is_ordered),
                             ));
                             model.is_ordered = *is_ordered;
                         }
-                        UmlClassPropChange::IsUniqueChange(is_unique) => {
+                        UmlClassPropChange::IsUnique(is_unique) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::IsUniqueChange(model.is_unique),
+                                UmlClassPropChange::IsUnique(model.is_unique),
                             ));
                             model.is_unique = *is_unique;
                         }
@@ -6527,9 +6524,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -6543,7 +6538,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -6557,7 +6552,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::TemplateParametersChange(
+                UmlClassPropChange::TemplateParameters(
                     self.temporaries.template_parameters_buffer.clone().into(),
                 ),
             ));
@@ -6566,7 +6561,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         if let Some(e) = show_visibility_selectbox(ui, &self.temporaries.visibility_buffer) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::VisibilityChange(e),
+                UmlClassPropChange::Visibility(e),
             ));
         }
 
@@ -6576,7 +6571,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::ClassAbstractChange(self.temporaries.is_abstract_buffer),
+                UmlClassPropChange::ClassAbstract(self.temporaries.is_abstract_buffer),
             ));
         }
 
@@ -6586,7 +6581,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -6617,7 +6612,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::ColorChange((0, new_color).into()),
+                UmlClassPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -6636,7 +6631,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::ClassRenderStyleChange(render_style_buffer),
+                            UmlClassPropChange::ClassRenderStyle(render_style_buffer),
                         ));
                     }
                 }
@@ -7197,7 +7192,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
             }
             InsensitiveCommand::ResizeElementsBy(..) | InsensitiveCommand::ResizeElementTo(..) => {}
             InsensitiveCommand::DeleteSpecificElements(uuids, delete_kind) => {
-                if *delete_kind != DeleteKind::DeleteView {
+                if *delete_kind != DeleteKind::View {
                     let mut removed_any = false;
                     self.properties_views.retain(|e| {
                         let r = e.read();
@@ -7469,51 +7464,51 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlClassPropChange::StereotypeChange(stereotype) => {
+                        UmlClassPropChange::Stereotype(stereotype) => {
                             if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                                 return;
                             }
 
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlClassPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlClassPropChange::NameChange(name) => {
+                        UmlClassPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::NameChange(model.name.clone()),
+                                UmlClassPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlClassPropChange::TemplateParametersChange(template_parameters) => {
+                        UmlClassPropChange::TemplateParameters(template_parameters) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::TemplateParametersChange(
+                                UmlClassPropChange::TemplateParameters(
                                     model.template_parameters.clone(),
                                 ),
                             ));
                             model.template_parameters = template_parameters.clone();
                         }
-                        UmlClassPropChange::VisibilityChange(visibility) => {
+                        UmlClassPropChange::Visibility(visibility) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::VisibilityChange(model.visibility),
+                                UmlClassPropChange::Visibility(model.visibility),
                             ));
                             model.visibility = *visibility;
                         }
-                        UmlClassPropChange::ClassAbstractChange(is_abstract) => {
+                        UmlClassPropChange::ClassAbstract(is_abstract) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ClassAbstractChange(model.is_abstract),
+                                UmlClassPropChange::ClassAbstract(model.is_abstract),
                             ));
                             model.is_abstract = *is_abstract;
                         }
-                        UmlClassPropChange::ClassRenderStyleChange(render_style) => {
+                        UmlClassPropChange::ClassRenderStyle(render_style) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ClassRenderStyleChange(self.render_style),
+                                UmlClassPropChange::ClassRenderStyle(self.render_style),
                             ));
                             self.render_style = *render_style;
                         }
@@ -7544,20 +7539,20 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
                             ));
                             self.suppress_operations = *b;
                         }
-                        UmlClassPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlClassPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ColorChange(ColorChangeData {
+                                UmlClassPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlClassPropChange::CommentChange(comment) => {
+                        UmlClassPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::CommentChange(model.comment.clone()),
+                                UmlClassPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -7898,9 +7893,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -7914,7 +7907,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -7925,7 +7918,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::ClassAbstractChange(self.temporaries.is_abstract_buffer),
+                UmlClassPropChange::ClassAbstract(self.temporaries.is_abstract_buffer),
             ));
         }
 
@@ -7938,7 +7931,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::UseCaseExtensionPointsChange(
+                UmlClassPropChange::UseCaseExtensionPoints(
                     self.temporaries.extension_points_buffer.clone().into(),
                 ),
             ));
@@ -7950,7 +7943,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -7981,7 +7974,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::ColorChange((0, new_color).into()),
+                UmlClassPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -8000,7 +7993,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::UseCaseRenderStyleChange(render_style_buffer),
+                            UmlClassPropChange::UseCaseRenderStyle(render_style_buffer),
                         ));
                     }
                 }
@@ -8307,61 +8300,61 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlUseCase
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlClassPropChange::StereotypeChange(stereotype) => {
+                        UmlClassPropChange::Stereotype(stereotype) => {
                             if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                                 return;
                             }
 
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlClassPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlClassPropChange::NameChange(name) => {
+                        UmlClassPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::NameChange(model.name.clone()),
+                                UmlClassPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlClassPropChange::ClassAbstractChange(is_abstract) => {
+                        UmlClassPropChange::ClassAbstract(is_abstract) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ClassAbstractChange(model.is_abstract),
+                                UmlClassPropChange::ClassAbstract(model.is_abstract),
                             ));
                             model.is_abstract = *is_abstract;
                         }
-                        UmlClassPropChange::UseCaseExtensionPointsChange(extension_points) => {
+                        UmlClassPropChange::UseCaseExtensionPoints(extension_points) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::UseCaseExtensionPointsChange(
+                                UmlClassPropChange::UseCaseExtensionPoints(
                                     model.extension_points.clone(),
                                 ),
                             ));
                             model.extension_points = extension_points.clone();
                         }
-                        UmlClassPropChange::UseCaseRenderStyleChange(render_style) => {
+                        UmlClassPropChange::UseCaseRenderStyle(render_style) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::UseCaseRenderStyleChange(self.render_style),
+                                UmlClassPropChange::UseCaseRenderStyle(self.render_style),
                             ));
                             self.render_style = *render_style;
                         }
-                        UmlClassPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlClassPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ColorChange(ColorChangeData {
+                                UmlClassPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlClassPropChange::CommentChange(comment) => {
+                        UmlClassPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::CommentChange(model.comment.clone()),
+                                UmlClassPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -8627,7 +8620,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::SetNameChange(self.temporaries.set_name_buffer.clone().into()),
+                UmlClassPropChange::SetName(self.temporaries.set_name_buffer.clone().into()),
             ));
         }
         if ui
@@ -8636,7 +8629,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::SetCoveringChange(self.temporaries.set_is_covering_buffer),
+                UmlClassPropChange::SetCovering(self.temporaries.set_is_covering_buffer),
             ));
         }
         if ui
@@ -8645,7 +8638,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::SetDisjointChange(self.temporaries.set_is_disjoint_buffer),
+                UmlClassPropChange::SetDisjoint(self.temporaries.set_is_disjoint_buffer),
             ));
         }
         ui.separator();
@@ -8656,7 +8649,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -8681,31 +8674,31 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlClassPropChange::SetNameChange(name) => {
+                UmlClassPropChange::SetName(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::SetNameChange(model.set_name.clone()),
+                        UmlClassPropChange::SetName(model.set_name.clone()),
                     ));
                     model.set_name = name.clone();
                 }
-                UmlClassPropChange::SetCoveringChange(is_covering) => {
+                UmlClassPropChange::SetCovering(is_covering) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::SetCoveringChange(model.set_is_covering),
+                        UmlClassPropChange::SetCovering(model.set_is_covering),
                     ));
                     model.set_is_covering = *is_covering;
                 }
-                UmlClassPropChange::SetDisjointChange(is_disjoint) => {
+                UmlClassPropChange::SetDisjoint(is_disjoint) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::SetDisjointChange(model.set_is_disjoint),
+                        UmlClassPropChange::SetDisjoint(model.set_is_disjoint),
                     ));
                     model.set_is_disjoint = *is_disjoint;
                 }
-                UmlClassPropChange::CommentChange(comment) => {
+                UmlClassPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::CommentChange(model.comment.clone()),
+                        UmlClassPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -8956,9 +8949,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -8968,7 +8959,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         ui.separator();
@@ -8980,9 +8971,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::DependencyArrowOpenChange(
-                    self.temporaries.target_arrow_open_buffer,
-                ),
+                UmlClassPropChange::DependencyArrowOpen(self.temporaries.target_arrow_open_buffer),
             ));
         }
         ui.separator();
@@ -9001,7 +8990,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -9026,35 +9015,35 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlClassPropChange::StereotypeChange(stereotype) => {
+                UmlClassPropChange::Stereotype(stereotype) => {
                     if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                         return;
                     }
 
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                        UmlClassPropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                UmlClassPropChange::NameChange(name) => {
+                UmlClassPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::NameChange(model.name.clone()),
+                        UmlClassPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlClassPropChange::DependencyArrowOpenChange(open) => {
+                UmlClassPropChange::DependencyArrowOpen(open) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::DependencyArrowOpenChange(model.target_arrow_open),
+                        UmlClassPropChange::DependencyArrowOpen(model.target_arrow_open),
                     ));
                     model.target_arrow_open = *open;
                 }
-                UmlClassPropChange::CommentChange(comment) => {
+                UmlClassPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::CommentChange(model.comment.clone()),
+                        UmlClassPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -9305,9 +9294,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -9317,7 +9304,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         ui.separator();
@@ -9331,7 +9318,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::LinkMultiplicityChange(
+                UmlClassPropChange::LinkMultiplicity(
                     false,
                     self.temporaries.source_multiplicity_buffer.clone().into(),
                 ),
@@ -9343,7 +9330,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::LinkRoleChange(
+                UmlClassPropChange::LinkRole(
                     false,
                     self.temporaries.source_role_buffer.clone().into(),
                 ),
@@ -9358,7 +9345,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::LinkReadingChange(
+                UmlClassPropChange::LinkReading(
                     false,
                     self.temporaries.source_reading_buffer.clone().into(),
                 ),
@@ -9383,7 +9370,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::LinkNavigabilityChange(
+                            UmlClassPropChange::LinkNavigability(
                                 false,
                                 self.temporaries.source_navigability_buffer,
                             ),
@@ -9410,7 +9397,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::LinkAggregationChange(
+                            UmlClassPropChange::LinkAggregation(
                                 false,
                                 self.temporaries.source_aggregation_buffer,
                             ),
@@ -9429,7 +9416,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::LinkMultiplicityChange(
+                UmlClassPropChange::LinkMultiplicity(
                     true,
                     self.temporaries.target_multiplicity_buffer.clone().into(),
                 ),
@@ -9441,7 +9428,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::LinkRoleChange(
+                UmlClassPropChange::LinkRole(
                     true,
                     self.temporaries.target_role_buffer.clone().into(),
                 ),
@@ -9456,7 +9443,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::LinkReadingChange(
+                UmlClassPropChange::LinkReading(
                     true,
                     self.temporaries.target_reading_buffer.clone().into(),
                 ),
@@ -9481,7 +9468,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::LinkNavigabilityChange(
+                            UmlClassPropChange::LinkNavigability(
                                 true,
                                 self.temporaries.target_navigability_buffer,
                             ),
@@ -9508,7 +9495,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::LinkAggregationChange(
+                            UmlClassPropChange::LinkAggregation(
                                 true,
                                 self.temporaries.target_aggregation_buffer,
                             ),
@@ -9532,7 +9519,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -9557,28 +9544,28 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlClassPropChange::StereotypeChange(stereotype) => {
+                UmlClassPropChange::Stereotype(stereotype) => {
                     if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                         return;
                     }
 
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                        UmlClassPropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                UmlClassPropChange::NameChange(name) => {
+                UmlClassPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::NameChange(model.name.clone()),
+                        UmlClassPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlClassPropChange::LinkMultiplicityChange(t, multiplicity) => {
+                UmlClassPropChange::LinkMultiplicity(t, multiplicity) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::LinkMultiplicityChange(
+                        UmlClassPropChange::LinkMultiplicity(
                             *t,
                             if !t {
                                 model.source_label_multiplicity.clone()
@@ -9593,10 +9580,10 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                         model.target_label_multiplicity = multiplicity.clone();
                     }
                 }
-                UmlClassPropChange::LinkRoleChange(t, role) => {
+                UmlClassPropChange::LinkRole(t, role) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::LinkRoleChange(
+                        UmlClassPropChange::LinkRole(
                             *t,
                             if !t {
                                 model.source_label_role.clone()
@@ -9611,10 +9598,10 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                         model.target_label_role = role.clone();
                     }
                 }
-                UmlClassPropChange::LinkReadingChange(t, reading) => {
+                UmlClassPropChange::LinkReading(t, reading) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::LinkRoleChange(
+                        UmlClassPropChange::LinkRole(
                             *t,
                             if !t {
                                 model.source_label_reading.clone()
@@ -9629,10 +9616,10 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                         model.target_label_reading = reading.clone();
                     }
                 }
-                UmlClassPropChange::LinkNavigabilityChange(t, navigability) => {
+                UmlClassPropChange::LinkNavigability(t, navigability) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::LinkNavigabilityChange(
+                        UmlClassPropChange::LinkNavigability(
                             *t,
                             if !*t {
                                 model.source_navigability
@@ -9647,10 +9634,10 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                         model.target_navigability = *navigability;
                     }
                 }
-                UmlClassPropChange::LinkAggregationChange(t, aggregation) => {
+                UmlClassPropChange::LinkAggregation(t, aggregation) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::LinkAggregationChange(
+                        UmlClassPropChange::LinkAggregation(
                             *t,
                             if !*t {
                                 model.source_aggregation
@@ -9665,10 +9652,10 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
                         model.target_aggregation = *aggregation;
                     }
                 }
-                UmlClassPropChange::CommentChange(comment) => {
+                UmlClassPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::CommentChange(model.comment.clone()),
+                        UmlClassPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -9986,7 +9973,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::SetNameChange(self.temporaries.set_name_buffer.clone().into()),
+                UmlClassPropChange::SetName(self.temporaries.set_name_buffer.clone().into()),
             ));
         }
         if ui
@@ -9995,7 +9982,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::SetCoveringChange(self.temporaries.set_is_covering_buffer),
+                UmlClassPropChange::SetCovering(self.temporaries.set_is_covering_buffer),
             ));
         }
         if ui
@@ -10004,7 +9991,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::SetDisjointChange(self.temporaries.set_is_disjoint_buffer),
+                UmlClassPropChange::SetDisjoint(self.temporaries.set_is_disjoint_buffer),
             ));
         }
         ui.separator();
@@ -10015,7 +10002,7 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                UmlClassPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -10040,31 +10027,31 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlClassPropChange::SetNameChange(name) => {
+                UmlClassPropChange::SetName(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::SetNameChange(model.set_name.clone()),
+                        UmlClassPropChange::SetName(model.set_name.clone()),
                     ));
                     model.set_name = name.clone();
                 }
-                UmlClassPropChange::SetCoveringChange(is_covering) => {
+                UmlClassPropChange::SetCovering(is_covering) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::SetCoveringChange(model.set_is_covering),
+                        UmlClassPropChange::SetCovering(model.set_is_covering),
                     ));
                     model.set_is_covering = *is_covering;
                 }
-                UmlClassPropChange::SetDisjointChange(is_disjoint) => {
+                UmlClassPropChange::SetDisjoint(is_disjoint) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::SetDisjointChange(model.set_is_disjoint),
+                        UmlClassPropChange::SetDisjoint(model.set_is_disjoint),
                     ));
                     model.set_is_disjoint = *is_disjoint;
                 }
-                UmlClassPropChange::CommentChange(comment) => {
+                UmlClassPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlClassPropChange::CommentChange(model.comment.clone()),
+                        UmlClassPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -10303,9 +10290,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
         if self.temporaries.stereotype_controller.show(ui) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::StereotypeChange(
-                    self.temporaries.stereotype_controller.get_arc(),
-                ),
+                UmlClassPropChange::Stereotype(self.temporaries.stereotype_controller.get_arc()),
             ));
         }
 
@@ -10319,7 +10304,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::NameChange(self.temporaries.text_buffer.clone().into()),
+                UmlClassPropChange::Name(self.temporaries.text_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -10356,7 +10341,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::NoteAlignChange(Some(tmp_x), None),
+                            UmlClassPropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -10372,7 +10357,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlClassPropChange::NoteAlignChange(None, Some(tmp_y)),
+                            UmlClassPropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -10384,7 +10369,7 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlClassPropChange::ColorChange((0, new_color).into()),
+                UmlClassPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -10705,38 +10690,38 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassNo
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlClassPropChange::StereotypeChange(stereotype) => {
+                        UmlClassPropChange::Stereotype(stereotype) => {
                             if !self.temporaries.stereotype_controller.is_valid(stereotype) {
                                 return;
                             }
 
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlClassPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlClassPropChange::NameChange(text) => {
+                        UmlClassPropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::NameChange(model.text.clone()),
+                                UmlClassPropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        UmlClassPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlClassPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::ColorChange(ColorChangeData {
+                                UmlClassPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlClassPropChange::NoteAlignChange(x, y) => {
+                        UmlClassPropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlClassPropChange::NoteAlignChange(
+                                UmlClassPropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

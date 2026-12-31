@@ -371,14 +371,15 @@ mod buttons {
         )
     }
     type InstanceButtonF = dyn Fn(
-        ERef<UmlClassInstance>,
-    ) -> (
-        UmlClassToolStage,
-        UmlClassToolStage,
-        PartialUmlClassElement<OntoUmlProfile>,
-        bool,
-    );
-    pub const INSTANCE_BUTTONS: LazyLock<Vec<(usize, usize, &'static str, &InstanceButtonF)>> =
+            ERef<UmlClassInstance>,
+        ) -> (
+            UmlClassToolStage,
+            UmlClassToolStage,
+            PartialUmlClassElement<OntoUmlProfile>,
+            bool,
+        ) + Send
+        + Sync;
+    pub static INSTANCE_BUTTONS: LazyLock<Vec<(usize, usize, &'static str, &InstanceButtonF)>> =
         LazyLock::new(|| vec![(0, 0, "\\", &instance_association as &InstanceButtonF)]);
     fn class_association(
         m: ERef<UmlClass>,
@@ -427,14 +428,15 @@ mod buttons {
         )
     }
     type ClassButtonF = dyn Fn(
-        ERef<UmlClass>,
-    ) -> (
-        UmlClassToolStage,
-        UmlClassToolStage,
-        PartialUmlClassElement<OntoUmlProfile>,
-        bool,
-    );
-    pub const CLASS_BUTTONS: LazyLock<Vec<(usize, usize, &'static str, &'static ClassButtonF)>> =
+            ERef<UmlClass>,
+        ) -> (
+            UmlClassToolStage,
+            UmlClassToolStage,
+            PartialUmlClassElement<OntoUmlProfile>,
+            bool,
+        ) + Send
+        + Sync;
+    pub static CLASS_BUTTONS: LazyLock<Vec<(usize, usize, &'static str, &'static ClassButtonF)>> =
         LazyLock::new(|| {
             vec![
                 (0, 0, "\\", &class_association as &ClassButtonF),

@@ -834,7 +834,7 @@ where
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) =
                         self.adapter.get_element_pos(&element.model_uuid())

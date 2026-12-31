@@ -78,18 +78,18 @@ impl UmlStateMachineOrdinalMovement {
 
 #[derive(Clone)]
 pub enum UmlStateMachinePropChange {
-    NameChange(Arc<str>),
-    StereotypeChange(Arc<str>),
+    Name(Arc<str>),
+    Stereotype(Arc<str>),
 
-    TransitionGuardChange(Arc<str>),
-    TransitionBehaviorChange(Arc<str>),
-    StateMachineIsProtocolChange(bool),
+    TransitionGuard(Arc<str>),
+    TransitionBehavior(Arc<str>),
+    StateMachineIsProtocol(bool),
 
     FlipMulticonnection(FlipMulticonnection),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for UmlStateMachinePropChange {
@@ -111,7 +111,7 @@ impl TryFrom<&UmlStateMachinePropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for UmlStateMachinePropChange {
     fn from(value: ColorChangeData) -> Self {
-        UmlStateMachinePropChange::ColorChange(value)
+        UmlStateMachinePropChange::Color(value)
     }
 }
 impl TryFrom<UmlStateMachinePropChange> for ColorChangeData {
@@ -119,7 +119,7 @@ impl TryFrom<UmlStateMachinePropChange> for ColorChangeData {
 
     fn try_from(value: UmlStateMachinePropChange) -> Result<Self, Self::Error> {
         match value {
-            UmlStateMachinePropChange::ColorChange(v) => Ok(v),
+            UmlStateMachinePropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -131,11 +131,11 @@ impl TryMerge for UmlStateMachinePropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::StereotypeChange(_), newer @ Self::StereotypeChange(_))
-            | (Self::TransitionGuardChange(_), newer @ Self::TransitionGuardChange(_))
-            | (Self::TransitionBehaviorChange(_), newer @ Self::TransitionBehaviorChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Stereotype(_), newer @ Self::Stereotype(_))
+            | (Self::TransitionGuard(_), newer @ Self::TransitionGuard(_))
+            | (Self::TransitionBehavior(_), newer @ Self::TransitionBehavior(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             _ => None,
         }
     }
@@ -488,7 +488,7 @@ impl DiagramAdapter<UmlStateMachineDomain> for UmlStateMachineDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlStateMachinePropChange::ColorChange((0, new_color).into()),
+                UmlStateMachinePropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -511,7 +511,7 @@ impl DiagramAdapter<UmlStateMachineDomain> for UmlStateMachineDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlStateMachinePropChange::NameChange(self.buffer.name.clone().into()),
+                UmlStateMachinePropChange::Name(self.buffer.name.clone().into()),
             ));
         }
 
@@ -521,7 +521,7 @@ impl DiagramAdapter<UmlStateMachineDomain> for UmlStateMachineDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlStateMachinePropChange::CommentChange(self.buffer.comment.clone().into()),
+                UmlStateMachinePropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -545,27 +545,27 @@ impl DiagramAdapter<UmlStateMachineDomain> for UmlStateMachineDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlStateMachinePropChange::NameChange(name) => {
+                UmlStateMachinePropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::NameChange(model.name.clone()),
+                        UmlStateMachinePropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlStateMachinePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlStateMachinePropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::ColorChange(ColorChangeData {
+                        UmlStateMachinePropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                UmlStateMachinePropChange::CommentChange(comment) => {
+                UmlStateMachinePropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::CommentChange(model.comment.clone()),
+                        UmlStateMachinePropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1156,13 +1156,14 @@ impl DiagramSettings2<UmlStateMachineDomain> for UmlStateMachineSettings {
 }
 
 type NonFinalStateButtonF = dyn Fn(
-    UmlStateMachineNonFinalNode,
-) -> (
-    UmlStateMachineToolStage,
-    UmlStateMachineToolStage,
-    PartialUmlStateMachineElement,
-    bool,
-);
+        UmlStateMachineNonFinalNode,
+    ) -> (
+        UmlStateMachineToolStage,
+        UmlStateMachineToolStage,
+        PartialUmlStateMachineElement,
+        bool,
+    ) + Send
+    + Sync;
 mod buttons {
     use crate::domains::umlstatemachine::umlstatemachine_models::UmlStateMachineNonFinalNode;
 
@@ -1250,7 +1251,7 @@ mod buttons {
             true,
         )
     }
-    pub const NONFINAL_BUTTONS: LazyLock<
+    pub static NONFINAL_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NonFinalStateButtonF)>,
     > = LazyLock::new(|| {
         vec![
@@ -1302,7 +1303,7 @@ mod buttons {
             false,
         )
     }
-    pub const COMPOSITE_STATE_BUTTONS: LazyLock<
+    pub static COMPOSITE_STATE_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NonFinalStateButtonF)>,
     > = LazyLock::new(|| {
         vec![
@@ -2514,7 +2515,7 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlStateMachinePropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -2524,7 +2525,7 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::NameChange(self.name_buffer.clone().into()),
+                UmlStateMachinePropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -2535,7 +2536,7 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::StateMachineIsProtocolChange(self.is_protocol_buffer),
+                UmlStateMachinePropChange::StateMachineIsProtocol(self.is_protocol_buffer),
             ));
         }
 
@@ -2545,7 +2546,7 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::CommentChange(self.comment_buffer.clone().into()),
+                UmlStateMachinePropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
     }
@@ -2585,38 +2586,38 @@ impl PackageAdapter<UmlStateMachineDomain> for UmlStateMachineAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlStateMachinePropChange::StereotypeChange(stereotype) => {
+                UmlStateMachinePropChange::Stereotype(stereotype) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::StereotypeChange(model.stereotype.clone()),
+                        UmlStateMachinePropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                UmlStateMachinePropChange::NameChange(name) => {
+                UmlStateMachinePropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::NameChange(model.name.clone()),
+                        UmlStateMachinePropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlStateMachinePropChange::StateMachineIsProtocolChange(is_protocol) => {
+                UmlStateMachinePropChange::StateMachineIsProtocol(is_protocol) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::StateMachineIsProtocolChange(model.is_protocol),
+                        UmlStateMachinePropChange::StateMachineIsProtocol(model.is_protocol),
                     ));
                     model.is_protocol = *is_protocol;
                 }
-                UmlStateMachinePropChange::CommentChange(comment) => {
+                UmlStateMachinePropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::CommentChange(model.comment.clone()),
+                        UmlStateMachinePropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
-                UmlStateMachinePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlStateMachinePropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlStateMachinePropChange::ColorChange(ColorChangeData {
+                        UmlStateMachinePropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
@@ -3130,7 +3131,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::StereotypeChange(
+                UmlStateMachinePropChange::Stereotype(
                     self.temporaries.stereotype_buffer.clone().into(),
                 ),
             ));
@@ -3146,7 +3147,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlStateMachinePropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -3646,7 +3647,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     .iter()
                     .filter(|v| uuids.contains(&v.read().uuid))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -3674,7 +3675,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     .iter()
                     .filter(|v| uuids.contains(&v.read().uuid))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -4058,19 +4059,17 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
                     match property {
-                        UmlStateMachinePropChange::StereotypeChange(stereotype) => {
+                        UmlStateMachinePropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::StereotypeChange(
-                                    model.stereotype.clone(),
-                                ),
+                                UmlStateMachinePropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlStateMachinePropChange::NameChange(name) => {
+                        UmlStateMachinePropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::NameChange(model.name.clone()),
+                                UmlStateMachinePropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
@@ -4828,7 +4827,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -5152,7 +5151,7 @@ impl UmlStateMachineInternalTransitionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::NameChange(self.trigger_buffer.clone().into()),
+                UmlStateMachinePropChange::Name(self.trigger_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -5167,7 +5166,7 @@ impl UmlStateMachineInternalTransitionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::TransitionGuardChange(self.guard_buffer.clone().into()),
+                UmlStateMachinePropChange::TransitionGuard(self.guard_buffer.clone().into()),
             ));
         }
 
@@ -5177,9 +5176,7 @@ impl UmlStateMachineInternalTransitionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::TransitionBehaviorChange(
-                    self.behavior_buffer.clone().into(),
-                ),
+                UmlStateMachinePropChange::TransitionBehavior(self.behavior_buffer.clone().into()),
             ));
         }
 
@@ -5400,26 +5397,24 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineInternalTra
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlStateMachinePropChange::NameChange(name) => {
+                        UmlStateMachinePropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::NameChange(model.trigger.clone()),
+                                UmlStateMachinePropChange::Name(model.trigger.clone()),
                             ));
                             model.trigger = name.clone();
                         }
-                        UmlStateMachinePropChange::TransitionGuardChange(guard) => {
+                        UmlStateMachinePropChange::TransitionGuard(guard) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::TransitionGuardChange(
-                                    model.guard.clone(),
-                                ),
+                                UmlStateMachinePropChange::TransitionGuard(model.guard.clone()),
                             ));
                             model.guard = guard.clone();
                         }
-                        UmlStateMachinePropChange::TransitionBehaviorChange(behavior) => {
+                        UmlStateMachinePropChange::TransitionBehavior(behavior) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::TransitionBehaviorChange(
+                                UmlStateMachinePropChange::TransitionBehavior(
                                     model.behavior.clone(),
                                 ),
                             ));
@@ -6695,7 +6690,7 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineEdgeAdapte
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlStateMachinePropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
 
@@ -6729,10 +6724,10 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineEdgeAdapte
     ) {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
-            if let UmlStateMachinePropChange::NameChange(name) = property {
+            if let UmlStateMachinePropChange::Name(name) = property {
                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                     std::iter::once(*view_uuid).collect(),
-                    UmlStateMachinePropChange::NameChange(model.name.clone()),
+                    UmlStateMachinePropChange::Name(model.name.clone()),
                 ));
                 model.name = name.clone();
             }
@@ -6936,7 +6931,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlStateMachinePropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
         if ui
@@ -6945,7 +6940,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::NameChange(self.text_buffer.clone().into()),
+                UmlStateMachinePropChange::Name(self.text_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -6982,7 +6977,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlStateMachinePropChange::NoteAlignChange(Some(tmp_x), None),
+                            UmlStateMachinePropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -6998,7 +6993,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlStateMachinePropChange::NoteAlignChange(None, Some(tmp_y)),
+                            UmlStateMachinePropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -7010,7 +7005,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlStateMachinePropChange::ColorChange((0, new_color).into()),
+                UmlStateMachinePropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -7326,39 +7321,34 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineNoteView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlStateMachinePropChange::StereotypeChange(stereotype) => {
+                        UmlStateMachinePropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::StereotypeChange(
-                                    model.stereotype.clone(),
-                                ),
+                                UmlStateMachinePropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlStateMachinePropChange::NameChange(text) => {
+                        UmlStateMachinePropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::NameChange(model.text.clone()),
+                                UmlStateMachinePropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        UmlStateMachinePropChange::ColorChange(ColorChangeData {
-                            slot: 0,
-                            color,
-                        }) => {
+                        UmlStateMachinePropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::ColorChange(ColorChangeData {
+                                UmlStateMachinePropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlStateMachinePropChange::NoteAlignChange(x, y) => {
+                        UmlStateMachinePropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlStateMachinePropChange::NoteAlignChange(
+                                UmlStateMachinePropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

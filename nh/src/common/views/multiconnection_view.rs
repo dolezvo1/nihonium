@@ -1527,7 +1527,7 @@ where
 
                             undo_accumulator.push(InsensitiveCommand::DeleteSpecificElements(
                                 std::iter::once(id).collect(),
-                                DeleteKind::DeleteView,
+                                DeleteKind::View,
                             ));
                         } else {
                             macro_rules! insert_vertex {
@@ -1539,7 +1539,7 @@ where
                                                 undo_accumulator.push(
                                                     InsensitiveCommand::DeleteSpecificElements(
                                                         std::iter::once(id).collect(),
-                                                        DeleteKind::DeleteView,
+                                                        DeleteKind::View,
                                                     ),
                                                 );
                                                 return;

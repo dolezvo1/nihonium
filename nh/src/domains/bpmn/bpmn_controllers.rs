@@ -80,26 +80,26 @@ impl BpmnOrdinalMovement {
 
 #[derive(Clone)]
 pub enum BpmnPropChange {
-    NameChange(Arc<str>),
+    Name(Arc<str>),
 
-    TaskKindChange(BpmnTaskKind),
-    IsCallChange(bool),
-    SubprocessKindChange(BpmnSubprocessKind),
-    EventKindChange(BpmnEventKind),
-    StartEventSubkindChange(BpmnStartEventKind),
-    IntermediateEventSubkindChange(BpmnIntermediateEventKind),
-    BoundaryIntermediateEventSubkindChange(BpmnBoundaryIntermediateEventKind),
-    GatewayKindChange(BpmnGatewayKind),
-    DataKindChange(BpmnDataKind),
-    DataIsCollectionChange(bool),
+    TaskKind(BpmnTaskKind),
+    IsCall(bool),
+    SubprocessKind(BpmnSubprocessKind),
+    EventKind(BpmnEventKind),
+    StartEventSubkind(BpmnStartEventKind),
+    IntermediateEventSubkind(BpmnIntermediateEventKind),
+    BoundaryIntermediateEventSubkind(BpmnBoundaryIntermediateEventKind),
+    GatewayKind(BpmnGatewayKind),
+    DataKind(BpmnDataKind),
+    DataIsCollection(bool),
     AlignAttachedEvents,
 
-    SequenceEdgeKindChange(BpmnSequenceEdgeKind),
-    MessageEdgeKindChange(BpmnMessageEdgeKind),
+    SequenceEdgeKind(BpmnSequenceEdgeKind),
+    MessageEdgeKind(BpmnMessageEdgeKind),
     FlipMulticonnection(FlipMulticonnection),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
 }
 
 impl Debug for BpmnPropChange {
@@ -121,7 +121,7 @@ impl TryFrom<&BpmnPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for BpmnPropChange {
     fn from(value: ColorChangeData) -> Self {
-        BpmnPropChange::ColorChange(value)
+        BpmnPropChange::Color(value)
     }
 }
 impl TryFrom<BpmnPropChange> for ColorChangeData {
@@ -129,7 +129,7 @@ impl TryFrom<BpmnPropChange> for ColorChangeData {
 
     fn try_from(value: BpmnPropChange) -> Result<Self, Self::Error> {
         match value {
-            BpmnPropChange::ColorChange(v) => Ok(v),
+            BpmnPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -141,8 +141,8 @@ impl TryMerge for BpmnPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             _ => None,
         }
     }
@@ -506,7 +506,7 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                BpmnPropChange::ColorChange((0, new_color).into()),
+                BpmnPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -525,7 +525,7 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                BpmnPropChange::NameChange(self.buffer.name.clone().into()),
+                BpmnPropChange::Name(self.buffer.name.clone().into()),
             ));
         }
 
@@ -535,7 +535,7 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                BpmnPropChange::CommentChange(self.buffer.comment.clone().into()),
+                BpmnPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -551,27 +551,27 @@ impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                BpmnPropChange::NameChange(name) => {
+                BpmnPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::NameChange(model.name.clone()),
+                        BpmnPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                BpmnPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                BpmnPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::ColorChange(ColorChangeData {
+                        BpmnPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                BpmnPropChange::CommentChange(comment) => {
+                BpmnPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::CommentChange(model.comment.clone()),
+                        BpmnPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1483,9 +1483,9 @@ impl DiagramSettings2<BpmnDomain> for BpmnSettings {
 }
 
 type ElementButtonFResult = Option<(BpmnToolStage, BpmnToolStage, PartialBpmnElement, bool)>;
-type ElementButtonF = dyn Fn(BpmnElement) -> ElementButtonFResult;
+type ElementButtonF = dyn (Fn(BpmnElement) -> ElementButtonFResult) + Send + Sync;
 mod buttons {
-    use std::cell::LazyCell;
+    use std::sync::LazyLock;
 
     use super::*;
 
@@ -1554,8 +1554,8 @@ mod buttons {
         Some((ts.clone(), ts, PartialBpmnElement::None, true))
     }
 
-    pub const NONFINAL_BUTTONS: LazyCell<Vec<Vec<(&'static str, &'static ElementButtonF)>>> =
-        LazyCell::new(|| {
+    pub static NONFINAL_BUTTONS: LazyLock<Vec<Vec<(&'static str, &'static ElementButtonF)>>> =
+        LazyLock::new(|| {
             vec![
                 vec![("↘", &nonfinal_edge as &ElementButtonF)],
                 vec![
@@ -1586,8 +1586,8 @@ mod buttons {
         ))
     }
 
-    pub const MESSAGEABLE_BUTTONS: LazyCell<Vec<Vec<(&'static str, &'static ElementButtonF)>>> =
-        LazyCell::new(|| vec![vec![("M", &messageable_message as &ElementButtonF)]]);
+    pub static MESSAGEABLE_BUTTONS: LazyLock<Vec<Vec<(&'static str, &'static ElementButtonF)>>> =
+        LazyLock::new(|| vec![vec![("M", &messageable_message as &ElementButtonF)]]);
 
     fn associable_edge(m: BpmnElement) -> ElementButtonFResult {
         let m = m.as_associable()?;
@@ -1614,8 +1614,8 @@ mod buttons {
         Some((ts.clone(), ts, PartialBpmnElement::None, true))
     }
 
-    pub const ASSOCIABLE_BUTTONS: LazyCell<Vec<Vec<(&'static str, &'static ElementButtonF)>>> =
-        LazyCell::new(|| {
+    pub static ASSOCIABLE_BUTTONS: LazyLock<Vec<Vec<(&'static str, &'static ElementButtonF)>>> =
+        LazyLock::new(|| {
             vec![vec![
                 ("↘", &associable_edge as &ElementButtonF),
                 ("D", &associable_data as &ElementButtonF),
@@ -3217,7 +3217,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::SubprocessKindChange(self.temporaries.kind_buffer),
+                            BpmnPropChange::SubprocessKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -3233,7 +3233,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -3875,7 +3875,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -3901,7 +3901,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                     .map(|e| (*e.read().uuid, e))
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -4082,17 +4082,17 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                     let mut w = self.model.write();
                     affected_models.insert(*w.uuid);
                     match property {
-                        BpmnPropChange::NameChange(name) => {
+                        BpmnPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::NameChange(w.name.clone()),
+                                BpmnPropChange::Name(w.name.clone()),
                             ));
                             w.name = name.clone();
                         }
-                        BpmnPropChange::SubprocessKindChange(kind) => {
+                        BpmnPropChange::SubprocessKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::SubprocessKindChange(w.kind),
+                                BpmnPropChange::SubprocessKind(w.kind),
                             ));
                             w.kind = *kind;
                         }
@@ -4702,7 +4702,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolView {
                     .iter()
                     .filter(|v| uuids.contains(&v.read().uuid))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (1, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -5199,7 +5199,7 @@ impl BpmnPoolSwimlaneView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
 
@@ -5232,7 +5232,7 @@ impl BpmnPoolSwimlaneView {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::ColorChange((0, new_color).into()),
+                BpmnPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -5750,7 +5750,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (1, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -5854,17 +5854,17 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
                     match property {
-                        BpmnPropChange::NameChange(name) => {
+                        BpmnPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::NameChange(model.name.clone()),
+                                BpmnPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        BpmnPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        BpmnPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::ColorChange(ColorChangeData {
+                                BpmnPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -6292,7 +6292,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -6308,7 +6308,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::TaskKindChange(e),
+                            BpmnPropChange::TaskKind(e),
                         ));
                     }
                 }
@@ -6320,7 +6320,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::IsCallChange(self.temporaries.is_call_buffer),
+                BpmnPropChange::IsCall(self.temporaries.is_call_buffer),
             ));
         }
 
@@ -6358,7 +6358,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::ColorChange((0, new_color).into()),
+                BpmnPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -6913,7 +6913,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
                         continue;
                     }
 
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&r.model_uuid())
@@ -7036,31 +7036,31 @@ impl ElementControllerGen2<BpmnDomain> for BpmnTaskView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        BpmnPropChange::NameChange(name) => {
+                        BpmnPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::NameChange(model.name.clone()),
+                                BpmnPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        BpmnPropChange::TaskKindChange(kind) => {
+                        BpmnPropChange::TaskKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::TaskKindChange(model.kind),
+                                BpmnPropChange::TaskKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        BpmnPropChange::IsCallChange(is_call) => {
+                        BpmnPropChange::IsCall(is_call) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::IsCallChange(model.is_call),
+                                BpmnPropChange::IsCall(model.is_call),
                             ));
                             model.is_call = *is_call;
                         }
-                        BpmnPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        BpmnPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::ColorChange(ColorChangeData {
+                                BpmnPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -7377,7 +7377,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -7393,7 +7393,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::EventKindChange(self.temporaries.kind_buffer),
+                            BpmnPropChange::EventKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -7409,7 +7409,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                             if ui.selectable_value(subkind, e, e.as_str()).clicked() {
                                 commands.push(InsensitiveCommand::PropertyChange(
                                     q.selected_views(),
-                                    BpmnPropChange::StartEventSubkindChange(*subkind),
+                                    BpmnPropChange::StartEventSubkind(*subkind),
                                 ));
                             }
                         }
@@ -7424,7 +7424,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                             if ui.selectable_value(subkind, e, e.as_str()).clicked() {
                                 commands.push(InsensitiveCommand::PropertyChange(
                                     q.selected_views(),
-                                    BpmnPropChange::IntermediateEventSubkindChange(*subkind),
+                                    BpmnPropChange::IntermediateEventSubkind(*subkind),
                                 ));
                             }
                         }
@@ -7439,9 +7439,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                             if ui.selectable_value(subkind, e, e.as_str()).clicked() {
                                 commands.push(InsensitiveCommand::PropertyChange(
                                     q.selected_views(),
-                                    BpmnPropChange::BoundaryIntermediateEventSubkindChange(
-                                        *subkind,
-                                    ),
+                                    BpmnPropChange::BoundaryIntermediateEventSubkind(*subkind),
                                 ));
                             }
                         }
@@ -8056,12 +8054,12 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                 if uuids.contains(&*self.uuid) {
                     affected_models.insert(*self.model.uuid());
                     match property {
-                        BpmnPropChange::NameChange(name) => match &self.model {
+                        BpmnPropChange::Name(name) => match &self.model {
                             BpmnEvent::StartEvent(inner) => {
                                 let mut model = inner.write();
                                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                     std::iter::once(*self.uuid).collect(),
-                                    BpmnPropChange::NameChange(model.name.clone()),
+                                    BpmnPropChange::Name(model.name.clone()),
                                 ));
                                 model.name = name.clone();
                             }
@@ -8069,7 +8067,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                                 let mut model = inner.write();
                                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                     std::iter::once(*self.uuid).collect(),
-                                    BpmnPropChange::NameChange(model.name.clone()),
+                                    BpmnPropChange::Name(model.name.clone()),
                                 ));
                                 model.name = name.clone();
                             }
@@ -8077,7 +8075,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                                 let mut model = inner.write();
                                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                     std::iter::once(*self.uuid).collect(),
-                                    BpmnPropChange::NameChange(model.name.clone()),
+                                    BpmnPropChange::Name(model.name.clone()),
                                 ));
                                 model.name = name.clone();
                             }
@@ -8085,19 +8083,19 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                                 let mut model = inner.write();
                                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                     std::iter::once(*self.uuid).collect(),
-                                    BpmnPropChange::NameChange(model.name.clone()),
+                                    BpmnPropChange::Name(model.name.clone()),
                                 ));
                                 model.name = name.clone();
                             }
                         },
-                        BpmnPropChange::EventKindChange(kind) => {
+                        BpmnPropChange::EventKind(kind) => {
                             // TODO: check validity
                             match &self.model {
                                 BpmnEvent::StartEvent(inner) => {
                                     let mut model = inner.write();
                                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                         std::iter::once(*self.uuid).collect(),
-                                        BpmnPropChange::EventKindChange(model.kind),
+                                        BpmnPropChange::EventKind(model.kind),
                                     ));
                                     model.kind = *kind;
                                 }
@@ -8105,7 +8103,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                                     let mut model = inner.write();
                                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                         std::iter::once(*self.uuid).collect(),
-                                        BpmnPropChange::EventKindChange(model.kind),
+                                        BpmnPropChange::EventKind(model.kind),
                                     ));
                                     model.kind = *kind;
                                 }
@@ -8113,7 +8111,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                                     let mut model = inner.write();
                                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                         std::iter::once(*self.uuid).collect(),
-                                        BpmnPropChange::EventKindChange(model.kind),
+                                        BpmnPropChange::EventKind(model.kind),
                                     ));
                                     model.kind = *kind;
                                 }
@@ -8121,41 +8119,39 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                                     let mut model = inner.write();
                                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                         std::iter::once(*self.uuid).collect(),
-                                        BpmnPropChange::EventKindChange(model.kind),
+                                        BpmnPropChange::EventKind(model.kind),
                                     ));
                                     model.kind = *kind;
                                 }
                             }
                         }
-                        BpmnPropChange::StartEventSubkindChange(subkind)
+                        BpmnPropChange::StartEventSubkind(subkind)
                             if let BpmnEvent::StartEvent(inner) = &self.model =>
                         {
                             let mut model = inner.write();
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::StartEventSubkindChange(model.subkind),
+                                BpmnPropChange::StartEventSubkind(model.subkind),
                             ));
                             model.subkind = *subkind;
                         }
-                        BpmnPropChange::IntermediateEventSubkindChange(subkind)
+                        BpmnPropChange::IntermediateEventSubkind(subkind)
                             if let BpmnEvent::IntermediateEvent(inner) = &self.model =>
                         {
                             let mut model = inner.write();
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::IntermediateEventSubkindChange(model.subkind),
+                                BpmnPropChange::IntermediateEventSubkind(model.subkind),
                             ));
                             model.subkind = *subkind;
                         }
-                        BpmnPropChange::BoundaryIntermediateEventSubkindChange(subkind)
+                        BpmnPropChange::BoundaryIntermediateEventSubkind(subkind)
                             if let BpmnEvent::BoundaryIntermediateEvent(inner) = &self.model =>
                         {
                             let mut model = inner.write();
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::BoundaryIntermediateEventSubkindChange(
-                                    model.subkind,
-                                ),
+                                BpmnPropChange::BoundaryIntermediateEventSubkind(model.subkind),
                             ));
                             model.subkind = *subkind;
                         }
@@ -8378,7 +8374,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnGatewayView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::GatewayKindChange(self.kind_buffer),
+                            BpmnPropChange::GatewayKind(self.kind_buffer),
                         ));
                     }
                 }
@@ -8394,7 +8390,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnGatewayView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.condition_buffer.clone().into()),
+                BpmnPropChange::Name(self.condition_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -8763,17 +8759,17 @@ impl ElementControllerGen2<BpmnDomain> for BpmnGatewayView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        BpmnPropChange::NameChange(name) => {
+                        BpmnPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::NameChange(model.condition.clone()),
+                                BpmnPropChange::Name(model.condition.clone()),
                             ));
                             model.condition = name.clone();
                         }
-                        BpmnPropChange::GatewayKindChange(kind) => {
+                        BpmnPropChange::GatewayKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::GatewayKindChange(model.kind),
+                                BpmnPropChange::GatewayKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
@@ -8973,7 +8969,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -8989,7 +8985,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::DataKindChange(self.temporaries.kind_buffer),
+                            BpmnPropChange::DataKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -9001,7 +8997,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::DataIsCollectionChange(self.temporaries.is_collection_buffer),
+                BpmnPropChange::DataIsCollection(self.temporaries.is_collection_buffer),
             ));
         }
 
@@ -9032,7 +9028,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::ColorChange((0, new_color).into()),
+                BpmnPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -9382,31 +9378,31 @@ impl ElementControllerGen2<BpmnDomain> for BpmnDataView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        BpmnPropChange::NameChange(name) => {
+                        BpmnPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::NameChange(model.name.clone()),
+                                BpmnPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        BpmnPropChange::DataKindChange(kind) => {
+                        BpmnPropChange::DataKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::DataKindChange(model.kind),
+                                BpmnPropChange::DataKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        BpmnPropChange::DataIsCollectionChange(is_collection) => {
+                        BpmnPropChange::DataIsCollection(is_collection) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::DataIsCollectionChange(model.is_collection),
+                                BpmnPropChange::DataIsCollection(model.is_collection),
                             ));
                             model.is_collection = *is_collection;
                         }
-                        BpmnPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        BpmnPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::ColorChange(ColorChangeData {
+                                BpmnPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -9624,7 +9620,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::SequenceEdgeKindChange(self.temporaries.kind_buffer),
+                            BpmnPropChange::SequenceEdgeKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -9635,7 +9631,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.condition_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.condition_buffer.clone().into()),
             ));
         }
 
@@ -9662,17 +9658,17 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                BpmnPropChange::NameChange(name) => {
+                BpmnPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::NameChange(model.condition.clone()),
+                        BpmnPropChange::Name(model.condition.clone()),
                     ));
                     model.condition = name.clone();
                 }
-                BpmnPropChange::SequenceEdgeKindChange(kind) => {
+                BpmnPropChange::SequenceEdgeKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::SequenceEdgeKindChange(model.kind),
+                        BpmnPropChange::SequenceEdgeKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
@@ -9929,7 +9925,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            BpmnPropChange::MessageEdgeKindChange(self.temporaries.kind_buffer),
+                            BpmnPropChange::MessageEdgeKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -9940,7 +9936,7 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.temporaries.condition_buffer.clone().into()),
+                BpmnPropChange::Name(self.temporaries.condition_buffer.clone().into()),
             ));
         }
 
@@ -9967,17 +9963,17 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                BpmnPropChange::NameChange(name) => {
+                BpmnPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::NameChange(model.name.clone()),
+                        BpmnPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                BpmnPropChange::MessageEdgeKindChange(kind) => {
+                BpmnPropChange::MessageEdgeKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        BpmnPropChange::MessageEdgeKindChange(model.kind),
+                        BpmnPropChange::MessageEdgeKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
@@ -10306,7 +10302,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnAnnotationView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::NameChange(self.text_buffer.clone().into()),
+                BpmnPropChange::Name(self.text_buffer.clone().into()),
             ));
         }
 
@@ -10337,7 +10333,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnAnnotationView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                BpmnPropChange::ColorChange((0, new_color).into()),
+                BpmnPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -10621,17 +10617,17 @@ impl ElementControllerGen2<BpmnDomain> for BpmnAnnotationView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        BpmnPropChange::NameChange(text) => {
+                        BpmnPropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::NameChange(model.text.clone()),
+                                BpmnPropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        BpmnPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        BpmnPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                BpmnPropChange::ColorChange(ColorChangeData {
+                                BpmnPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),

@@ -77,23 +77,23 @@ pub enum DemoOfdOrdinalMovement {}
 
 #[derive(Clone)]
 pub enum DemoOfdPropChange {
-    NameChange(Arc<str>),
+    Name(Arc<str>),
 
-    EntityPropertiesChange(Arc<str>),
-    EntityInternalChange(bool),
+    EntityProperties(Arc<str>),
+    EntityInternal(bool),
 
-    EventKindChange(DemoTransactionKind),
-    EventIdentifierChange(Arc<str>),
+    EventKind(DemoTransactionKind),
+    EventIdentifier(Arc<str>),
 
-    LinkMultiplicityChange(/*target?*/ bool, Arc<str>),
-    AggregationKindChange(bool),
+    LinkMultiplicity(/*target?*/ bool, Arc<str>),
+    AggregationKind(bool),
     FlipMulticonnection(FlipMulticonnection),
 
-    PackageKindChange(DemoPackageKind),
+    PackageKind(DemoPackageKind),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for DemoOfdPropChange {
@@ -115,7 +115,7 @@ impl TryFrom<&DemoOfdPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for DemoOfdPropChange {
     fn from(value: ColorChangeData) -> Self {
-        DemoOfdPropChange::ColorChange(value)
+        DemoOfdPropChange::Color(value)
     }
 }
 impl TryFrom<DemoOfdPropChange> for ColorChangeData {
@@ -123,7 +123,7 @@ impl TryFrom<DemoOfdPropChange> for ColorChangeData {
 
     fn try_from(value: DemoOfdPropChange) -> Result<Self, Self::Error> {
         match value {
-            DemoOfdPropChange::ColorChange(v) => Ok(v),
+            DemoOfdPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -135,13 +135,11 @@ impl TryMerge for DemoOfdPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::EntityPropertiesChange(_), newer @ Self::EntityPropertiesChange(_))
-            | (Self::EventIdentifierChange(_), newer @ Self::EventIdentifierChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
-            (Self::LinkMultiplicityChange(b1, _), newer @ Self::LinkMultiplicityChange(b2, _))
-                if b1 == b2 =>
-            {
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::EntityProperties(_), newer @ Self::EntityProperties(_))
+            | (Self::EventIdentifier(_), newer @ Self::EventIdentifier(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
+            (Self::LinkMultiplicity(b1, _), newer @ Self::LinkMultiplicity(b2, _)) if b1 == b2 => {
                 Some(newer.clone())
             }
             _ => None,
@@ -494,7 +492,7 @@ impl DiagramAdapter<DemoOfdDomain> for DemoOfdDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                DemoOfdPropChange::ColorChange((0, new_color).into()),
+                DemoOfdPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -513,7 +511,7 @@ impl DiagramAdapter<DemoOfdDomain> for DemoOfdDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                DemoOfdPropChange::NameChange(self.buffer.name.clone().into()),
+                DemoOfdPropChange::Name(self.buffer.name.clone().into()),
             ));
         }
 
@@ -523,7 +521,7 @@ impl DiagramAdapter<DemoOfdDomain> for DemoOfdDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                DemoOfdPropChange::CommentChange(self.buffer.comment.clone().into()),
+                DemoOfdPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -543,27 +541,27 @@ impl DiagramAdapter<DemoOfdDomain> for DemoOfdDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoOfdPropChange::NameChange(name) => {
+                DemoOfdPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::NameChange(model.name.clone()),
+                        DemoOfdPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                DemoOfdPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                DemoOfdPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::ColorChange(ColorChangeData {
+                        DemoOfdPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                DemoOfdPropChange::CommentChange(comment) => {
+                DemoOfdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::CommentChange(model.comment.clone()),
+                        DemoOfdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -2225,7 +2223,7 @@ impl PackageAdapter<DemoOfdDomain> for DemoOfdPackageAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                DemoOfdPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -2240,7 +2238,7 @@ impl PackageAdapter<DemoOfdDomain> for DemoOfdPackageAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoOfdPropChange::PackageKindChange(self.temporaries.kind_buffer),
+                            DemoOfdPropChange::PackageKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -2252,7 +2250,7 @@ impl PackageAdapter<DemoOfdDomain> for DemoOfdPackageAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
     }
@@ -2271,24 +2269,24 @@ impl PackageAdapter<DemoOfdDomain> for DemoOfdPackageAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoOfdPropChange::NameChange(name) => {
+                DemoOfdPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::NameChange(model.name.clone()),
+                        DemoOfdPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                DemoOfdPropChange::PackageKindChange(kind) => {
+                DemoOfdPropChange::PackageKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::PackageKindChange(model.kind),
+                        DemoOfdPropChange::PackageKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
-                DemoOfdPropChange::CommentChange(comment) => {
+                DemoOfdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::CommentChange(model.comment.clone()),
+                        DemoOfdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -2675,7 +2673,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEntityView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::NameChange(self.name_buffer.clone().into()),
+                DemoOfdPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -2686,14 +2684,14 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEntityView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::EntityPropertiesChange(self.properties_buffer.clone().into()),
+                DemoOfdPropChange::EntityProperties(self.properties_buffer.clone().into()),
             ));
         }
 
         if ui.checkbox(&mut self.internal_buffer, "internal").changed() {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::EntityInternalChange(self.internal_buffer),
+                DemoOfdPropChange::EntityInternal(self.internal_buffer),
             ));
         }
 
@@ -2703,7 +2701,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEntityView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
 
@@ -2942,31 +2940,31 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEntityView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        DemoOfdPropChange::NameChange(name) => {
+                        DemoOfdPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::NameChange(model.name.clone()),
+                                DemoOfdPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        DemoOfdPropChange::EntityInternalChange(internal) => {
+                        DemoOfdPropChange::EntityInternal(internal) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::EntityInternalChange(model.internal),
+                                DemoOfdPropChange::EntityInternal(model.internal),
                             ));
                             model.internal = *internal;
                         }
-                        DemoOfdPropChange::EntityPropertiesChange(properties) => {
+                        DemoOfdPropChange::EntityProperties(properties) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::EntityPropertiesChange(model.properties.clone()),
+                                DemoOfdPropChange::EntityProperties(model.properties.clone()),
                             ));
                             model.properties = properties.clone();
                         }
-                        DemoOfdPropChange::CommentChange(comment) => {
+                        DemoOfdPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::CommentChange(model.comment.clone()),
+                                DemoOfdPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -3191,7 +3189,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEventView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoOfdPropChange::EventKindChange(self.kind_buffer),
+                            DemoOfdPropChange::EventKind(self.kind_buffer),
                         ));
                     }
                 }
@@ -3207,7 +3205,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEventView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::EventIdentifierChange(self.identifier_buffer.clone().into()),
+                DemoOfdPropChange::EventIdentifier(self.identifier_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -3218,7 +3216,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEventView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::NameChange(self.name_buffer.clone().into()),
+                DemoOfdPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
 
@@ -3228,7 +3226,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEventView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
 
@@ -3671,31 +3669,31 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdEventView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        DemoOfdPropChange::EventKindChange(kind) => {
+                        DemoOfdPropChange::EventKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::EventKindChange(model.kind),
+                                DemoOfdPropChange::EventKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        DemoOfdPropChange::EventIdentifierChange(identifier) => {
+                        DemoOfdPropChange::EventIdentifier(identifier) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::EventIdentifierChange(model.identifier.clone()),
+                                DemoOfdPropChange::EventIdentifier(model.identifier.clone()),
                             ));
                             model.identifier = identifier.clone();
                         }
-                        DemoOfdPropChange::NameChange(name) => {
+                        DemoOfdPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::NameChange(model.name.clone()),
+                                DemoOfdPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        DemoOfdPropChange::CommentChange(comment) => {
+                        DemoOfdPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::CommentChange(model.comment.clone()),
+                                DemoOfdPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -3957,7 +3955,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                DemoOfdPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         ui.separator();
@@ -3971,7 +3969,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::LinkMultiplicityChange(
+                DemoOfdPropChange::LinkMultiplicity(
                     false,
                     self.temporaries.domain_multiplicity_buffer.clone().into(),
                 ),
@@ -3988,7 +3986,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::LinkMultiplicityChange(
+                DemoOfdPropChange::LinkMultiplicity(
                     true,
                     self.temporaries.range_multiplicity_buffer.clone().into(),
                 ),
@@ -4010,7 +4008,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4031,17 +4029,17 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoOfdPropChange::NameChange(name) => {
+                DemoOfdPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::NameChange(model.name.clone()),
+                        DemoOfdPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                DemoOfdPropChange::LinkMultiplicityChange(t, multiplicity) => {
+                DemoOfdPropChange::LinkMultiplicity(t, multiplicity) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::LinkMultiplicityChange(
+                        DemoOfdPropChange::LinkMultiplicity(
                             *t,
                             if !t {
                                 model.domain_multiplicity.clone()
@@ -4056,10 +4054,10 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
                         model.range_multiplicity = multiplicity.clone();
                     }
                 }
-                DemoOfdPropChange::CommentChange(comment) => {
+                DemoOfdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::CommentChange(model.comment.clone()),
+                        DemoOfdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -4253,7 +4251,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdSpecializationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4273,10 +4271,10 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdSpecializationAdapter {
     ) {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
-            if let DemoOfdPropChange::CommentChange(comment) = property {
+            if let DemoOfdPropChange::Comment(comment) = property {
                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                     std::iter::once(*view_uuid).collect(),
-                    DemoOfdPropChange::CommentChange(model.comment.clone()),
+                    DemoOfdPropChange::Comment(model.comment.clone()),
                 ));
                 model.comment = comment.clone();
             }
@@ -4488,7 +4486,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdAggregationAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoOfdPropChange::AggregationKindChange(
+                            DemoOfdPropChange::AggregationKind(
                                 self.temporaries.is_generalization_buffer,
                             ),
                         ));
@@ -4502,7 +4500,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdAggregationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4523,17 +4521,17 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdAggregationAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoOfdPropChange::AggregationKindChange(is_generalization) => {
+                DemoOfdPropChange::AggregationKind(is_generalization) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::AggregationKindChange(model.is_generalization),
+                        DemoOfdPropChange::AggregationKind(model.is_generalization),
                     ));
                     model.is_generalization = *is_generalization;
                 }
-                DemoOfdPropChange::CommentChange(comment) => {
+                DemoOfdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoOfdPropChange::CommentChange(model.comment.clone()),
+                        DemoOfdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -4714,7 +4712,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPrecedenceAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4734,10 +4732,10 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPrecedenceAdapter {
     ) {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
-            if let DemoOfdPropChange::CommentChange(comment) = property {
+            if let DemoOfdPropChange::Comment(comment) = property {
                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                     std::iter::once(*view_uuid).collect(),
-                    DemoOfdPropChange::CommentChange(model.comment.clone()),
+                    DemoOfdPropChange::Comment(model.comment.clone()),
                 ));
                 model.comment = comment.clone();
             }
@@ -4959,7 +4957,7 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdExclusionAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoOfdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4979,10 +4977,10 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdExclusionAdapter {
     ) {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
-            if let DemoOfdPropChange::CommentChange(comment) = property {
+            if let DemoOfdPropChange::Comment(comment) = property {
                 undo_accumulator.push(InsensitiveCommand::PropertyChange(
                     std::iter::once(*view_uuid).collect(),
-                    DemoOfdPropChange::CommentChange(model.comment.clone()),
+                    DemoOfdPropChange::Comment(model.comment.clone()),
                 ));
                 model.comment = comment.clone();
             }
@@ -5166,7 +5164,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::NameChange(self.text_buffer.clone().into()),
+                DemoOfdPropChange::Name(self.text_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -5203,7 +5201,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoOfdPropChange::NoteAlignChange(Some(tmp_x), None),
+                            DemoOfdPropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -5219,7 +5217,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoOfdPropChange::NoteAlignChange(None, Some(tmp_y)),
+                            DemoOfdPropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -5231,7 +5229,7 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoOfdPropChange::ColorChange((0, new_color).into()),
+                DemoOfdPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -5505,27 +5503,27 @@ impl ElementControllerGen2<DemoOfdDomain> for DemoOfdNoteView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        DemoOfdPropChange::NameChange(text) => {
+                        DemoOfdPropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::NameChange(model.text.clone()),
+                                DemoOfdPropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        DemoOfdPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        DemoOfdPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::ColorChange(ColorChangeData {
+                                DemoOfdPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        DemoOfdPropChange::NoteAlignChange(x, y) => {
+                        DemoOfdPropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoOfdPropChange::NoteAlignChange(
+                                DemoOfdPropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

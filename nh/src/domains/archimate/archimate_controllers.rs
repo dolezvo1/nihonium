@@ -60,17 +60,17 @@ pub struct ArchiMateOrdinalMovement {}
 
 #[derive(Clone)]
 pub enum ArchiMatePropChange {
-    NameChange(Arc<str>),
-    StereotypeChange(Arc<str>),
+    Name(Arc<str>),
+    Stereotype(Arc<str>),
 
-    ConceptKindChange(ArchiMateConceptKind),
-    RelationshipKindChange(ArchiMateRelationshipKind),
-    RelationshipJunctionKindChange(ArchiMateJunctionKind),
-    RelationshipMultiplicityChange(bool, ModelUuid, Arc<str>),
+    ConceptKind(ArchiMateConceptKind),
+    RelationshipKind(ArchiMateRelationshipKind),
+    RelationshipJunctionKind(ArchiMateJunctionKind),
+    RelationshipMultiplicity(bool, ModelUuid, Arc<str>),
     FlipMulticonnection(FlipMulticonnection),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
 }
 
 impl Debug for ArchiMatePropChange {
@@ -92,7 +92,7 @@ impl TryFrom<&ArchiMatePropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for ArchiMatePropChange {
     fn from(value: ColorChangeData) -> Self {
-        ArchiMatePropChange::ColorChange(value)
+        ArchiMatePropChange::Color(value)
     }
 }
 impl TryFrom<ArchiMatePropChange> for ColorChangeData {
@@ -100,7 +100,7 @@ impl TryFrom<ArchiMatePropChange> for ColorChangeData {
 
     fn try_from(value: ArchiMatePropChange) -> Result<Self, Self::Error> {
         match value {
-            ArchiMatePropChange::ColorChange(v) => Ok(v),
+            ArchiMatePropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -112,12 +112,12 @@ impl TryMerge for ArchiMatePropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::StereotypeChange(_), newer @ Self::StereotypeChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Stereotype(_), newer @ Self::Stereotype(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             (
-                Self::RelationshipMultiplicityChange(b1, m1, _),
-                newer @ Self::RelationshipMultiplicityChange(b2, m2, _),
+                Self::RelationshipMultiplicity(b1, m1, _),
+                newer @ Self::RelationshipMultiplicity(b2, m2, _),
             ) if b1 == b2 && m1 == m2 => Some(newer.clone()),
             _ => None,
         }
@@ -358,7 +358,7 @@ impl DiagramAdapter<ArchiMateDomain> for ArchiMateDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                ArchiMatePropChange::ColorChange((0, new_color).into()),
+                ArchiMatePropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -381,7 +381,7 @@ impl DiagramAdapter<ArchiMateDomain> for ArchiMateDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                ArchiMatePropChange::NameChange(self.buffer.name.clone().into()),
+                ArchiMatePropChange::Name(self.buffer.name.clone().into()),
             ));
         };
 
@@ -391,7 +391,7 @@ impl DiagramAdapter<ArchiMateDomain> for ArchiMateDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                ArchiMatePropChange::CommentChange(self.buffer.comment.clone().into()),
+                ArchiMatePropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -415,27 +415,27 @@ impl DiagramAdapter<ArchiMateDomain> for ArchiMateDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                ArchiMatePropChange::NameChange(name) => {
+                ArchiMatePropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::NameChange(model.name.clone()),
+                        ArchiMatePropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                ArchiMatePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                ArchiMatePropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::ColorChange(ColorChangeData {
+                        ArchiMatePropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                ArchiMatePropChange::CommentChange(comment) => {
+                ArchiMatePropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::CommentChange(model.comment.clone()),
+                        ArchiMatePropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -988,13 +988,14 @@ impl DiagramSettings2<ArchiMateDomain> for ArchiMateSettings {
 }
 
 type ElementButtonF = dyn Fn(
-    ERef<ArchiMateConcept>,
-) -> (
-    ArchiMateToolStage,
-    ArchiMateToolStage,
-    PartialArchiMateElement,
-    bool,
-);
+        ERef<ArchiMateConcept>,
+    ) -> (
+        ArchiMateToolStage,
+        ArchiMateToolStage,
+        PartialArchiMateElement,
+        bool,
+    ) + Send
+    + Sync;
 mod buttons {
     use super::*;
     use std::sync::LazyLock;
@@ -1172,7 +1173,7 @@ mod buttons {
         (stage.clone(), stage, PartialArchiMateElement::None, true)
     }
 
-    pub const ELEMENT_BUTTONS: LazyLock<
+    pub static ELEMENT_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static ElementButtonF)>,
     > = LazyLock::new(|| {
         vec![
@@ -2023,7 +2024,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                ArchiMatePropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -2033,7 +2034,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::NameChange(self.name_buffer.clone().into()),
+                ArchiMatePropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -2049,7 +2050,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            ArchiMatePropChange::ConceptKindChange(self.kind_buffer),
+                            ArchiMatePropChange::ConceptKind(self.kind_buffer),
                         ));
                     }
                 }
@@ -2061,7 +2062,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::CommentChange(self.comment_buffer.clone().into()),
+                ArchiMatePropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
 
@@ -2093,7 +2094,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::ColorChange((0, new_color).into()),
+                ArchiMatePropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -3463,7 +3464,7 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -3564,38 +3565,38 @@ impl ElementControllerGen2<ArchiMateDomain> for ArchiMateConceptView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        ArchiMatePropChange::StereotypeChange(stereotype) => {
+                        ArchiMatePropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                ArchiMatePropChange::StereotypeChange(model.stereotype.clone()),
+                                ArchiMatePropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        ArchiMatePropChange::NameChange(name) => {
+                        ArchiMatePropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                ArchiMatePropChange::NameChange(model.name.clone()),
+                                ArchiMatePropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        ArchiMatePropChange::ConceptKindChange(kind) => {
+                        ArchiMatePropChange::ConceptKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                ArchiMatePropChange::ConceptKindChange(model.kind),
+                                ArchiMatePropChange::ConceptKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        ArchiMatePropChange::CommentChange(comment) => {
+                        ArchiMatePropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                ArchiMatePropChange::CommentChange(model.comment.clone()),
+                                ArchiMatePropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        ArchiMatePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        ArchiMatePropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                ArchiMatePropChange::ColorChange(ColorChangeData {
+                                ArchiMatePropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -3972,9 +3973,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            ArchiMatePropChange::RelationshipKindChange(
-                                self.temporaries.kind_buffer,
-                            ),
+                            ArchiMatePropChange::RelationshipKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -3986,9 +3985,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::StereotypeChange(
-                    self.temporaries.stereotype_buffer.clone().into(),
-                ),
+                ArchiMatePropChange::Stereotype(self.temporaries.stereotype_buffer.clone().into()),
             ));
         }
         if ui
@@ -3997,7 +3994,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                ArchiMatePropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
 
@@ -4016,7 +4013,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            ArchiMatePropChange::RelationshipJunctionKindChange(
+                            ArchiMatePropChange::RelationshipJunctionKind(
                                 self.temporaries.junction_kind_buffer,
                             ),
                         ));
@@ -4034,11 +4031,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
             {
                 commands.push(InsensitiveCommand::PropertyChange(
                     q.selected_views(),
-                    ArchiMatePropChange::RelationshipMultiplicityChange(
-                        false,
-                        e.0,
-                        e.1.clone().into(),
-                    ),
+                    ArchiMatePropChange::RelationshipMultiplicity(false, e.0, e.1.clone().into()),
                 ));
             }
         }
@@ -4051,11 +4044,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
             {
                 commands.push(InsensitiveCommand::PropertyChange(
                     q.selected_views(),
-                    ArchiMatePropChange::RelationshipMultiplicityChange(
-                        true,
-                        e.0,
-                        e.1.clone().into(),
-                    ),
+                    ArchiMatePropChange::RelationshipMultiplicity(true, e.0, e.1.clone().into()),
                 ));
             }
         }
@@ -4102,7 +4091,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                ArchiMatePropChange::ColorChange((0, new_color).into()),
+                ArchiMatePropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -4129,7 +4118,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
             .map(|e| {
                 vec![InsensitiveCommand::PropertyChange(
                     std::iter::once(*view_uuid).collect(),
-                    ArchiMatePropChange::RelationshipMultiplicityChange(
+                    ArchiMatePropChange::RelationshipMultiplicity(
                         ending.0,
                         ending.1,
                         e.multiplicity.clone(),
@@ -4158,35 +4147,35 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                ArchiMatePropChange::RelationshipKindChange(kind) => {
+                ArchiMatePropChange::RelationshipKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::RelationshipKindChange(model.kind),
+                        ArchiMatePropChange::RelationshipKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
-                ArchiMatePropChange::StereotypeChange(stereotype) => {
+                ArchiMatePropChange::Stereotype(stereotype) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::StereotypeChange(model.stereotype.clone()),
+                        ArchiMatePropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                ArchiMatePropChange::NameChange(name) => {
+                ArchiMatePropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::NameChange(model.name.clone()),
+                        ArchiMatePropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                ArchiMatePropChange::RelationshipJunctionKindChange(kind) => {
+                ArchiMatePropChange::RelationshipJunctionKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::RelationshipJunctionKindChange(model.junction_kind),
+                        ArchiMatePropChange::RelationshipJunctionKind(model.junction_kind),
                     ));
                     model.junction_kind = *kind;
                 }
-                ArchiMatePropChange::RelationshipMultiplicityChange(b, m, multiplicity) => {
+                ArchiMatePropChange::RelationshipMultiplicity(b, m, multiplicity) => {
                     if !b
                         && let Some(e) = model
                             .sources
@@ -4195,7 +4184,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
                     {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*view_uuid).collect(),
-                            ArchiMatePropChange::RelationshipMultiplicityChange(
+                            ArchiMatePropChange::RelationshipMultiplicity(
                                 *b,
                                 *m,
                                 e.multiplicity.clone(),
@@ -4210,7 +4199,7 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
                     {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*view_uuid).collect(),
-                            ArchiMatePropChange::RelationshipMultiplicityChange(
+                            ArchiMatePropChange::RelationshipMultiplicity(
                                 *b,
                                 *m,
                                 e.multiplicity.clone(),
@@ -4219,10 +4208,10 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
                         e.multiplicity = multiplicity.clone();
                     }
                 }
-                ArchiMatePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                ArchiMatePropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        ArchiMatePropChange::ColorChange(ColorChangeData {
+                        ArchiMatePropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.color,
                         }),

@@ -94,26 +94,26 @@ impl UmlSequenceOrdinalMovement {
 
 #[derive(Clone)]
 pub enum UmlSequencePropChange {
-    NameChange(Arc<str>),
-    StereotypeChange(Arc<str>),
+    Name(Arc<str>),
+    Stereotype(Arc<str>),
 
-    ShowActivationsChange(bool),
+    ShowActivations(bool),
 
-    SynchronicityKindChange(UmlSequenceMessageSynchronicityKind),
-    LifecycleKindChange(UmlSequenceMessageLifecycleKind),
-    IsReturnChange(bool),
-    DurationChange(f32),
-    StateInvariantChange(Arc<str>),
+    SynchronicityKind(UmlSequenceMessageSynchronicityKind),
+    LifecycleKind(UmlSequenceMessageLifecycleKind),
+    IsReturn(bool),
+    Duration(f32),
+    StateInvariant(Arc<str>),
     FlipMulticonnection(FlipMulticonnection),
 
-    CombinedFragmentKindChange(UmlSequenceCombinedFragmentKind),
-    CombinedFragmentKindArgumentChange(Arc<str>),
-    CombinedFragmentSectionGuardChange(Arc<str>),
-    ActivationsBehaviourChange(UmlSequenceActivationBehaviour),
+    CombinedFragmentKind(UmlSequenceCombinedFragmentKind),
+    CombinedFragmentKindArgument(Arc<str>),
+    CombinedFragmentSectionGuard(Arc<str>),
+    ActivationsBehaviour(UmlSequenceActivationBehaviour),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for UmlSequencePropChange {
@@ -135,7 +135,7 @@ impl TryFrom<&UmlSequencePropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for UmlSequencePropChange {
     fn from(value: ColorChangeData) -> Self {
-        UmlSequencePropChange::ColorChange(value)
+        UmlSequencePropChange::Color(value)
     }
 }
 impl TryFrom<UmlSequencePropChange> for ColorChangeData {
@@ -143,7 +143,7 @@ impl TryFrom<UmlSequencePropChange> for ColorChangeData {
 
     fn try_from(value: UmlSequencePropChange) -> Result<Self, Self::Error> {
         match value {
-            UmlSequencePropChange::ColorChange(v) => Ok(v),
+            UmlSequencePropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -155,19 +155,19 @@ impl TryMerge for UmlSequencePropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::StereotypeChange(_), newer @ Self::StereotypeChange(_))
-            | (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::DurationChange(_), newer @ Self::DurationChange(_))
-            | (Self::StateInvariantChange(_), newer @ Self::StateInvariantChange(_))
+            (Self::Stereotype(_), newer @ Self::Stereotype(_))
+            | (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Duration(_), newer @ Self::Duration(_))
+            | (Self::StateInvariant(_), newer @ Self::StateInvariant(_))
             | (
-                Self::CombinedFragmentKindArgumentChange(_),
-                newer @ Self::CombinedFragmentKindArgumentChange(_),
+                Self::CombinedFragmentKindArgument(_),
+                newer @ Self::CombinedFragmentKindArgument(_),
             )
             | (
-                Self::CombinedFragmentSectionGuardChange(_),
-                newer @ Self::CombinedFragmentSectionGuardChange(_),
+                Self::CombinedFragmentSectionGuard(_),
+                newer @ Self::CombinedFragmentSectionGuard(_),
             )
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             _ => None,
         }
     }
@@ -865,7 +865,7 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlSequencePropChange::ColorChange((0, new_color).into()),
+                UmlSequencePropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -888,7 +888,7 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlSequencePropChange::NameChange(self.buffer.name.clone().into()),
+                UmlSequencePropChange::Name(self.buffer.name.clone().into()),
             ));
         }
 
@@ -898,7 +898,7 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlSequencePropChange::CommentChange(self.buffer.comment.clone().into()),
+                UmlSequencePropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -922,27 +922,27 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlSequencePropChange::NameChange(name) => {
+                UmlSequencePropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlSequencePropChange::NameChange(model.name.clone()),
+                        UmlSequencePropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlSequencePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlSequencePropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlSequencePropChange::ColorChange(ColorChangeData {
+                        UmlSequencePropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                UmlSequencePropChange::CommentChange(comment) => {
+                UmlSequencePropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlSequencePropChange::CommentChange(model.comment.clone()),
+                        UmlSequencePropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -2821,7 +2821,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             {
                 commands.push(InsensitiveCommand::PropertyChange(
                     q.selected_views(),
-                    UmlSequencePropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                    UmlSequencePropChange::Name(self.temporaries.name_buffer.clone().into()),
                 ));
             }
             self.temporaries.request_focus = false;
@@ -2832,9 +2832,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             {
                 commands.push(InsensitiveCommand::PropertyChange(
                     q.selected_views(),
-                    UmlSequencePropChange::CommentChange(
-                        self.temporaries.comment_buffer.clone().into(),
-                    ),
+                    UmlSequencePropChange::Comment(self.temporaries.comment_buffer.clone().into()),
                 ));
             }
 
@@ -2884,7 +2882,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             {
                 commands.push(InsensitiveCommand::PropertyChange(
                     q.selected_views(),
-                    UmlSequencePropChange::ShowActivationsChange(show_activations),
+                    UmlSequencePropChange::ShowActivations(show_activations),
                 ));
             }
 
@@ -3630,7 +3628,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                     .iter()
                     .filter(|v| uuids.contains(&v.read().uuid))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (VERTICALS_BUCKET, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -3658,7 +3656,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                     .iter()
                     .filter(|v| uuids.contains(&v.uuid()))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (HORIZONTALS_BUCKET, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -3684,7 +3682,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                     .iter()
                     .filter(|v| uuids.contains(&v.uuid()))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (NONDIAGRAM_STANDALONE_BUCKET, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -4038,24 +4036,24 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
                     match property {
-                        UmlSequencePropChange::NameChange(name) => {
+                        UmlSequencePropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::NameChange(model.name.clone()),
+                                UmlSequencePropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlSequencePropChange::ShowActivationsChange(b) => {
+                        UmlSequencePropChange::ShowActivations(b) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::ShowActivationsChange(self.show_activations),
+                                UmlSequencePropChange::ShowActivations(self.show_activations),
                             ));
                             self.show_activations = *b;
                         }
-                        UmlSequencePropChange::CommentChange(comment) => {
+                        UmlSequencePropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::CommentChange(model.comment.clone()),
+                                UmlSequencePropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -4710,7 +4708,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlSequencePropChange::CombinedFragmentKindChange(
+                            UmlSequencePropChange::CombinedFragmentKind(
                                 self.temporaries.kind_buffer,
                             ),
                         ));
@@ -4731,7 +4729,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::CombinedFragmentKindArgumentChange(
+                UmlSequencePropChange::CombinedFragmentKindArgument(
                     self.temporaries.kind_argument_buffer.clone().into(),
                 ),
             ));
@@ -4748,7 +4746,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlSequencePropChange::ActivationsBehaviourChange(
+                            UmlSequencePropChange::ActivationsBehaviour(
                                 self.temporaries.end_behaviour_buffer,
                             ),
                         ));
@@ -4780,9 +4778,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::CommentChange(
-                    self.temporaries.comment_buffer.clone().into(),
-                ),
+                UmlSequencePropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4909,7 +4905,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
                     .iter()
                     .filter(|v| uuids.contains(&v.read().uuid))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (HORIZONTALS_BUCKET, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -5084,37 +5080,33 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
                     match property {
-                        UmlSequencePropChange::CombinedFragmentKindChange(kind) => {
+                        UmlSequencePropChange::CombinedFragmentKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::CombinedFragmentKindChange(model.kind),
+                                UmlSequencePropChange::CombinedFragmentKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        UmlSequencePropChange::CombinedFragmentKindArgumentChange(
-                            kind_argument,
-                        ) => {
+                        UmlSequencePropChange::CombinedFragmentKindArgument(kind_argument) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::CombinedFragmentKindArgumentChange(
+                                UmlSequencePropChange::CombinedFragmentKindArgument(
                                     model.kind_argument.clone(),
                                 ),
                             ));
                             model.kind_argument = kind_argument.clone();
                         }
-                        UmlSequencePropChange::ActivationsBehaviourChange(ab) => {
+                        UmlSequencePropChange::ActivationsBehaviour(ab) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::ActivationsBehaviourChange(
-                                    model.end_behaviour,
-                                ),
+                                UmlSequencePropChange::ActivationsBehaviour(model.end_behaviour),
                             ));
                             model.end_behaviour = *ab;
                         }
-                        UmlSequencePropChange::CommentChange(comment) => {
+                        UmlSequencePropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::CommentChange(model.comment.clone()),
+                                UmlSequencePropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -5616,7 +5608,7 @@ impl UmlSequenceCombinedFragmentSectionView {
                     .iter()
                     .filter(|v| uuids.contains(&v.uuid()))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (1, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -5792,12 +5784,10 @@ impl UmlSequenceCombinedFragmentSectionView {
                 if uuids.contains(&self.uuid) {
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
-                    if let UmlSequencePropChange::CombinedFragmentSectionGuardChange(guard) =
-                        property
-                    {
+                    if let UmlSequencePropChange::CombinedFragmentSectionGuard(guard) = property {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::CombinedFragmentSectionGuardChange(
+                            UmlSequencePropChange::CombinedFragmentSectionGuard(
                                 model.guard.clone(),
                             ),
                         ));
@@ -5936,7 +5926,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentSec
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::CombinedFragmentSectionGuardChange(
+                UmlSequencePropChange::CombinedFragmentSectionGuard(
                     self.temporaries.guard_buffer.clone().into(),
                 ),
             ));
@@ -6759,7 +6749,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlSequencePropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -6769,7 +6759,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::NameChange(self.name_buffer.clone().into()),
+                UmlSequencePropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -6795,7 +6785,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::CommentChange(self.comment_buffer.clone().into()),
+                UmlSequencePropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
 
@@ -6809,7 +6799,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::ColorChange((0, new_color).into()),
+                UmlSequencePropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -6938,34 +6928,34 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceLifelineView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlSequencePropChange::StereotypeChange(stereotype) => {
+                        UmlSequencePropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlSequencePropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlSequencePropChange::NameChange(name) => {
+                        UmlSequencePropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::NameChange(model.name.clone()),
+                                UmlSequencePropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlSequencePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlSequencePropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::ColorChange(ColorChangeData {
+                                UmlSequencePropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlSequencePropChange::CommentChange(comment) => {
+                        UmlSequencePropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::CommentChange(model.comment.clone()),
+                                UmlSequencePropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -7384,7 +7374,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlSequencePropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
 
@@ -7403,7 +7393,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlSequencePropChange::SynchronicityKindChange(
+                            UmlSequencePropChange::SynchronicityKind(
                                 self.temporaries.synchronicity_kind_buffer,
                             ),
                         ));
@@ -7426,7 +7416,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlSequencePropChange::LifecycleKindChange(
+                            UmlSequencePropChange::LifecycleKind(
                                 self.temporaries.lifecycle_kind_buffer,
                             ),
                         ));
@@ -7441,7 +7431,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::IsReturnChange(self.temporaries.is_return_buffer),
+                UmlSequencePropChange::IsReturn(self.temporaries.is_return_buffer),
             ));
         }
 
@@ -7453,7 +7443,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::DurationChange(duration),
+                UmlSequencePropChange::Duration(duration),
             ));
         }
 
@@ -7465,7 +7455,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::ColorChange((2, new_color).into()),
+                UmlSequencePropChange::Color((2, new_color).into()),
             ));
         }
 
@@ -7475,7 +7465,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::ColorChange((0, new_color).into()),
+                UmlSequencePropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -7488,7 +7478,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::StateInvariantChange(
+                UmlSequencePropChange::StateInvariant(
                     self.temporaries.state_invariant_buffer.clone().into(),
                 ),
             ));
@@ -7523,9 +7513,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::CommentChange(
-                    self.temporaries.comment_buffer.clone().into(),
-                ),
+                UmlSequencePropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -7610,47 +7598,45 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
                 let mut model = self.model.write();
                 affected_models.insert(*model.uuid);
                 match property {
-                    UmlSequencePropChange::NameChange(name) => {
+                    UmlSequencePropChange::Name(name) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::NameChange(model.name.clone()),
+                            UmlSequencePropChange::Name(model.name.clone()),
                         ));
                         model.name = name.clone();
                     }
-                    UmlSequencePropChange::SynchronicityKindChange(synchronicity) => {
+                    UmlSequencePropChange::SynchronicityKind(synchronicity) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::SynchronicityKindChange(model.synchronicity),
+                            UmlSequencePropChange::SynchronicityKind(model.synchronicity),
                         ));
                         model.synchronicity = *synchronicity;
                     }
-                    UmlSequencePropChange::LifecycleKindChange(lifecycle) => {
+                    UmlSequencePropChange::LifecycleKind(lifecycle) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::LifecycleKindChange(model.lifecycle),
+                            UmlSequencePropChange::LifecycleKind(model.lifecycle),
                         ));
                         model.lifecycle = *lifecycle;
                     }
-                    UmlSequencePropChange::IsReturnChange(is_return) => {
+                    UmlSequencePropChange::IsReturn(is_return) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::IsReturnChange(model.is_return),
+                            UmlSequencePropChange::IsReturn(model.is_return),
                         ));
                         model.is_return = *is_return;
                     }
-                    UmlSequencePropChange::DurationChange(duration) => {
+                    UmlSequencePropChange::Duration(duration) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::DurationChange(model.duration),
+                            UmlSequencePropChange::Duration(model.duration),
                         ));
                         model.duration = *duration;
                     }
-                    UmlSequencePropChange::StateInvariantChange(invariant) => {
+                    UmlSequencePropChange::StateInvariant(invariant) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::StateInvariantChange(
-                                model.state_invariant.clone(),
-                            ),
+                            UmlSequencePropChange::StateInvariant(model.state_invariant.clone()),
                         ));
                         model.state_invariant = invariant.clone();
                     }
@@ -7662,28 +7648,24 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceMessageView {
                         std::mem::swap(&mut self.source, &mut self.target);
                         model.flip_multiconnection();
                     }
-                    UmlSequencePropChange::CommentChange(comment) => {
+                    UmlSequencePropChange::Comment(comment) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::CommentChange(model.comment.clone()),
+                            UmlSequencePropChange::Comment(model.comment.clone()),
                         ));
                         model.comment = comment.clone();
                     }
-                    UmlSequencePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                    UmlSequencePropChange::Color(ColorChangeData { slot: 0, color }) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::ColorChange(
-                                (0, self.new_activation_color).into(),
-                            ),
+                            UmlSequencePropChange::Color((0, self.new_activation_color).into()),
                         ));
                         self.new_activation_color = *color;
                     }
-                    UmlSequencePropChange::ColorChange(ColorChangeData { slot: 2, color }) => {
+                    UmlSequencePropChange::Color(ColorChangeData { slot: 2, color }) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::ColorChange(
-                                (2, self.found_activation_color).into(),
-                            ),
+                            UmlSequencePropChange::Color((2, self.found_activation_color).into()),
                         ));
                         self.found_activation_color = *color;
                     }
@@ -8139,7 +8121,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceRefView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::NameChange(self.temporaries.text_buffer.clone().into()),
+                UmlSequencePropChange::Name(self.temporaries.text_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -8230,10 +8212,10 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceRefView {
                 if uuids.contains(&self.uuid) {
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
-                    if let UmlSequencePropChange::NameChange(name) = property {
+                    if let UmlSequencePropChange::Name(name) = property {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::NameChange(model.text.clone()),
+                            UmlSequencePropChange::Name(model.text.clone()),
                         ));
                         model.text = name.clone();
                     }
@@ -8517,7 +8499,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDurationConstraintV
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::NameChange(self.temporaries.text_buffer.clone().into()),
+                UmlSequencePropChange::Name(self.temporaries.text_buffer.clone().into()),
             ));
         }
 
@@ -8527,9 +8509,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDurationConstraintV
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::CommentChange(
-                    self.temporaries.comment_buffer.clone().into(),
-                ),
+                UmlSequencePropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -8631,17 +8611,17 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDurationConstraintV
                 let mut model = self.model.write();
                 affected_models.insert(*model.uuid);
                 match property {
-                    UmlSequencePropChange::NameChange(name) => {
+                    UmlSequencePropChange::Name(name) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::NameChange(model.text.clone()),
+                            UmlSequencePropChange::Name(model.text.clone()),
                         ));
                         model.text = name.clone();
                     }
-                    UmlSequencePropChange::CommentChange(comment) => {
+                    UmlSequencePropChange::Comment(comment) => {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlSequencePropChange::CommentChange(model.comment.clone()),
+                            UmlSequencePropChange::Comment(model.comment.clone()),
                         ));
                         model.comment = comment.clone();
                     }
@@ -8850,7 +8830,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::NameChange(self.text_buffer.clone().into()),
+                UmlSequencePropChange::Name(self.text_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -8887,7 +8867,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlSequencePropChange::NoteAlignChange(Some(tmp_x), None),
+                            UmlSequencePropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -8903,7 +8883,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlSequencePropChange::NoteAlignChange(None, Some(tmp_y)),
+                            UmlSequencePropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -8917,7 +8897,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlSequencePropChange::ColorChange((0, new_color).into()),
+                UmlSequencePropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -9206,27 +9186,27 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceNoteView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlSequencePropChange::NameChange(text) => {
+                        UmlSequencePropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::NameChange(model.text.clone()),
+                                UmlSequencePropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        UmlSequencePropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlSequencePropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::ColorChange(ColorChangeData {
+                                UmlSequencePropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlSequencePropChange::NoteAlignChange(x, y) => {
+                        UmlSequencePropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlSequencePropChange::NoteAlignChange(
+                                UmlSequencePropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

@@ -750,7 +750,7 @@ macro_rules! deserialize_instantiator {
                 if let Some(e) = self.$instantiated.get(uuid) {
                     return Ok(e
                         .downcast_ref::<ERef<T>>()
-                        .ok_or(NhDeserializeError::StructureError(format!(
+                        .ok_or(NhDeserializeError::Structure(format!(
                             "element has unexpected type: {:?}",
                             uuid
                         )))?
@@ -763,7 +763,7 @@ macro_rules! deserialize_instantiator {
                     .cloned()
                     .map(|e| toml::Value::Table(e))
                 else {
-                    return Err(NhDeserializeError::StructureError(format!(
+                    return Err(NhDeserializeError::Structure(format!(
                         "element not found in source: {:?}",
                         uuid
                     )));
@@ -784,11 +784,11 @@ deserialize_instantiator!(ControllerUuid, instantiated_controllers, source_contr
 #[expect(dead_code)]
 #[derive(Debug, derive_more::From)]
 pub enum NhDeserializeError {
-    StructureError(String),
-    UuidError(uuid::Error),
-    TomlError(toml::de::Error, Option<String>),
-    IoError(std::io::Error),
-    Utf8Error(std::str::Utf8Error),
+    Structure(String),
+    Uuid(uuid::Error),
+    Toml(toml::de::Error, Option<String>),
+    Io(std::io::Error),
+    Utf8(std::str::Utf8Error),
 }
 
 pub trait NhContextDeserialize: Sized {
@@ -827,7 +827,7 @@ where
     ) -> Result<Self, NhDeserializeError> {
         source
             .as_array()
-            .ok_or_else(|| NhDeserializeError::StructureError("expected array".into()))?
+            .ok_or_else(|| NhDeserializeError::Structure("expected array".into()))?
             .iter()
             .map(|e| T::deserialize(e, deserializer))
             .collect()
@@ -847,7 +847,7 @@ where
             EntityUuid::View(uuid) => deserializer.get_entity(&uuid),
             EntityUuid::Controller(uuid) => deserializer.get_entity(&uuid),
             EntityUuid::Resource(_) | EntityUuid::Folder(_) => {
-                Err(NhDeserializeError::StructureError(format!(
+                Err(NhDeserializeError::Structure(format!(
                     "requested deserialization of undeserializable entity {:?}",
                     uuid
                 )))
@@ -857,11 +857,11 @@ where
 }
 
 pub fn get_model_uuid(table: &toml::Table) -> Result<ModelUuid, NhDeserializeError> {
-    let v = table.get("uuid").ok_or_else(|| {
-        NhDeserializeError::StructureError(format!("missing model uuid: {:?}", table))
-    })?;
+    let v = table
+        .get("uuid")
+        .ok_or_else(|| NhDeserializeError::Structure(format!("missing model uuid: {:?}", table)))?;
     let toml::Value::String(s) = v else {
-        return Err(NhDeserializeError::StructureError(format!(
+        return Err(NhDeserializeError::Structure(format!(
             "expected string, found {:?}",
             v
         )));
@@ -870,11 +870,11 @@ pub fn get_model_uuid(table: &toml::Table) -> Result<ModelUuid, NhDeserializeErr
 }
 
 pub fn get_view_uuid(table: &toml::Table) -> Result<ViewUuid, NhDeserializeError> {
-    let v = table.get("uuid").ok_or_else(|| {
-        NhDeserializeError::StructureError(format!("missing view uuid {:?}", table))
-    })?;
+    let v = table
+        .get("uuid")
+        .ok_or_else(|| NhDeserializeError::Structure(format!("missing view uuid {:?}", table)))?;
     let toml::Value::String(s) = v else {
-        return Err(NhDeserializeError::StructureError(format!(
+        return Err(NhDeserializeError::Structure(format!(
             "expected string, found {:?}",
             v
         )));
@@ -884,10 +884,10 @@ pub fn get_view_uuid(table: &toml::Table) -> Result<ViewUuid, NhDeserializeError
 
 pub fn get_controller_uuid(table: &toml::Table) -> Result<ControllerUuid, NhDeserializeError> {
     let v = table.get("uuid").ok_or_else(|| {
-        NhDeserializeError::StructureError(format!("missing controller uuid {:?}", table))
+        NhDeserializeError::Structure(format!("missing controller uuid {:?}", table))
     })?;
     let toml::Value::String(s) = v else {
-        return Err(NhDeserializeError::StructureError(format!(
+        return Err(NhDeserializeError::Structure(format!(
             "expected string, found {:?}",
             v
         )));

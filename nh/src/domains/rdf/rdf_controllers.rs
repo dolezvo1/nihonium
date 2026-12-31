@@ -59,15 +59,15 @@ pub struct RdfOrdinalMovement {}
 
 #[derive(Clone)]
 pub enum RdfPropChange {
-    NameChange(Arc<str>),
-    IriChange(Arc<str>),
+    Name(Arc<str>),
+    Iri(Arc<str>),
 
-    ContentChange(Arc<str>),
-    DataTypeChange(Arc<str>),
-    LangTagChange(Arc<str>),
+    Content(Arc<str>),
+    DataType(Arc<str>),
+    LangTag(Arc<str>),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
     FlipMulticonnection(FlipMulticonnection),
 }
 
@@ -77,15 +77,15 @@ impl Debug for RdfPropChange {
             f,
             "RdfPropChange::{}",
             match self {
-                Self::NameChange(name) => format!("NameChange({})", name),
-                Self::IriChange(iri) => format!("IriChange({})", iri),
+                Self::Name(name) => format!("NameChange({})", name),
+                Self::Iri(iri) => format!("IriChange({})", iri),
 
-                Self::ContentChange(content) => format!("ContentChange({})", content),
-                Self::DataTypeChange(datatype) => format!("DataTypeChange({})", datatype),
-                Self::LangTagChange(langtag) => format!("LangTagChange({})", langtag),
+                Self::Content(content) => format!("ContentChange({})", content),
+                Self::DataType(datatype) => format!("DataTypeChange({})", datatype),
+                Self::LangTag(langtag) => format!("LangTagChange({})", langtag),
 
-                Self::ColorChange(_color) => "ColorChange(..)".to_string(),
-                Self::CommentChange(comment) => format!("CommentChange({})", comment),
+                Self::Color(_color) => "ColorChange(..)".to_string(),
+                Self::Comment(comment) => format!("CommentChange({})", comment),
                 Self::FlipMulticonnection(_) => "FlipMulticonnection".to_string(),
             }
         )
@@ -105,7 +105,7 @@ impl TryFrom<&RdfPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for RdfPropChange {
     fn from(value: ColorChangeData) -> Self {
-        RdfPropChange::ColorChange(value)
+        RdfPropChange::Color(value)
     }
 }
 impl TryFrom<RdfPropChange> for ColorChangeData {
@@ -113,7 +113,7 @@ impl TryFrom<RdfPropChange> for ColorChangeData {
 
     fn try_from(value: RdfPropChange) -> Result<Self, Self::Error> {
         match value {
-            RdfPropChange::ColorChange(v) => Ok(v),
+            RdfPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -125,12 +125,12 @@ impl TryMerge for RdfPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::IriChange(_), newer @ Self::IriChange(_))
-            | (Self::ContentChange(_), newer @ Self::ContentChange(_))
-            | (Self::DataTypeChange(_), newer @ Self::DataTypeChange(_))
-            | (Self::LangTagChange(_), newer @ Self::LangTagChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Iri(_), newer @ Self::Iri(_))
+            | (Self::Content(_), newer @ Self::Content(_))
+            | (Self::DataType(_), newer @ Self::DataType(_))
+            | (Self::LangTag(_), newer @ Self::LangTag(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             _ => None,
         }
     }
@@ -330,7 +330,7 @@ impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                RdfPropChange::ColorChange((0, new_color).into()),
+                RdfPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -349,7 +349,7 @@ impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                RdfPropChange::NameChange(self.buffer.name.clone().into()),
+                RdfPropChange::Name(self.buffer.name.clone().into()),
             ));
         };
 
@@ -359,7 +359,7 @@ impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                RdfPropChange::CommentChange(self.buffer.comment.clone().into()),
+                RdfPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -375,27 +375,27 @@ impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                RdfPropChange::NameChange(name) => {
+                RdfPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::NameChange(model.name.clone()),
+                        RdfPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                RdfPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                RdfPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::ColorChange(ColorChangeData {
+                        RdfPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                RdfPropChange::CommentChange(comment) => {
+                RdfPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::CommentChange(model.comment.clone()),
+                        RdfPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1481,7 +1481,7 @@ impl PackageAdapter<RdfDomain> for RdfGraphAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::IriChange(self.temporaries.iri_buffer.clone().into()),
+                RdfPropChange::Iri(self.temporaries.iri_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -1492,7 +1492,7 @@ impl PackageAdapter<RdfDomain> for RdfGraphAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                RdfPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
     }
@@ -1520,24 +1520,24 @@ impl PackageAdapter<RdfDomain> for RdfGraphAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                RdfPropChange::IriChange(iri) => {
+                RdfPropChange::Iri(iri) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::IriChange(model.iri.clone()),
+                        RdfPropChange::Iri(model.iri.clone()),
                     ));
                     model.iri = iri.clone();
                 }
-                RdfPropChange::CommentChange(comment) => {
+                RdfPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::CommentChange(model.comment.clone()),
+                        RdfPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
-                RdfPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                RdfPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::ColorChange(ColorChangeData {
+                        RdfPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
@@ -1729,7 +1729,7 @@ impl ElementControllerGen2<RdfDomain> for RdfNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::IriChange(self.temporaries.iri_buffer.clone().into()),
+                RdfPropChange::Iri(self.temporaries.iri_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -1740,7 +1740,7 @@ impl ElementControllerGen2<RdfDomain> for RdfNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                RdfPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -1771,7 +1771,7 @@ impl ElementControllerGen2<RdfDomain> for RdfNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::ColorChange((0, new_color).into()),
+                RdfPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -2057,24 +2057,24 @@ impl ElementControllerGen2<RdfDomain> for RdfNodeView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        RdfPropChange::IriChange(iri) => {
+                        RdfPropChange::Iri(iri) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::IriChange(model.iri.clone()),
+                                RdfPropChange::Iri(model.iri.clone()),
                             ));
                             model.iri = iri.clone();
                         }
-                        RdfPropChange::CommentChange(comment) => {
+                        RdfPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::CommentChange(model.comment.clone()),
+                                RdfPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        RdfPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        RdfPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::ColorChange(ColorChangeData {
+                                RdfPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -2265,7 +2265,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::ContentChange(self.temporaries.content_buffer.clone().into()),
+                RdfPropChange::Content(self.temporaries.content_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -2275,7 +2275,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::DataTypeChange(self.temporaries.datatype_buffer.clone().into()),
+                RdfPropChange::DataType(self.temporaries.datatype_buffer.clone().into()),
             ));
         };
 
@@ -2285,7 +2285,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::LangTagChange(self.temporaries.langtag_buffer.clone().into()),
+                RdfPropChange::LangTag(self.temporaries.langtag_buffer.clone().into()),
             ));
         }
 
@@ -2295,7 +2295,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                RdfPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -2326,7 +2326,7 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::ColorChange((0, new_color).into()),
+                RdfPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -2499,38 +2499,38 @@ impl ElementControllerGen2<RdfDomain> for RdfLiteralView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        RdfPropChange::ContentChange(content) => {
+                        RdfPropChange::Content(content) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::ContentChange(model.content.clone()),
+                                RdfPropChange::Content(model.content.clone()),
                             ));
                             model.content = content.clone();
                         }
-                        RdfPropChange::DataTypeChange(datatype) => {
+                        RdfPropChange::DataType(datatype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::DataTypeChange(model.datatype.clone()),
+                                RdfPropChange::DataType(model.datatype.clone()),
                             ));
                             model.datatype = datatype.clone();
                         }
-                        RdfPropChange::LangTagChange(langtag) => {
+                        RdfPropChange::LangTag(langtag) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::LangTagChange(model.langtag.clone()),
+                                RdfPropChange::LangTag(model.langtag.clone()),
                             ));
                             model.langtag = langtag.clone();
                         }
-                        RdfPropChange::CommentChange(comment) => {
+                        RdfPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::CommentChange(model.comment.clone()),
+                                RdfPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        RdfPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        RdfPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                RdfPropChange::ColorChange(ColorChangeData {
+                                RdfPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -2717,7 +2717,7 @@ impl MulticonnectionAdapter<RdfDomain> for RdfPredicateAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::IriChange(self.temporaries.iri_buffer.clone().into()),
+                RdfPropChange::Iri(self.temporaries.iri_buffer.clone().into()),
             ));
         }
 
@@ -2727,7 +2727,7 @@ impl MulticonnectionAdapter<RdfDomain> for RdfPredicateAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                RdfPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                RdfPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -2753,17 +2753,17 @@ impl MulticonnectionAdapter<RdfDomain> for RdfPredicateAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                RdfPropChange::IriChange(iri) => {
+                RdfPropChange::Iri(iri) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::IriChange(model.iri.clone()),
+                        RdfPropChange::Iri(model.iri.clone()),
                     ));
                     model.iri = iri.clone();
                 }
-                RdfPropChange::CommentChange(comment) => {
+                RdfPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        RdfPropChange::CommentChange(model.comment.clone()),
+                        RdfPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }

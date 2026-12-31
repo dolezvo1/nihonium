@@ -69,23 +69,23 @@ pub enum DemoCsdOrdinalMovement {}
 
 #[derive(Clone)]
 pub enum DemoCsdPropChange {
-    NameChange(Arc<str>),
-    IdentifierChange(Arc<str>),
-    TransactorSelfactivatingChange(bool),
-    TransactorInternalChange(bool),
-    TransactorCompositeChange(bool),
+    Name(Arc<str>),
+    Identifier(Arc<str>),
+    TransactorSelfactivating(bool),
+    TransactorInternal(bool),
+    TransactorComposite(bool),
 
-    TransactionKindChange(DemoTransactionKind),
-    TransactionMultipleChange(bool),
+    TransactionKind(DemoTransactionKind),
+    TransactionMultiple(bool),
 
-    LinkTypeChange(DemoCsdLinkType),
-    LinkMultiplicityChange(Arc<str>),
+    LinkType(DemoCsdLinkType),
+    LinkMultiplicity(Arc<str>),
 
-    PackageKindChange(DemoPackageKind),
+    PackageKind(DemoPackageKind),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for DemoCsdPropChange {
@@ -104,7 +104,7 @@ impl TryFrom<&DemoCsdPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for DemoCsdPropChange {
     fn from(value: ColorChangeData) -> Self {
-        DemoCsdPropChange::ColorChange(value)
+        DemoCsdPropChange::Color(value)
     }
 }
 impl TryFrom<DemoCsdPropChange> for ColorChangeData {
@@ -112,7 +112,7 @@ impl TryFrom<DemoCsdPropChange> for ColorChangeData {
 
     fn try_from(value: DemoCsdPropChange) -> Result<Self, Self::Error> {
         match value {
-            DemoCsdPropChange::ColorChange(v) => Ok(v),
+            DemoCsdPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -124,10 +124,10 @@ impl TryMerge for DemoCsdPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::IdentifierChange(_), newer @ Self::IdentifierChange(_))
-            | (Self::LinkMultiplicityChange(_), newer @ Self::LinkMultiplicityChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Identifier(_), newer @ Self::Identifier(_))
+            | (Self::LinkMultiplicity(_), newer @ Self::LinkMultiplicity(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             _ => None,
         }
     }
@@ -413,7 +413,7 @@ impl DiagramAdapter<DemoCsdDomain> for DemoCsdDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                DemoCsdPropChange::ColorChange((0, new_color).into()),
+                DemoCsdPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -432,7 +432,7 @@ impl DiagramAdapter<DemoCsdDomain> for DemoCsdDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                DemoCsdPropChange::NameChange(self.buffer.name.clone().into()),
+                DemoCsdPropChange::Name(self.buffer.name.clone().into()),
             ));
         };
 
@@ -442,7 +442,7 @@ impl DiagramAdapter<DemoCsdDomain> for DemoCsdDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                DemoCsdPropChange::CommentChange(self.buffer.comment.clone().into()),
+                DemoCsdPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -462,27 +462,27 @@ impl DiagramAdapter<DemoCsdDomain> for DemoCsdDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoCsdPropChange::NameChange(name) => {
+                DemoCsdPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::NameChange(model.name.clone()),
+                        DemoCsdPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                DemoCsdPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                DemoCsdPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::ColorChange(ColorChangeData {
+                        DemoCsdPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                DemoCsdPropChange::CommentChange(comment) => {
+                DemoCsdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::CommentChange(model.comment.clone()),
+                        DemoCsdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1834,7 +1834,7 @@ impl PackageAdapter<DemoCsdDomain> for DemoCsdPackageAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                DemoCsdPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -1849,7 +1849,7 @@ impl PackageAdapter<DemoCsdDomain> for DemoCsdPackageAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoCsdPropChange::PackageKindChange(self.temporaries.kind_buffer),
+                            DemoCsdPropChange::PackageKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -1861,7 +1861,7 @@ impl PackageAdapter<DemoCsdDomain> for DemoCsdPackageAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoCsdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
     }
@@ -1880,24 +1880,24 @@ impl PackageAdapter<DemoCsdDomain> for DemoCsdPackageAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoCsdPropChange::NameChange(name) => {
+                DemoCsdPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::NameChange(model.name.clone()),
+                        DemoCsdPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                DemoCsdPropChange::PackageKindChange(kind) => {
+                DemoCsdPropChange::PackageKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::PackageKindChange(model.kind),
+                        DemoCsdPropChange::PackageKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
-                DemoCsdPropChange::CommentChange(comment) => {
+                DemoCsdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::CommentChange(model.comment.clone()),
+                        DemoCsdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -2157,7 +2157,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::IdentifierChange(self.identifier_buffer.clone().into()),
+                DemoCsdPropChange::Identifier(self.identifier_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -2168,7 +2168,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::NameChange(self.name_buffer.clone().into()),
+                DemoCsdPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
 
@@ -2181,16 +2181,14 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::TransactorSelfactivatingChange(
-                    self.transaction_selfactivating_buffer,
-                ),
+                DemoCsdPropChange::TransactorSelfactivating(self.transaction_selfactivating_buffer),
             ));
         }
 
         if ui.checkbox(&mut self.internal_buffer, "internal").changed() {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::TransactorInternalChange(self.internal_buffer),
+                DemoCsdPropChange::TransactorInternal(self.internal_buffer),
             ));
         }
 
@@ -2200,7 +2198,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::TransactorCompositeChange(self.composite_buffer),
+                DemoCsdPropChange::TransactorComposite(self.composite_buffer),
             ));
         }
 
@@ -2210,7 +2208,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::CommentChange(self.comment_buffer.clone().into()),
+                DemoCsdPropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
 
@@ -2821,47 +2819,47 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        DemoCsdPropChange::IdentifierChange(identifier) => {
+                        DemoCsdPropChange::Identifier(identifier) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::IdentifierChange(model.identifier.clone()),
+                                DemoCsdPropChange::Identifier(model.identifier.clone()),
                             ));
                             model.identifier = identifier.clone();
                         }
-                        DemoCsdPropChange::NameChange(name) => {
+                        DemoCsdPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::NameChange(model.name.clone()),
+                                DemoCsdPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        DemoCsdPropChange::TransactorSelfactivatingChange(value) => {
+                        DemoCsdPropChange::TransactorSelfactivating(value) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::TransactorSelfactivatingChange(
+                                DemoCsdPropChange::TransactorSelfactivating(
                                     model.transaction_selfactivating,
                                 ),
                             ));
                             model.transaction_selfactivating = *value;
                         }
-                        DemoCsdPropChange::TransactorInternalChange(value) => {
+                        DemoCsdPropChange::TransactorInternal(value) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::TransactorInternalChange(model.internal),
+                                DemoCsdPropChange::TransactorInternal(model.internal),
                             ));
                             model.internal = *value;
                         }
-                        DemoCsdPropChange::TransactorCompositeChange(value) => {
+                        DemoCsdPropChange::TransactorComposite(value) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::TransactorCompositeChange(model.composite),
+                                DemoCsdPropChange::TransactorComposite(model.composite),
                             ));
                             model.composite = *value;
                         }
-                        DemoCsdPropChange::CommentChange(comment) => {
+                        DemoCsdPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::CommentChange(model.comment.clone()),
+                                DemoCsdPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -3187,7 +3185,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoCsdPropChange::TransactionKindChange(self.kind_buffer),
+                            DemoCsdPropChange::TransactionKind(self.kind_buffer),
                         ));
                     }
                 }
@@ -3203,7 +3201,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::IdentifierChange(self.identifier_buffer.clone().into()),
+                DemoCsdPropChange::Identifier(self.identifier_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -3214,7 +3212,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::NameChange(self.name_buffer.clone().into()),
+                DemoCsdPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
 
@@ -3224,7 +3222,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::TransactionMultipleChange(self.multiple_buffer),
+                DemoCsdPropChange::TransactionMultiple(self.multiple_buffer),
             ));
         }
 
@@ -3234,7 +3232,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::CommentChange(self.comment_buffer.clone().into()),
+                DemoCsdPropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
 
@@ -3437,38 +3435,38 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactionView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        DemoCsdPropChange::TransactionKindChange(kind) => {
+                        DemoCsdPropChange::TransactionKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::TransactionKindChange(model.kind),
+                                DemoCsdPropChange::TransactionKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        DemoCsdPropChange::IdentifierChange(identifier) => {
+                        DemoCsdPropChange::Identifier(identifier) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::IdentifierChange(model.identifier.clone()),
+                                DemoCsdPropChange::Identifier(model.identifier.clone()),
                             ));
                             model.identifier = identifier.clone();
                         }
-                        DemoCsdPropChange::NameChange(name) => {
+                        DemoCsdPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::NameChange(model.name.clone()),
+                                DemoCsdPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        DemoCsdPropChange::TransactionMultipleChange(b) => {
+                        DemoCsdPropChange::TransactionMultiple(b) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::TransactionMultipleChange(model.multiple),
+                                DemoCsdPropChange::TransactionMultiple(model.multiple),
                             ));
                             model.multiple = *b;
                         }
-                        DemoCsdPropChange::CommentChange(comment) => {
+                        DemoCsdPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::CommentChange(model.comment.clone()),
+                                DemoCsdPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
@@ -3645,7 +3643,7 @@ impl MulticonnectionAdapter<DemoCsdDomain> for DemoCsdLinkAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoCsdPropChange::LinkTypeChange(self.temporaries.link_type_buffer),
+                            DemoCsdPropChange::LinkType(self.temporaries.link_type_buffer),
                         ));
                     }
                 }
@@ -3660,7 +3658,7 @@ impl MulticonnectionAdapter<DemoCsdDomain> for DemoCsdLinkAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::LinkMultiplicityChange(
+                DemoCsdPropChange::LinkMultiplicity(
                     self.temporaries.multiplicity_buffer.clone().into(),
                 ),
             ));
@@ -3672,7 +3670,7 @@ impl MulticonnectionAdapter<DemoCsdDomain> for DemoCsdLinkAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                DemoCsdPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -3693,24 +3691,24 @@ impl MulticonnectionAdapter<DemoCsdDomain> for DemoCsdLinkAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                DemoCsdPropChange::LinkTypeChange(link_type) => {
+                DemoCsdPropChange::LinkType(link_type) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::LinkTypeChange(model.link_type),
+                        DemoCsdPropChange::LinkType(model.link_type),
                     ));
                     model.link_type = *link_type;
                 }
-                DemoCsdPropChange::LinkMultiplicityChange(multiplicity) => {
+                DemoCsdPropChange::LinkMultiplicity(multiplicity) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::LinkMultiplicityChange(model.multiplicity.clone()),
+                        DemoCsdPropChange::LinkMultiplicity(model.multiplicity.clone()),
                     ));
                     model.multiplicity = multiplicity.clone();
                 }
-                DemoCsdPropChange::CommentChange(comment) => {
+                DemoCsdPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        DemoCsdPropChange::CommentChange(model.comment.clone()),
+                        DemoCsdPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -3909,7 +3907,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::NameChange(self.text_buffer.clone().into()),
+                DemoCsdPropChange::Name(self.text_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -3946,7 +3944,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoCsdPropChange::NoteAlignChange(Some(tmp_x), None),
+                            DemoCsdPropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -3962,7 +3960,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            DemoCsdPropChange::NoteAlignChange(None, Some(tmp_y)),
+                            DemoCsdPropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -3974,7 +3972,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                DemoCsdPropChange::ColorChange((0, new_color).into()),
+                DemoCsdPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -4248,27 +4246,27 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdNoteView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        DemoCsdPropChange::NameChange(text) => {
+                        DemoCsdPropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::NameChange(model.text.clone()),
+                                DemoCsdPropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        DemoCsdPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        DemoCsdPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::ColorChange(ColorChangeData {
+                                DemoCsdPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        DemoCsdPropChange::NoteAlignChange(x, y) => {
+                        DemoCsdPropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                DemoCsdPropChange::NoteAlignChange(
+                                DemoCsdPropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

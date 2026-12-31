@@ -58,7 +58,7 @@ pub fn derive_nh_context_deserialize(input: TokenStream) -> TokenStream {
                 entity_fields_deserialize.push(quote! {
                     #field_name: <#field_type as crate::common::project_serde::NhContextDeserialize>::deserialize(
                         source.get(stringify!(#field_name))
-                            .ok_or_else(|| NhDeserializeError::StructureError(format!("missing field {} on instance of {}", stringify!(#field_name), stringify!(#ident))))?,
+                            .ok_or_else(|| NhDeserializeError::Structure(format!("missing field {} on instance of {}", stringify!(#field_name), stringify!(#ident))))?,
                         deserializer)?,
                 });
             } else {

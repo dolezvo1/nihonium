@@ -81,22 +81,22 @@ impl UmlActivityOrdinalMovement {
 
 #[derive(Clone)]
 pub enum UmlActivityPropChange {
-    NameChange(Arc<str>),
-    StereotypeChange(Arc<str>),
+    Name(Arc<str>),
+    Stereotype(Arc<str>),
 
-    ActivityParametersChange(Arc<str>),
-    ActionKindChange(UmlActivityActionKind),
-    FinalNodeKindChange(UmlActivityFinalNodeKind),
+    ActivityParameters(Arc<str>),
+    ActionKind(UmlActivityActionKind),
+    FinalNodeKind(UmlActivityFinalNodeKind),
 
-    ForkVerticalChange(bool),
-    ForkLengthChange(f32),
+    ForkVertical(bool),
+    ForkLength(f32),
 
-    EdgeKindChange(UmlActivityEdgeKind),
+    EdgeKind(UmlActivityEdgeKind),
     FlipMulticonnection(FlipMulticonnection),
 
-    ColorChange(ColorChangeData),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for UmlActivityPropChange {
@@ -118,7 +118,7 @@ impl TryFrom<&UmlActivityPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for UmlActivityPropChange {
     fn from(value: ColorChangeData) -> Self {
-        UmlActivityPropChange::ColorChange(value)
+        UmlActivityPropChange::Color(value)
     }
 }
 impl TryFrom<UmlActivityPropChange> for ColorChangeData {
@@ -126,7 +126,7 @@ impl TryFrom<UmlActivityPropChange> for ColorChangeData {
 
     fn try_from(value: UmlActivityPropChange) -> Result<Self, Self::Error> {
         match value {
-            UmlActivityPropChange::ColorChange(v) => Ok(v),
+            UmlActivityPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -138,11 +138,11 @@ impl TryMerge for UmlActivityPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::StereotypeChange(_), newer @ Self::StereotypeChange(_))
-            | (Self::ActivityParametersChange(_), newer @ Self::ActivityParametersChange(_))
-            | (Self::ForkLengthChange(_), newer @ Self::ForkLengthChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Stereotype(_), newer @ Self::Stereotype(_))
+            | (Self::ActivityParameters(_), newer @ Self::ActivityParameters(_))
+            | (Self::ForkLength(_), newer @ Self::ForkLength(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             _ => None,
         }
     }
@@ -538,7 +538,7 @@ impl DiagramAdapter<UmlActivityDomain> for UmlActivityDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlActivityPropChange::ColorChange((0, new_color).into()),
+                UmlActivityPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -561,7 +561,7 @@ impl DiagramAdapter<UmlActivityDomain> for UmlActivityDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlActivityPropChange::NameChange(self.buffer.name.clone().into()),
+                UmlActivityPropChange::Name(self.buffer.name.clone().into()),
             ));
         }
 
@@ -571,7 +571,7 @@ impl DiagramAdapter<UmlActivityDomain> for UmlActivityDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                UmlActivityPropChange::CommentChange(self.buffer.comment.clone().into()),
+                UmlActivityPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -595,27 +595,27 @@ impl DiagramAdapter<UmlActivityDomain> for UmlActivityDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlActivityPropChange::NameChange(name) => {
+                UmlActivityPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::NameChange(model.name.clone()),
+                        UmlActivityPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlActivityPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlActivityPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::ColorChange(ColorChangeData {
+                        UmlActivityPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                UmlActivityPropChange::CommentChange(comment) => {
+                UmlActivityPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::CommentChange(model.comment.clone()),
+                        UmlActivityPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1240,13 +1240,14 @@ impl DiagramSettings2<UmlActivityDomain> for UmlActivitySettings {
 }
 
 type NonFinalNodeButtonF = dyn Fn(
-    UmlActivityNonFinalNode,
-) -> (
-    UmlActivityToolStage,
-    UmlActivityToolStage,
-    PartialUmlActivityElement,
-    bool,
-);
+        UmlActivityNonFinalNode,
+    ) -> (
+        UmlActivityToolStage,
+        UmlActivityToolStage,
+        PartialUmlActivityElement,
+        bool,
+    ) + Send
+    + Sync;
 mod buttons {
     use super::*;
     use std::sync::LazyLock;
@@ -1383,7 +1384,7 @@ mod buttons {
         };
         (stage.clone(), stage, PartialUmlActivityElement::None, true)
     }
-    pub const NONFINAL_BUTTONS: LazyLock<
+    pub static NONFINAL_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NonFinalNodeButtonF)>,
     > = LazyLock::new(|| {
         vec![
@@ -2792,7 +2793,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlActivityPropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -2802,7 +2803,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -2813,9 +2814,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ActivityParametersChange(
-                    self.parameters_buffer.clone().into(),
-                ),
+                UmlActivityPropChange::ActivityParameters(self.parameters_buffer.clone().into()),
             ));
         }
 
@@ -2825,7 +2824,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::CommentChange(self.comment_buffer.clone().into()),
+                UmlActivityPropChange::Comment(self.comment_buffer.clone().into()),
             ));
         }
     }
@@ -2865,38 +2864,38 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlActivityPropChange::StereotypeChange(stereotype) => {
+                UmlActivityPropChange::Stereotype(stereotype) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::StereotypeChange(model.stereotype.clone()),
+                        UmlActivityPropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                UmlActivityPropChange::NameChange(name) => {
+                UmlActivityPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::NameChange(model.name.clone()),
+                        UmlActivityPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlActivityPropChange::ActivityParametersChange(parameters) => {
+                UmlActivityPropChange::ActivityParameters(parameters) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::ActivityParametersChange(model.parameters.clone()),
+                        UmlActivityPropChange::ActivityParameters(model.parameters.clone()),
                     ));
                     model.parameters = parameters.clone();
                 }
-                UmlActivityPropChange::CommentChange(comment) => {
+                UmlActivityPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::CommentChange(model.comment.clone()),
+                        UmlActivityPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
-                UmlActivityPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                UmlActivityPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::ColorChange(ColorChangeData {
+                        UmlActivityPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
@@ -3083,7 +3082,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityInterruptibleRegionAdapter
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlActivityPropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -3093,7 +3092,7 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityInterruptibleRegionAdapter
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -3117,17 +3116,17 @@ impl PackageAdapter<UmlActivityDomain> for UmlActivityInterruptibleRegionAdapter
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlActivityPropChange::StereotypeChange(stereotype) => {
+                UmlActivityPropChange::Stereotype(stereotype) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::StereotypeChange(model.stereotype.clone()),
+                        UmlActivityPropChange::Stereotype(model.stereotype.clone()),
                     ));
                     model.stereotype = stereotype.clone();
                 }
-                UmlActivityPropChange::NameChange(name) => {
+                UmlActivityPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::NameChange(model.name.clone()),
+                        UmlActivityPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
@@ -3622,7 +3621,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionView {
                     .iter()
                     .filter(|v| uuids.contains(&v.read().uuid))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (1, None)
                     } else if let Some((b, pos)) = self
                         .model
@@ -4137,7 +4136,7 @@ impl UmlActivityPartitionSectionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::StereotypeChange(
+                UmlActivityPropChange::Stereotype(
                     self.temporaries.stereotype_buffer.clone().into(),
                 ),
             ));
@@ -4153,7 +4152,7 @@ impl UmlActivityPartitionSectionView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -4187,7 +4186,7 @@ impl UmlActivityPartitionSectionView {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ColorChange((0, new_color).into()),
+                UmlActivityPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -4739,7 +4738,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (1, None)
                     } else if let Some((b, pos)) =
                         self.model.read().get_element_pos(&element.model_uuid())
@@ -4843,24 +4842,24 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionSectionVie
                     let mut model = self.model.write();
                     affected_models.insert(*model.uuid);
                     match property {
-                        UmlActivityPropChange::StereotypeChange(stereotype) => {
+                        UmlActivityPropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlActivityPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlActivityPropChange::NameChange(name) => {
+                        UmlActivityPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::NameChange(model.name.clone()),
+                                UmlActivityPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlActivityPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlActivityPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ColorChange(ColorChangeData {
+                                UmlActivityPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -5153,7 +5152,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityActionNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlActivityPropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -5163,7 +5162,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityActionNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -5179,7 +5178,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityActionNodeView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlActivityPropChange::ActionKindChange(e),
+                            UmlActivityPropChange::ActionKind(e),
                         ));
                     }
                 }
@@ -5212,7 +5211,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityActionNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ColorChange((0, new_color).into()),
+                UmlActivityPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -5600,31 +5599,31 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityActionNodeView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlActivityPropChange::StereotypeChange(stereotype) => {
+                        UmlActivityPropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlActivityPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlActivityPropChange::NameChange(name) => {
+                        UmlActivityPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::NameChange(model.name.clone()),
+                                UmlActivityPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlActivityPropChange::ActionKindChange(kind) => {
+                        UmlActivityPropChange::ActionKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ActionKindChange(model.kind),
+                                UmlActivityPropChange::ActionKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        UmlActivityPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlActivityPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ColorChange(ColorChangeData {
+                                UmlActivityPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -6173,7 +6172,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityFinalNodeView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlActivityPropChange::FinalNodeKindChange(self.kind_buffer),
+                            UmlActivityPropChange::FinalNodeKind(self.kind_buffer),
                         ));
                     }
                 }
@@ -6406,10 +6405,10 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityFinalNodeView {
                 if uuids.contains(&*self.uuid) {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
-                    if let UmlActivityPropChange::FinalNodeKindChange(kind) = property {
+                    if let UmlActivityPropChange::FinalNodeKind(kind) = property {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlActivityPropChange::FinalNodeKindChange(model.kind),
+                            UmlActivityPropChange::FinalNodeKind(model.kind),
                         ));
                         model.kind = *kind;
                     }
@@ -6582,7 +6581,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityDecisionNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
 
@@ -6825,10 +6824,10 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityDecisionNodeView {
                 if uuids.contains(&*self.uuid) {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
-                    if let UmlActivityPropChange::NameChange(name) = property {
+                    if let UmlActivityPropChange::Name(name) = property {
                         undo_accumulator.push(InsensitiveCommand::PropertyChange(
                             std::iter::once(*self.uuid).collect(),
-                            UmlActivityPropChange::NameChange(model.name.clone()),
+                            UmlActivityPropChange::Name(model.name.clone()),
                         ));
                         model.name = name.clone();
                     }
@@ -7012,7 +7011,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityForkNodeView {
         if ui.checkbox(&mut vertical, "vertical").changed() {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ForkVerticalChange(vertical),
+                UmlActivityPropChange::ForkVertical(vertical),
             ));
         }
 
@@ -7024,7 +7023,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityForkNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ForkLengthChange(length),
+                UmlActivityPropChange::ForkLength(length),
             ));
         }
 
@@ -7229,17 +7228,17 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityForkNodeView {
                 if uuids.contains(&*self.uuid) {
                     affected_models.insert(*self.model.read().uuid);
                     match property {
-                        UmlActivityPropChange::ForkVerticalChange(vertical) => {
+                        UmlActivityPropChange::ForkVertical(vertical) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ForkVerticalChange(self.vertical),
+                                UmlActivityPropChange::ForkVertical(self.vertical),
                             ));
                             self.vertical = *vertical;
                         }
-                        UmlActivityPropChange::ForkLengthChange(length) => {
+                        UmlActivityPropChange::ForkLength(length) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ForkLengthChange(self.longer_side_size),
+                                UmlActivityPropChange::ForkLength(self.longer_side_size),
                             ));
                             self.longer_side_size = *length;
                         }
@@ -7425,7 +7424,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityObjectNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlActivityPropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
 
@@ -7435,7 +7434,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityObjectNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.name_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -7467,7 +7466,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityObjectNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ColorChange((0, new_color).into()),
+                UmlActivityPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -7702,24 +7701,24 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityObjectNodeView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlActivityPropChange::StereotypeChange(stereotype) => {
+                        UmlActivityPropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlActivityPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlActivityPropChange::NameChange(name) => {
+                        UmlActivityPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::NameChange(model.name.clone()),
+                                UmlActivityPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        UmlActivityPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlActivityPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ColorChange(ColorChangeData {
+                                UmlActivityPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
@@ -7927,7 +7926,7 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
 
@@ -7942,7 +7941,7 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlActivityPropChange::EdgeKindChange(self.temporaries.kind_buffer),
+                            UmlActivityPropChange::EdgeKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -7979,17 +7978,17 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                UmlActivityPropChange::NameChange(name) => {
+                UmlActivityPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::NameChange(model.name.clone()),
+                        UmlActivityPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                UmlActivityPropChange::EdgeKindChange(kind) => {
+                UmlActivityPropChange::EdgeKind(kind) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        UmlActivityPropChange::EdgeKindChange(model.kind),
+                        UmlActivityPropChange::EdgeKind(model.kind),
                     ));
                     model.kind = *kind;
                 }
@@ -8203,7 +8202,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::StereotypeChange(self.stereotype_buffer.clone().into()),
+                UmlActivityPropChange::Stereotype(self.stereotype_buffer.clone().into()),
             ));
         }
         if ui
@@ -8212,7 +8211,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::NameChange(self.text_buffer.clone().into()),
+                UmlActivityPropChange::Name(self.text_buffer.clone().into()),
             ));
         }
         self.request_focus = false;
@@ -8249,7 +8248,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlActivityPropChange::NoteAlignChange(Some(tmp_x), None),
+                            UmlActivityPropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -8265,7 +8264,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            UmlActivityPropChange::NoteAlignChange(None, Some(tmp_y)),
+                            UmlActivityPropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -8277,7 +8276,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                UmlActivityPropChange::ColorChange((0, new_color).into()),
+                UmlActivityPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -8593,34 +8592,34 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityNoteView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        UmlActivityPropChange::StereotypeChange(stereotype) => {
+                        UmlActivityPropChange::Stereotype(stereotype) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::StereotypeChange(model.stereotype.clone()),
+                                UmlActivityPropChange::Stereotype(model.stereotype.clone()),
                             ));
                             model.stereotype = stereotype.clone();
                         }
-                        UmlActivityPropChange::NameChange(text) => {
+                        UmlActivityPropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::NameChange(model.text.clone()),
+                                UmlActivityPropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        UmlActivityPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        UmlActivityPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::ColorChange(ColorChangeData {
+                                UmlActivityPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        UmlActivityPropChange::NoteAlignChange(x, y) => {
+                        UmlActivityPropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                UmlActivityPropChange::NoteAlignChange(
+                                UmlActivityPropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

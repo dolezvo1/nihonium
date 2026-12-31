@@ -63,25 +63,25 @@ pub struct NetworkOrdinalMovement {}
 
 #[derive(Clone)]
 pub enum NetworkPropChange {
-    NameChange(Arc<str>),
+    Name(Arc<str>),
 
-    NodeKindChange(NetworkNodeKind),
-    NodeOsChange(NetworkNodeOsFamily),
-    UserKindChange(NetworkUserKind),
-    FileKindChange(NetworkFileKind),
-    LocationKindChange(NetworkLocationKind),
+    NodeKind(NetworkNodeKind),
+    NodeOs(NetworkNodeOsFamily),
+    UserKind(NetworkUserKind),
+    FileKind(NetworkFileKind),
+    LocationKind(NetworkLocationKind),
 
-    AssociationLineTypeChange(NetworkAssociationLineType),
-    AssociationArrowheadTypeChange(/*target?*/ bool, NetworkAssociationArrowheadType),
-    AssociationMultiplicityChange(/*target?*/ bool, Arc<str>),
-    AssociationRoleChange(/*target?*/ bool, Arc<str>),
-    AssociationReadingChange(/*target?*/ bool, Arc<str>),
+    AssociationLineType(NetworkAssociationLineType),
+    AssociationArrowheadType(/*target?*/ bool, NetworkAssociationArrowheadType),
+    AssociationMultiplicity(/*target?*/ bool, Arc<str>),
+    AssociationRole(/*target?*/ bool, Arc<str>),
+    AssociationReading(/*target?*/ bool, Arc<str>),
     FlipMulticonnection(FlipMulticonnection),
 
-    ColorChange(ColorChangeData),
-    CustomImageChange(UFOption<ResourceUuid>),
-    CommentChange(Arc<str>),
-    NoteAlignChange(Option<egui::Align>, Option<egui::Align>),
+    Color(ColorChangeData),
+    CustomImage(UFOption<ResourceUuid>),
+    Comment(Arc<str>),
+    NoteAlign(Option<egui::Align>, Option<egui::Align>),
 }
 
 impl Debug for NetworkPropChange {
@@ -103,7 +103,7 @@ impl TryFrom<&NetworkPropChange> for FlipMulticonnection {
 
 impl From<ColorChangeData> for NetworkPropChange {
     fn from(value: ColorChangeData) -> Self {
-        NetworkPropChange::ColorChange(value)
+        NetworkPropChange::Color(value)
     }
 }
 impl TryFrom<NetworkPropChange> for ColorChangeData {
@@ -111,7 +111,7 @@ impl TryFrom<NetworkPropChange> for ColorChangeData {
 
     fn try_from(value: NetworkPropChange) -> Result<Self, Self::Error> {
         match value {
-            NetworkPropChange::ColorChange(v) => Ok(v),
+            NetworkPropChange::Color(v) => Ok(v),
             _ => Err(()),
         }
     }
@@ -123,17 +123,18 @@ impl TryMerge for NetworkPropChange {
         Self: Sized,
     {
         match (self, newer) {
-            (Self::NameChange(_), newer @ Self::NameChange(_))
-            | (Self::CommentChange(_), newer @ Self::CommentChange(_)) => Some(newer.clone()),
+            (Self::Name(_), newer @ Self::Name(_))
+            | (Self::Comment(_), newer @ Self::Comment(_)) => Some(newer.clone()),
             (
-                Self::AssociationMultiplicityChange(b1, _),
-                newer @ Self::AssociationMultiplicityChange(b2, _),
+                Self::AssociationMultiplicity(b1, _),
+                newer @ Self::AssociationMultiplicity(b2, _),
             )
-            | (Self::AssociationRoleChange(b1, _), newer @ Self::AssociationRoleChange(b2, _))
-            | (
-                Self::AssociationReadingChange(b1, _),
-                newer @ Self::AssociationReadingChange(b2, _),
-            ) if b1 == b2 => Some(newer.clone()),
+            | (Self::AssociationRole(b1, _), newer @ Self::AssociationRole(b2, _))
+            | (Self::AssociationReading(b1, _), newer @ Self::AssociationReading(b2, _))
+                if b1 == b2 =>
+            {
+                Some(newer.clone())
+            }
             _ => None,
         }
     }
@@ -377,7 +378,7 @@ impl DiagramAdapter<NetworkDomain> for NetworkDiagramAdapter {
         ) {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                NetworkPropChange::ColorChange((0, new_color).into()),
+                NetworkPropChange::Color((0, new_color).into()),
             ));
         }
     }
@@ -396,7 +397,7 @@ impl DiagramAdapter<NetworkDomain> for NetworkDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                NetworkPropChange::NameChange(self.buffer.name.clone().into()),
+                NetworkPropChange::Name(self.buffer.name.clone().into()),
             ));
         };
 
@@ -406,7 +407,7 @@ impl DiagramAdapter<NetworkDomain> for NetworkDiagramAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 std::iter::once(*view_uuid).collect(),
-                NetworkPropChange::CommentChange(self.buffer.comment.clone().into()),
+                NetworkPropChange::Comment(self.buffer.comment.clone().into()),
             ));
         }
     }
@@ -426,27 +427,27 @@ impl DiagramAdapter<NetworkDomain> for NetworkDiagramAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                NetworkPropChange::NameChange(name) => {
+                NetworkPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::NameChange(model.name.clone()),
+                        NetworkPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::ColorChange(ColorChangeData {
+                        NetworkPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                NetworkPropChange::CommentChange(comment) => {
+                NetworkPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::CommentChange(model.comment.clone()),
+                        NetworkPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
@@ -1063,13 +1064,14 @@ impl DiagramSettings2<NetworkDomain> for NetworkSettings {
 }
 
 type ElementButtonF = dyn Fn(
-    NetworkElement,
-) -> (
-    NetworkToolStage,
-    NetworkToolStage,
-    PartialNetworkElement,
-    bool,
-);
+        NetworkElement,
+    ) -> (
+        NetworkToolStage,
+        NetworkToolStage,
+        PartialNetworkElement,
+        bool,
+    ) + Send
+    + Sync;
 mod buttons {
     use super::*;
     use std::sync::LazyLock;
@@ -1202,7 +1204,7 @@ mod buttons {
         (stage.clone(), stage, PartialNetworkElement::None, true)
     }
 
-    pub const ELEMENT_BUTTONS: LazyLock<
+    pub static ELEMENT_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static ElementButtonF)>,
     > = LazyLock::new(|| {
         vec![
@@ -2221,7 +2223,7 @@ impl PackageAdapter<NetworkDomain> for NetworkContainerAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                NetworkPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -2232,7 +2234,7 @@ impl PackageAdapter<NetworkDomain> for NetworkContainerAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                NetworkPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
     }
@@ -2254,7 +2256,7 @@ impl PackageAdapter<NetworkDomain> for NetworkContainerAdapter {
         if let Some(e) = pick_custom_image(gdc, ui, &self.custom_image) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CustomImageChange(e),
+                NetworkPropChange::CustomImage(e),
             ));
         }
 
@@ -2275,34 +2277,34 @@ impl PackageAdapter<NetworkDomain> for NetworkContainerAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                NetworkPropChange::NameChange(name) => {
+                NetworkPropChange::Name(name) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::NameChange(model.name.clone()),
+                        NetworkPropChange::Name(model.name.clone()),
                     ));
                     model.name = name.clone();
                 }
-                NetworkPropChange::CommentChange(comment) => {
+                NetworkPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::CommentChange(model.comment.clone()),
+                        NetworkPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
-                NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::ColorChange(ColorChangeData {
+                        NetworkPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.background_color,
                         }),
                     ));
                     self.background_color = *color;
                 }
-                NetworkPropChange::CustomImageChange(ci) => {
+                NetworkPropChange::CustomImage(ci) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::CustomImageChange(self.custom_image),
+                        NetworkPropChange::CustomImage(self.custom_image),
                     ));
                     self.custom_image = *ci;
                 }
@@ -2556,7 +2558,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                NetworkPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -2572,7 +2574,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::NodeKindChange(self.temporaries.kind_buffer),
+                            NetworkPropChange::NodeKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -2593,9 +2595,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::NodeOsChange(
-                                self.temporaries.operating_system_buffer,
-                            ),
+                            NetworkPropChange::NodeOs(self.temporaries.operating_system_buffer),
                         ));
                     }
                 }
@@ -2607,7 +2607,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                NetworkPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -2638,14 +2638,14 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::ColorChange((0, new_color).into()),
+                NetworkPropChange::Color((0, new_color).into()),
             ));
         }
         ui.label("Custom image:");
         if let Some(e) = pick_custom_image(gdc, ui, &self.custom_image) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CustomImageChange(e),
+                NetworkPropChange::CustomImage(e),
             ));
         }
 
@@ -3640,48 +3640,48 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNodeView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        NetworkPropChange::NameChange(name) => {
+                        NetworkPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NameChange(model.name.clone()),
+                                NetworkPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        NetworkPropChange::NodeKindChange(kind) => {
+                        NetworkPropChange::NodeKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NodeKindChange(model.kind),
+                                NetworkPropChange::NodeKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        NetworkPropChange::NodeOsChange(os) => {
+                        NetworkPropChange::NodeOs(os) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NodeOsChange(model.operating_system),
+                                NetworkPropChange::NodeOs(model.operating_system),
                             ));
                             model.operating_system = *os;
                         }
-                        NetworkPropChange::CommentChange(comment) => {
+                        NetworkPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CommentChange(model.comment.clone()),
+                                NetworkPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::ColorChange(ColorChangeData {
+                                NetworkPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        NetworkPropChange::CustomImageChange(ci) => {
+                        NetworkPropChange::CustomImage(ci) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CustomImageChange(self.custom_image),
+                                NetworkPropChange::CustomImage(self.custom_image),
                             ));
                             self.custom_image = *ci;
                         }
@@ -3870,7 +3870,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                NetworkPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -3886,7 +3886,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::UserKindChange(self.temporaries.kind_buffer),
+                            NetworkPropChange::UserKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -3898,7 +3898,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                NetworkPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -3929,14 +3929,14 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::ColorChange((0, new_color).into()),
+                NetworkPropChange::Color((0, new_color).into()),
             ));
         }
         ui.label("Custom image:");
         if let Some(e) = pick_custom_image(gdc, ui, &self.custom_image) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CustomImageChange(e),
+                NetworkPropChange::CustomImage(e),
             ));
         }
 
@@ -4338,41 +4338,41 @@ impl ElementControllerGen2<NetworkDomain> for NetworkUserView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        NetworkPropChange::NameChange(name) => {
+                        NetworkPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NameChange(model.name.clone()),
+                                NetworkPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        NetworkPropChange::UserKindChange(kind) => {
+                        NetworkPropChange::UserKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::UserKindChange(model.kind),
+                                NetworkPropChange::UserKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        NetworkPropChange::CommentChange(comment) => {
+                        NetworkPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CommentChange(model.comment.clone()),
+                                NetworkPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::ColorChange(ColorChangeData {
+                                NetworkPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        NetworkPropChange::CustomImageChange(ci) => {
+                        NetworkPropChange::CustomImage(ci) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CustomImageChange(self.custom_image),
+                                NetworkPropChange::CustomImage(self.custom_image),
                             ));
                             self.custom_image = *ci;
                         }
@@ -4560,7 +4560,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                NetworkPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -4576,7 +4576,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::FileKindChange(self.temporaries.kind_buffer),
+                            NetworkPropChange::FileKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -4588,7 +4588,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                NetworkPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -4619,14 +4619,14 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::ColorChange((0, new_color).into()),
+                NetworkPropChange::Color((0, new_color).into()),
             ));
         }
         ui.label("Custom image:");
         if let Some(e) = pick_custom_image(gdc, ui, &self.custom_image) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CustomImageChange(e),
+                NetworkPropChange::CustomImage(e),
             ));
         }
 
@@ -5023,41 +5023,41 @@ impl ElementControllerGen2<NetworkDomain> for NetworkFileView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        NetworkPropChange::NameChange(name) => {
+                        NetworkPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NameChange(model.name.clone()),
+                                NetworkPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        NetworkPropChange::FileKindChange(kind) => {
+                        NetworkPropChange::FileKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::FileKindChange(model.kind),
+                                NetworkPropChange::FileKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        NetworkPropChange::CommentChange(comment) => {
+                        NetworkPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CommentChange(model.comment.clone()),
+                                NetworkPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::ColorChange(ColorChangeData {
+                                NetworkPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        NetworkPropChange::CustomImageChange(ci) => {
+                        NetworkPropChange::CustomImage(ci) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CustomImageChange(self.custom_image),
+                                NetworkPropChange::CustomImage(self.custom_image),
                             ));
                             self.custom_image = *ci;
                         }
@@ -5236,7 +5236,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::NameChange(self.temporaries.name_buffer.clone().into()),
+                NetworkPropChange::Name(self.temporaries.name_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -5252,7 +5252,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::LocationKindChange(self.temporaries.kind_buffer),
+                            NetworkPropChange::LocationKind(self.temporaries.kind_buffer),
                         ));
                     }
                 }
@@ -5264,7 +5264,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                NetworkPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -5293,7 +5293,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
         if let Some(e) = pick_custom_image(gdc, ui, &self.custom_image) {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CustomImageChange(e),
+                NetworkPropChange::CustomImage(e),
             ));
         }
 
@@ -5657,31 +5657,31 @@ impl ElementControllerGen2<NetworkDomain> for NetworkLocationView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        NetworkPropChange::NameChange(name) => {
+                        NetworkPropChange::Name(name) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NameChange(model.name.clone()),
+                                NetworkPropChange::Name(model.name.clone()),
                             ));
                             model.name = name.clone();
                         }
-                        NetworkPropChange::LocationKindChange(kind) => {
+                        NetworkPropChange::LocationKind(kind) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::LocationKindChange(model.kind),
+                                NetworkPropChange::LocationKind(model.kind),
                             ));
                             model.kind = *kind;
                         }
-                        NetworkPropChange::CommentChange(comment) => {
+                        NetworkPropChange::Comment(comment) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CommentChange(model.comment.clone()),
+                                NetworkPropChange::Comment(model.comment.clone()),
                             ));
                             model.comment = comment.clone();
                         }
-                        NetworkPropChange::CustomImageChange(ci) => {
+                        NetworkPropChange::CustomImage(ci) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::CustomImageChange(self.custom_image),
+                                NetworkPropChange::CustomImage(self.custom_image),
                             ));
                             self.custom_image = *ci;
                         }
@@ -5870,7 +5870,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::AssociationLineTypeChange(
+                            NetworkPropChange::AssociationLineType(
                                 self.temporaries.line_type_buffer,
                             ),
                         ));
@@ -5893,7 +5893,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::AssociationArrowheadTypeChange(
+                            NetworkPropChange::AssociationArrowheadType(
                                 false,
                                 self.temporaries.source_arrowhead_buffer,
                             ),
@@ -5911,7 +5911,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::AssociationMultiplicityChange(
+                NetworkPropChange::AssociationMultiplicity(
                     false,
                     self.temporaries.source_multiplicity_buffer.clone().into(),
                 ),
@@ -5923,7 +5923,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::AssociationRoleChange(
+                NetworkPropChange::AssociationRole(
                     false,
                     self.temporaries.source_role_buffer.clone().into(),
                 ),
@@ -5938,7 +5938,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::AssociationReadingChange(
+                NetworkPropChange::AssociationReading(
                     false,
                     self.temporaries.source_reading_buffer.clone().into(),
                 ),
@@ -5960,7 +5960,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::AssociationArrowheadTypeChange(
+                            NetworkPropChange::AssociationArrowheadType(
                                 true,
                                 self.temporaries.target_arrowhead_buffer,
                             ),
@@ -5978,7 +5978,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::AssociationMultiplicityChange(
+                NetworkPropChange::AssociationMultiplicity(
                     true,
                     self.temporaries.target_multiplicity_buffer.clone().into(),
                 ),
@@ -5990,7 +5990,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::AssociationRoleChange(
+                NetworkPropChange::AssociationRole(
                     true,
                     self.temporaries.target_role_buffer.clone().into(),
                 ),
@@ -6005,7 +6005,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::AssociationReadingChange(
+                NetworkPropChange::AssociationReading(
                     true,
                     self.temporaries.target_reading_buffer.clone().into(),
                 ),
@@ -6018,7 +6018,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::CommentChange(self.temporaries.comment_buffer.clone().into()),
+                NetworkPropChange::Comment(self.temporaries.comment_buffer.clone().into()),
             ));
         }
 
@@ -6035,7 +6035,7 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::ColorChange((0, new_color).into()),
+                NetworkPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -6056,17 +6056,17 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
         if let InsensitiveCommand::PropertyChange(_, property) = command {
             let mut model = self.model.write();
             match property {
-                NetworkPropChange::AssociationLineTypeChange(line_type) => {
+                NetworkPropChange::AssociationLineType(line_type) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::AssociationLineTypeChange(model.line_type),
+                        NetworkPropChange::AssociationLineType(model.line_type),
                     ));
                     model.line_type = *line_type;
                 }
-                NetworkPropChange::AssociationArrowheadTypeChange(t, arrowhead) => {
+                NetworkPropChange::AssociationArrowheadType(t, arrowhead) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::AssociationArrowheadTypeChange(
+                        NetworkPropChange::AssociationArrowheadType(
                             *t,
                             if !t {
                                 model.source_arrowhead
@@ -6081,10 +6081,10 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                         model.target_arrowhead = *arrowhead;
                     }
                 }
-                NetworkPropChange::AssociationMultiplicityChange(t, multiplicity) => {
+                NetworkPropChange::AssociationMultiplicity(t, multiplicity) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::AssociationMultiplicityChange(
+                        NetworkPropChange::AssociationMultiplicity(
                             *t,
                             if !t {
                                 model.source_label_multiplicity.clone()
@@ -6099,10 +6099,10 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                         model.target_label_multiplicity = multiplicity.clone();
                     }
                 }
-                NetworkPropChange::AssociationRoleChange(t, role) => {
+                NetworkPropChange::AssociationRole(t, role) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::AssociationRoleChange(
+                        NetworkPropChange::AssociationRole(
                             *t,
                             if !t {
                                 model.source_label_role.clone()
@@ -6117,10 +6117,10 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                         model.target_label_role = role.clone();
                     }
                 }
-                NetworkPropChange::AssociationReadingChange(t, reading) => {
+                NetworkPropChange::AssociationReading(t, reading) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::AssociationReadingChange(
+                        NetworkPropChange::AssociationReading(
                             *t,
                             if !t {
                                 model.source_label_reading.clone()
@@ -6135,17 +6135,17 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
                         model.target_label_reading = reading.clone();
                     }
                 }
-                NetworkPropChange::CommentChange(comment) => {
+                NetworkPropChange::Comment(comment) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::CommentChange(model.comment.clone()),
+                        NetworkPropChange::Comment(model.comment.clone()),
                     ));
                     model.comment = comment.clone();
                 }
-                NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                     undo_accumulator.push(InsensitiveCommand::PropertyChange(
                         std::iter::once(*view_uuid).collect(),
-                        NetworkPropChange::ColorChange(ColorChangeData {
+                        NetworkPropChange::Color(ColorChangeData {
                             slot: 0,
                             color: self.color,
                         }),
@@ -6409,7 +6409,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::NameChange(self.temporaries.text_buffer.clone().into()),
+                NetworkPropChange::Name(self.temporaries.text_buffer.clone().into()),
             ));
         }
         self.temporaries.request_focus = false;
@@ -6446,7 +6446,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::NoteAlignChange(Some(tmp_x), None),
+                            NetworkPropChange::NoteAlign(Some(tmp_x), None),
                         ));
                     }
                 }
@@ -6462,7 +6462,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNoteView {
                     {
                         commands.push(InsensitiveCommand::PropertyChange(
                             q.selected_views(),
-                            NetworkPropChange::NoteAlignChange(None, Some(tmp_y)),
+                            NetworkPropChange::NoteAlign(None, Some(tmp_y)),
                         ));
                     }
                 }
@@ -6474,7 +6474,7 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNoteView {
         {
             commands.push(InsensitiveCommand::PropertyChange(
                 q.selected_views(),
-                NetworkPropChange::ColorChange((0, new_color).into()),
+                NetworkPropChange::Color((0, new_color).into()),
             ));
         }
 
@@ -6781,27 +6781,27 @@ impl ElementControllerGen2<NetworkDomain> for NetworkNoteView {
                     affected_models.insert(*self.model.read().uuid);
                     let mut model = self.model.write();
                     match property {
-                        NetworkPropChange::NameChange(text) => {
+                        NetworkPropChange::Name(text) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NameChange(model.text.clone()),
+                                NetworkPropChange::Name(model.text.clone()),
                             ));
                             model.text = text.clone();
                         }
-                        NetworkPropChange::ColorChange(ColorChangeData { slot: 0, color }) => {
+                        NetworkPropChange::Color(ColorChangeData { slot: 0, color }) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::ColorChange(ColorChangeData {
+                                NetworkPropChange::Color(ColorChangeData {
                                     slot: 0,
                                     color: self.background_color,
                                 }),
                             ));
                             self.background_color = *color;
                         }
-                        NetworkPropChange::NoteAlignChange(x, y) => {
+                        NetworkPropChange::NoteAlign(x, y) => {
                             undo_accumulator.push(InsensitiveCommand::PropertyChange(
                                 std::iter::once(*self.uuid).collect(),
-                                NetworkPropChange::NoteAlignChange(
+                                NetworkPropChange::NoteAlign(
                                     Some(self.align.x()),
                                     Some(self.align.y()),
                                 ),

@@ -2960,9 +2960,9 @@ impl NhContext {
             fn delete_kind_name(e: &Option<DeleteKind>) -> &str {
                 match e {
                     None => "Ask",
-                    Some(DeleteKind::DeleteView) => "Delete View",
-                    Some(DeleteKind::DeleteModelIfOnlyView) => "Delete Model If Only View",
-                    Some(DeleteKind::DeleteAll) => "Delete All",
+                    Some(DeleteKind::View) => "Delete View",
+                    Some(DeleteKind::ModelIfOnlyView) => "Delete Model If Only View",
+                    Some(DeleteKind::All) => "Delete All",
                 }
             }
             ui.label("Default delete action:");
@@ -2971,9 +2971,9 @@ impl NhContext {
                 .show_ui(ui, |ui| {
                     for e in [
                         None,
-                        Some(DeleteKind::DeleteView),
-                        Some(DeleteKind::DeleteModelIfOnlyView),
-                        Some(DeleteKind::DeleteAll),
+                        Some(DeleteKind::View),
+                        Some(DeleteKind::ModelIfOnlyView),
+                        Some(DeleteKind::All),
                     ] {
                         ui.selectable_value(
                             &mut modifier_settings.default_delete_kind,
@@ -4073,7 +4073,7 @@ impl eframe::App for NhApp {
 
                 let (m1, m2, v) = ac
                     .read()
-                    .calculate_unintended_deletes(uuid, DeleteKind::DeleteAll);
+                    .calculate_unintended_deletes(uuid, DeleteKind::All);
                 let v_no = v.iter().map(|e| e.0).sum::<usize>();
                 if u.is_none() && (m1.len() > 0 || v_no > 0) {
                     self.context.unintended_deletes_data = Some((m1, m2, v));
@@ -4374,7 +4374,7 @@ impl eframe::App for NhApp {
                             ui,
                             "nh-generic-deletemodel-view",
                             SimpleProjectCommand::from(DiagramCommand::DeleteSelectedElements(
-                                Some(DeleteKind::DeleteView),
+                                Some(DeleteKind::View),
                                 None,
                             ))
                         );
@@ -4382,7 +4382,7 @@ impl eframe::App for NhApp {
                             ui,
                             "nh-generic-deletemodel-modelif",
                             SimpleProjectCommand::from(DiagramCommand::DeleteSelectedElements(
-                                Some(DeleteKind::DeleteModelIfOnlyView),
+                                Some(DeleteKind::ModelIfOnlyView),
                                 None,
                             ))
                         );
@@ -4390,7 +4390,7 @@ impl eframe::App for NhApp {
                             ui,
                             "nh-generic-deletemodel-all",
                             SimpleProjectCommand::from(DiagramCommand::DeleteSelectedElements(
-                                Some(DeleteKind::DeleteAll),
+                                Some(DeleteKind::All),
                                 None,
                             ))
                         );
@@ -4947,7 +4947,7 @@ impl eframe::App for NhApp {
                                     commands.push(
                                         SimpleProjectCommand::from(
                                             DiagramCommand::DeleteSelectedElements(
-                                                Some(DeleteKind::DeleteView),
+                                                Some(DeleteKind::View),
                                                 *u,
                                             ),
                                         )
@@ -4955,7 +4955,7 @@ impl eframe::App for NhApp {
                                     );
                                     if k.is_some() {
                                         self.context.modifier_settings.default_delete_kind =
-                                            Some(DeleteKind::DeleteView);
+                                            Some(DeleteKind::View);
                                     }
                                     confirm_modal_change = Some(None);
                                 }
@@ -4966,7 +4966,7 @@ impl eframe::App for NhApp {
                                     commands.push(
                                         SimpleProjectCommand::from(
                                             DiagramCommand::DeleteSelectedElements(
-                                                Some(DeleteKind::DeleteModelIfOnlyView),
+                                                Some(DeleteKind::ModelIfOnlyView),
                                                 *u,
                                             ),
                                         )
@@ -4974,7 +4974,7 @@ impl eframe::App for NhApp {
                                     );
                                     if k.is_some() {
                                         self.context.modifier_settings.default_delete_kind =
-                                            Some(DeleteKind::DeleteModelIfOnlyView);
+                                            Some(DeleteKind::ModelIfOnlyView);
                                     }
                                     confirm_modal_change = Some(None);
                                 }
@@ -4985,7 +4985,7 @@ impl eframe::App for NhApp {
                                     commands.push(
                                         SimpleProjectCommand::from(
                                             DiagramCommand::DeleteSelectedElements(
-                                                Some(DeleteKind::DeleteAll),
+                                                Some(DeleteKind::All),
                                                 *u,
                                             ),
                                         )
@@ -4993,7 +4993,7 @@ impl eframe::App for NhApp {
                                     );
                                     if k.is_some() {
                                         self.context.modifier_settings.default_delete_kind =
-                                            Some(DeleteKind::DeleteAll);
+                                            Some(DeleteKind::All);
                                     }
                                     confirm_modal_change = Some(None);
                                 }

@@ -1217,9 +1217,9 @@ impl std::ops::BitOrAssign for TargettingStatus {
 )]
 pub enum DeleteKind {
     #[default]
-    DeleteView,
-    DeleteModelIfOnlyView,
-    DeleteAll,
+    View,
+    ModelIfOnlyView,
+    All,
 }
 
 #[derive(
@@ -1248,12 +1248,9 @@ pub struct ModifierSettings {
 
 impl ModifierSettings {
     pub fn sort_delete_kinds(&mut self) {
-        self.sorted_delete_kinds[0] = (self.delete_view_modifier, DeleteKind::DeleteView);
-        self.sorted_delete_kinds[1] = (
-            self.delete_model_if_modifier,
-            DeleteKind::DeleteModelIfOnlyView,
-        );
-        self.sorted_delete_kinds[2] = (self.delete_all_modifier, DeleteKind::DeleteAll);
+        self.sorted_delete_kinds[0] = (self.delete_view_modifier, DeleteKind::View);
+        self.sorted_delete_kinds[1] = (self.delete_model_if_modifier, DeleteKind::ModelIfOnlyView);
+        self.sorted_delete_kinds[2] = (self.delete_all_modifier, DeleteKind::All);
         self.sorted_delete_kinds
             .sort_by_key(|e| e.0.map(|e| e.set_bits()).unwrap_or(0));
     }
@@ -1276,9 +1273,9 @@ impl Default for ModifierSettings {
             delete_model_if_modifier: None,
             delete_all_modifier: Some(ModifierKeys::SHIFT),
             sorted_delete_kinds: [
-                (Some(ModifierKeys::SHIFT), DeleteKind::DeleteAll),
-                (None, DeleteKind::DeleteView),
-                (None, DeleteKind::DeleteModelIfOnlyView),
+                (Some(ModifierKeys::SHIFT), DeleteKind::All),
+                (None, DeleteKind::View),
+                (None, DeleteKind::ModelIfOnlyView),
             ],
 
             hold_selection: Some(ModifierKeys::COMMAND),
@@ -1419,7 +1416,7 @@ impl<
     {
         let (msg, count) = match self {
             InsensitiveCommand::DeleteSpecificElements(uuids, b) => {
-                if *b == DeleteKind::DeleteView {
+                if *b == DeleteKind::View {
                     (
                         gdc.get_message("nh-viewcommand-deleteelementsfrom"),
                         uuids.len(),
@@ -2017,12 +2014,12 @@ where
                     .draw_order_foreach(|e| e.extend_models_for(uuids, &mut original_models));
 
                 match delete_kind {
-                    DeleteKind::DeleteView => {
+                    DeleteKind::View => {
                         let model_uuids = self.adapter.model_transitive_closure(original_models);
                         let r = view.read();
                         uuids.extend(model_uuids.iter().flat_map(|m| r.get_view_for(m)));
                     }
-                    DeleteKind::DeleteModelIfOnlyView => {
+                    DeleteKind::ModelIfOnlyView => {
                         let mut view_counts = HashMap::<ModelUuid, Vec<ViewUuid>>::new();
 
                         self.views.draw_order_foreach(|v| {
@@ -2043,7 +2040,7 @@ where
                             uuids.extend(m.iter().flat_map(|m| v.get_view_for(m)))
                         });
                     }
-                    DeleteKind::DeleteAll => {
+                    DeleteKind::All => {
                         *m = self.adapter.model_transitive_closure(original_models);
                         self.views.draw_order_foreach(|v| {
                             uuids.extend(m.iter().flat_map(|m| v.get_view_for(m)))
@@ -3697,7 +3694,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
                     .iter_event_order_pairs()
                     .filter(|e| uuids.contains(&e.0))
                 {
-                    let (b, pos) = if *delete_kind == DeleteKind::DeleteView {
+                    let (b, pos) = if *delete_kind == DeleteKind::View {
                         (0, None)
                     } else if let Some((b, pos)) =
                         self.adapter.get_element_pos(&element.model_uuid())
@@ -4256,7 +4253,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                 ui,
                 "nh-generic-deletemodel-view",
                 SimpleProjectCommand::from(DiagramCommand::DeleteSelectedElements(
-                    Some(DeleteKind::DeleteView,),
+                    Some(DeleteKind::View,),
                     None
                 ))
             );
@@ -4264,7 +4261,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                 ui,
                 "nh-generic-deletemodel-modelif",
                 SimpleProjectCommand::from(DiagramCommand::DeleteSelectedElements(
-                    Some(DeleteKind::DeleteModelIfOnlyView),
+                    Some(DeleteKind::ModelIfOnlyView),
                     None
                 ))
             );
@@ -4272,7 +4269,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                 ui,
                 "nh-generic-deletemodel-all",
                 SimpleProjectCommand::from(DiagramCommand::DeleteSelectedElements(
-                    Some(DeleteKind::DeleteAll),
+                    Some(DeleteKind::All),
                     None
                 ))
             );
@@ -4806,7 +4803,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                                 se.len(),
                                 vec![InsensitiveCommand::DeleteSpecificElements(
                                     se,
-                                    DeleteKind::DeleteAll,
+                                    DeleteKind::All,
                                 )]
                                 .into(),
                             )],
@@ -5126,9 +5123,9 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                         vec![InsensitiveCommand::DeleteSpecificElements(
                             std::iter::once(*view_uuid).collect(),
                             if !including_model {
-                                DeleteKind::DeleteView
+                                DeleteKind::View
                             } else {
-                                DeleteKind::DeleteAll
+                                DeleteKind::All
                             },
                         )],
                         Vec::new(),
