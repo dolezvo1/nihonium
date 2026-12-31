@@ -1864,6 +1864,7 @@ pub trait ElementControllerGen2<DomainT: Domain>:
         c: &mut HashMap<ViewUuid, DomainT::CommonElementViewT>,
         m: &mut HashMap<ModelUuid, DomainT::CommonElementT>,
     );
+    /// Replace references according to given mapprings (should call `deep_copy_relink` on owned child elements)
     fn deep_copy_relink(
         &mut self,
         _c: &HashMap<ViewUuid, DomainT::CommonElementViewT>,
@@ -3511,7 +3512,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
         handled
     }
 
-    fn get_selected_for_clipboard(&self) -> Vec<Box<dyn Any>> {
+    fn get_selected_for_clipboard(&self) -> (usize, Vec<Box<dyn Any>>) {
         let selected = self
             .temporaries
             .flattened_views_status
@@ -3519,17 +3520,20 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
             .filter(|e| e.1.selected())
             .map(|e| *e.0)
             .collect();
-        Self::elements_deep_copy(
+        let (count, tlc) = Self::elements_deep_copy(
             Some(&selected),
             |_| false,
             HashMap::new(),
             self.owned_views
                 .iter_event_order_pairs()
                 .map(|e| (e.0, e.1.clone())),
+        );
+        (
+            count,
+            tlc.into_values()
+                .map(|e| Box::new(e) as Box<dyn Any>)
+                .collect(),
         )
-        .into_values()
-        .map(|e| Box::new(e) as Box<dyn Any>)
-        .collect()
     }
 
     fn elements_deep_copy<VI>(
@@ -3537,7 +3541,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
         view_uuid_present: impl Fn(&ViewUuid) -> bool,
         existing_models: HashMap<ModelUuid, DomainT::CommonElementT>,
         source_views: VI,
-    ) -> HashMap<ViewUuid, DomainT::CommonElementViewT>
+    ) -> (usize, HashMap<ViewUuid, DomainT::CommonElementViewT>)
     where
         VI: Iterator<Item = (ViewUuid, DomainT::CommonElementViewT)>,
     {
@@ -3557,8 +3561,11 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
         for v in top_level_views.values_mut() {
             v.deep_copy_relink(&views, &models);
         }
+        for e in views.values_mut() {
+            e.refresh_buffers();
+        }
 
-        top_level_views
+        (views.len(), top_level_views)
     }
 
     fn head_count(&mut self) {
@@ -3771,6 +3778,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>>
                     .iter_event_order_pairs()
                     .map(|e| (e.0, e.1.clone())),
             )
+            .1
             .into_iter()
             .map(|e| e.1)
             .collect(),
@@ -4794,11 +4802,11 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                     ),
                     DiagramCommand::CutSelectedElements(_) => {
                         let se: HashSet<_> = se!();
-                        let total_elements = se.len();
+                        let (count, contents) = self.get_selected_for_clipboard();
                         (
                             vec![InsensitiveCommand::Macro(
                                 "nh-viewcommand-cutelements".to_owned().into(),
-                                total_elements,
+                                se.len(),
                                 vec![InsensitiveCommand::DeleteSpecificElements(
                                     se,
                                     DeleteKind::DeleteAll,
@@ -4808,8 +4816,8 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                             vec![ProjectCommand::SetClipboard {
                                 diagram_type: self.adapter.diagram_type(),
                                 source_view: *self.uuid,
-                                total_elements,
-                                contents: self.get_selected_for_clipboard().into(),
+                                total_elements: count,
+                                contents: contents.into(),
                             }],
                         )
                     }
@@ -4825,7 +4833,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                         ));
 
                         // Deep copy elements from the clipboard
-                        let unordered_elements = Self::elements_deep_copy(
+                        let (count, unordered_elements) = Self::elements_deep_copy(
                             None,
                             |_| true,
                             HashMap::new(),
@@ -4894,7 +4902,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                             }
                         };
                         let (mut u, mut m) = Default::default();
-                        let (mut a, mut b, mut frm) = Default::default();
+                        let (mut a, mut b, mut c) = Default::default();
                         let mut add_commands = Vec::new();
                         for (_k, mut v) in elements.into_iter() {
                             v.apply_command(
@@ -4905,7 +4913,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                                 &mut u,
                                 &mut m,
                             );
-                            v.head_count(&mut a, &mut b, &mut frm);
+                            v.head_count(&mut a, &mut b, &mut c);
                             add_commands.push(InsensitiveCommand::AddDependency {
                                 target,
                                 bucket: 0,
@@ -4917,7 +4925,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
 
                         local_commands.push(InsensitiveCommand::Macro(
                             "nh-viewcommand-pasteelements".to_owned().into(),
-                            frm.len(),
+                            count,
                             add_commands.into(),
                         ));
 
@@ -4938,14 +4946,14 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                 );
             }
             DiagramCommand::CopySelectedElements => {
-                let se: HashSet<_> = se!();
+                let (count, contents) = self.get_selected_for_clipboard();
                 return (
                     Vec::new(),
                     vec![ProjectCommand::SetClipboard {
                         diagram_type: self.adapter.diagram_type(),
                         source_view: *self.uuid,
-                        total_elements: se.len(),
-                        contents: self.get_selected_for_clipboard().into(),
+                        total_elements: count,
+                        contents: contents.into(),
                     }],
                 );
             }
