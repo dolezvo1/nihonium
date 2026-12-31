@@ -336,7 +336,7 @@ impl RdfDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone(), 0, idx));
                         } else {
                             r(e, uuids, undo);
                         }
@@ -349,7 +349,7 @@ impl RdfDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*self.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                undo.push((*self.uuid, e.clone(), 0, idx));
             } else {
                 r(e, uuids, undo);
             }
@@ -368,17 +368,15 @@ impl RdfDiagram {
             return Err(element);
         }
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element_unsafe(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -424,7 +422,7 @@ impl ContainerModel for RdfDiagram {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -549,17 +547,15 @@ impl RdfGraph {
             return Err(element);
         }
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -595,7 +591,7 @@ impl ContainerModel for RdfGraph {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None

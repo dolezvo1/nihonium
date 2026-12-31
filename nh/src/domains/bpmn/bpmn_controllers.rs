@@ -1490,9 +1490,7 @@ mod buttons {
     use super::*;
 
     fn nonfinal_edge(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_sequence_nonfinal() else {
-            return None;
-        };
+        let m = m.as_sequence_nonfinal()?;
         Some((
             BpmnToolStage::SequenceEdgeStart {
                 kind: BpmnSequenceEdgeKind::Normal,
@@ -1507,9 +1505,7 @@ mod buttons {
         ))
     }
     fn nonfinal_intermediateevent(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_sequence_nonfinal() else {
-            return None;
-        };
+        let m = m.as_sequence_nonfinal()?;
         let ts = BpmnToolStage::IntermediateEvent {
             kind: BpmnEventKind::Message,
             subkind: BpmnIntermediateEventKind::Throwing,
@@ -1519,9 +1515,7 @@ mod buttons {
         Some((ts.clone(), ts, PartialBpmnElement::None, true))
     }
     fn nonfinal_endevent(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_sequence_nonfinal() else {
-            return None;
-        };
+        let m = m.as_sequence_nonfinal()?;
         let ts = BpmnToolStage::EndEvent {
             kind: BpmnEventKind::Message,
             name: "".to_owned(),
@@ -1531,9 +1525,7 @@ mod buttons {
     }
 
     fn nonfinal_task(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_sequence_nonfinal() else {
-            return None;
-        };
+        let m = m.as_sequence_nonfinal()?;
         let ts = BpmnToolStage::Task {
             name: "task".to_owned(),
             kind: BpmnTaskKind::Unspecified,
@@ -1544,9 +1536,7 @@ mod buttons {
         Some((ts.clone(), ts, PartialBpmnElement::None, true))
     }
     fn nonfinal_subprocess(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_sequence_nonfinal() else {
-            return None;
-        };
+        let m = m.as_sequence_nonfinal()?;
         let ts = BpmnToolStage::SubprocessStart {
             kind: BpmnSubprocessKind::Subprocess,
             name: "subprocess".to_owned(),
@@ -1555,9 +1545,7 @@ mod buttons {
         Some((ts.clone(), ts, PartialBpmnElement::None, true))
     }
     fn nonfinal_gateway(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_sequence_nonfinal() else {
-            return None;
-        };
+        let m = m.as_sequence_nonfinal()?;
         let ts = BpmnToolStage::Gateway {
             kind: BpmnGatewayKind::Exclusive,
             condition: "".to_owned(),
@@ -1583,9 +1571,7 @@ mod buttons {
         });
 
     fn messageable_message(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_messageable() else {
-            return None;
-        };
+        let m = m.as_messageable()?;
         Some((
             BpmnToolStage::MessageEdgeStart {
                 kind: BpmnMessageEdgeKind::Unspecified,
@@ -1604,9 +1590,7 @@ mod buttons {
         LazyCell::new(|| vec![vec![("M", &messageable_message as &ElementButtonF)]]);
 
     fn associable_edge(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_associable() else {
-            return None;
-        };
+        let m = m.as_associable()?;
         Some((
             BpmnToolStage::AssociationStart,
             BpmnToolStage::AssociationEnd,
@@ -1619,9 +1603,7 @@ mod buttons {
     }
 
     fn associable_data(m: BpmnElement) -> ElementButtonFResult {
-        let Some(m) = m.as_associable() else {
-            return None;
-        };
+        let m = m.as_associable()?;
         let ts = BpmnToolStage::Data {
             kind: BpmnDataKind::UnspecifiedObject,
             is_collection: false,
@@ -3642,7 +3624,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
-                        !self.temporaries.all_children_status.get(e).is_some()
+                        !self.temporaries.all_children_status.contains_key(e)
                             && !if self.temporaries.highlight.selected {
                                 ehc.all_elements
                                     .get(e)
@@ -3708,7 +3690,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                             ),
                         },
                         |e| {
-                            !self.temporaries.all_children_status.get(e).is_some()
+                            !self.temporaries.all_children_status.contains_key(e)
                                 && !ehc
                                     .all_elements
                                     .get(e)
@@ -4394,7 +4376,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolView {
                 commands.push(InsensitiveCommand::AddDependency {
                     target: *self.uuid,
                     bucket: 0,
-                    position: Some(idx.try_into().unwrap()),
+                    position: Some(idx),
                     element: BpmnElementOrVertex::Element(sibling.1.into()),
                     into_model: true,
                 });
@@ -4880,8 +4862,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolView {
                                 &mut u,
                                 &mut m,
                             );
-                            self.swimlane_views
-                                .insert(view_pos.try_into().unwrap(), view.clone());
+                            self.swimlane_views.insert(view_pos, view.clone());
                         }
                     }
                 }
@@ -9701,8 +9682,8 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<BpmnElementView>>,
-        _targets: &Vec<Ending<BpmnElementView>>,
+        _sources: &[Ending<BpmnElementView>],
+        _targets: &[Ending<BpmnElementView>],
     ) {
         let model = self.model.read();
 
@@ -10006,8 +9987,8 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<BpmnElementView>>,
-        _targets: &Vec<Ending<BpmnElementView>>,
+        _sources: &[Ending<BpmnElementView>],
+        _targets: &[Ending<BpmnElementView>],
     ) {
         let model = self.model.read();
 
@@ -10169,8 +10150,8 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnAssociationAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<BpmnElementView>>,
-        _targets: &Vec<Ending<BpmnElementView>>,
+        _sources: &[Ending<BpmnElementView>],
+        _targets: &[Ending<BpmnElementView>],
     ) {
         let model = self.model.read();
 

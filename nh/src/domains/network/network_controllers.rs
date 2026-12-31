@@ -6158,8 +6158,8 @@ impl MulticonnectionAdapter<NetworkDomain> for NetworkAssociationAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<NetworkElementView>>,
-        _targets: &Vec<Ending<NetworkElementView>>,
+        _sources: &[Ending<NetworkElementView>],
+        _targets: &[Ending<NetworkElementView>],
     ) {
         let model = self.model.read();
 

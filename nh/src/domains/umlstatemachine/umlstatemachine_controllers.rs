@@ -3068,7 +3068,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                 commands.push(InsensitiveCommand::AddDependency {
                     target: *self.uuid,
                     bucket: 0,
-                    position: Some(idx.try_into().unwrap()),
+                    position: Some(idx),
                     element: UmlStateMachineElementOrVertex::Element(sibling.1.into()),
                     into_model: true,
                 });
@@ -3107,7 +3107,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                 commands.push(InsensitiveCommand::AddDependency {
                     target: *self.uuid,
                     bucket: 0,
-                    position: Some(idx.try_into().unwrap()),
+                    position: Some(idx),
                     element: UmlStateMachineElementOrVertex::Element(sibling.1.into()),
                     into_model: true,
                 });
@@ -3891,8 +3891,7 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                                 &mut u,
                                 &mut m,
                             );
-                            self.region_views
-                                .insert(view_pos.try_into().unwrap(), view.clone());
+                            self.region_views.insert(view_pos, view.clone());
                         }
                     }
                 }
@@ -6741,8 +6740,8 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineEdgeAdapte
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlStateMachineElementView>>,
-        _targets: &Vec<Ending<UmlStateMachineElementView>>,
+        _sources: &[Ending<UmlStateMachineElementView>],
+        _targets: &[Ending<UmlStateMachineElementView>],
     ) {
         let model = self.model.read();
 
@@ -7550,8 +7549,8 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineNoteLinkAd
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlStateMachineElementView>>,
-        _targets: &Vec<Ending<UmlStateMachineElementView>>,
+        _sources: &[Ending<UmlStateMachineElementView>],
+        _targets: &[Ending<UmlStateMachineElementView>],
     ) {
         let model = self.model.read();
 

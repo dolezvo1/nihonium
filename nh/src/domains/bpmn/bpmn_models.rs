@@ -715,17 +715,15 @@ impl BpmnDiagram {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element_unsafe(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -750,7 +748,7 @@ impl BpmnDiagram {
                                 *w.uuid,
                                 e.clone().into(),
                                 BpmnSubprocess::ATTACHED_EVENTS_BUCKET,
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.clone().into(), uuids, undo);
@@ -767,7 +765,7 @@ impl BpmnDiagram {
                                 *w.uuid,
                                 e.clone().into(),
                                 BpmnSubprocess::STANDALONE_ELEMENTS_BUCKET,
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.clone().into(), uuids, undo);
@@ -780,7 +778,7 @@ impl BpmnDiagram {
                                 *w.uuid,
                                 e.clone().into(),
                                 BpmnSubprocess::ATTACHED_EVENTS_BUCKET,
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.clone().into(), uuids, undo);
@@ -798,7 +796,7 @@ impl BpmnDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.swimlanes.iter().enumerate() {
                         if uuids.contains(&e.read().uuid) {
-                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -809,7 +807,7 @@ impl BpmnDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -826,7 +824,7 @@ impl BpmnDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                undo.push((*self.uuid, e.clone().into(), 0, idx));
             } else {
                 r(&e.clone().into(), uuids, undo);
             }
@@ -875,7 +873,7 @@ impl ContainerModel for BpmnDiagram {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -1049,11 +1047,9 @@ impl BpmnTask {
         if (bucket == 0 || bucket == BpmnSubprocess::ATTACHED_EVENTS_BUCKET)
             && let BpmnElement::BoundaryIntermediateEvent(event) = element
         {
-            let pos = position
-                .map(|e| e.try_into().unwrap())
-                .unwrap_or(self.attached_events.len());
+            let pos = position.unwrap_or(self.attached_events.len());
             self.attached_events.insert(pos, event);
-            Ok(pos.try_into().unwrap())
+            Ok(pos)
         } else {
             Err(element)
         }
@@ -1063,10 +1059,7 @@ impl BpmnTask {
         for (idx, e) in self.attached_events.iter().enumerate() {
             if *e.read().uuid == *uuid {
                 self.attached_events.remove(idx);
-                return Some((
-                    BpmnSubprocess::ATTACHED_EVENTS_BUCKET,
-                    idx.try_into().unwrap(),
-                ));
+                return Some((BpmnSubprocess::ATTACHED_EVENTS_BUCKET, idx));
             }
         }
         None
@@ -1100,10 +1093,7 @@ impl ContainerModel for BpmnTask {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.attached_events.iter().enumerate() {
             if *e.read().uuid() == *uuid {
-                return Some((
-                    BpmnSubprocess::ATTACHED_EVENTS_BUCKET,
-                    idx.try_into().unwrap(),
-                ));
+                return Some((BpmnSubprocess::ATTACHED_EVENTS_BUCKET, idx));
             }
         }
         None
@@ -1208,19 +1198,15 @@ impl BpmnSubprocess {
         if (bucket == 0 || bucket == Self::STANDALONE_ELEMENTS_BUCKET)
             && let Some(s) = element.as_standalone()
         {
-            let pos = position
-                .map(|e| e.try_into().unwrap())
-                .unwrap_or(self.contained_elements.len());
+            let pos = position.unwrap_or(self.contained_elements.len());
             self.contained_elements.insert(pos, s);
-            Ok(pos.try_into().unwrap())
+            Ok(pos)
         } else if (bucket == 0 || bucket == Self::ATTACHED_EVENTS_BUCKET)
             && let BpmnElement::BoundaryIntermediateEvent(event) = element
         {
-            let pos = position
-                .map(|e| e.try_into().unwrap())
-                .unwrap_or(self.attached_events.len());
+            let pos = position.unwrap_or(self.attached_events.len());
             self.attached_events.insert(pos, event);
-            Ok(pos.try_into().unwrap())
+            Ok(pos)
         } else {
             Err(element)
         }
@@ -1230,13 +1216,13 @@ impl BpmnSubprocess {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((Self::STANDALONE_ELEMENTS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::STANDALONE_ELEMENTS_BUCKET, idx));
             }
         }
         for (idx, e) in self.attached_events.iter().enumerate() {
             if *e.read().uuid == *uuid {
                 self.attached_events.remove(idx);
-                return Some((Self::ATTACHED_EVENTS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::ATTACHED_EVENTS_BUCKET, idx));
             }
         }
         None
@@ -1278,12 +1264,12 @@ impl ContainerModel for BpmnSubprocess {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((Self::STANDALONE_ELEMENTS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::STANDALONE_ELEMENTS_BUCKET, idx));
             }
         }
         for (idx, e) in self.attached_events.iter().enumerate() {
             if *e.read().uuid() == *uuid {
-                return Some((Self::ATTACHED_EVENTS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::ATTACHED_EVENTS_BUCKET, idx));
             }
         }
         None
@@ -1768,7 +1754,7 @@ impl BpmnPool {
                 .find(|e| *e.1.read().uuid() == *element)
         {
             let e = self.swimlanes.remove(idx);
-            self.swimlanes.insert(target_pos.try_into().unwrap(), e);
+            self.swimlanes.insert(target_pos, e);
         }
     }
 
@@ -1785,18 +1771,16 @@ impl BpmnPool {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.swimlanes.len());
+        let pos = position.unwrap_or(self.swimlanes.len());
         self.swimlanes.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
 
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.swimlanes.iter().enumerate() {
             if *e.read().uuid() == *uuid {
                 self.swimlanes.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -1833,7 +1817,7 @@ impl ContainerModel for BpmnPool {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.swimlanes.iter().enumerate() {
             if *e.read().uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -1904,18 +1888,16 @@ impl BpmnPoolSwimlane {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
 
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -1952,7 +1934,7 @@ impl ContainerModel for BpmnPoolSwimlane {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None

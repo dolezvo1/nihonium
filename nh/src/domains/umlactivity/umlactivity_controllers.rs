@@ -3327,7 +3327,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionView {
                 commands.push(InsensitiveCommand::AddDependency {
                     target: *self.uuid,
                     bucket: 0,
-                    position: Some(idx.try_into().unwrap()),
+                    position: Some(idx),
                     element: UmlActivityElementOrVertex::Element(sibling.1.into()),
                     into_model: true,
                 });
@@ -3783,8 +3783,7 @@ impl ElementControllerGen2<UmlActivityDomain> for UmlActivityPartitionView {
                                 &mut u,
                                 &mut m,
                             );
-                            self.section_views
-                                .insert(view_pos.try_into().unwrap(), view.clone());
+                            self.section_views.insert(view_pos, view.clone());
                         }
                     }
                 }
@@ -8000,8 +7999,8 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlActivityElementView>>,
-        _targets: &Vec<Ending<UmlActivityElementView>>,
+        _sources: &[Ending<UmlActivityElementView>],
+        _targets: &[Ending<UmlActivityElementView>],
     ) {
         let model = self.model.read();
 
@@ -8812,8 +8811,8 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityNoteLinkAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlActivityElementView>>,
-        _targets: &Vec<Ending<UmlActivityElementView>>,
+        _sources: &[Ending<UmlActivityElementView>],
+        _targets: &[Ending<UmlActivityElementView>],
     ) {
         let model = self.model.read();
 

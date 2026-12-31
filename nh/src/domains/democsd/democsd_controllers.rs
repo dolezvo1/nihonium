@@ -200,7 +200,7 @@ impl ControllerAdapter<DemoCsdDomain> for DemoCsdControllerAdapter {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone(), 0, idx));
                         } else {
                             r(e, uuids, undo);
                         }
@@ -225,7 +225,7 @@ impl ControllerAdapter<DemoCsdDomain> for DemoCsdControllerAdapter {
         let mut w = self.model.write();
         for (idx, e) in w.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                undo.push((*w.uuid, e.clone(), 0, idx));
             } else {
                 r(e, uuids, undo);
             }
@@ -2779,9 +2779,10 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
                 {
                     let model_uuid = *self.model_uuid();
                     let tx_model_uuid = *tx.read().model_uuid();
-                    if let Some(_) = diagram_model
+                    if diagram_model
                         .write()
                         .remove_element_from(model_uuid, &tx_model_uuid)
+                        .is_some()
                     {
                         undo_accumulator.push(InsensitiveCommand::AddDependency {
                             target: *self.uuid,
@@ -2803,7 +2804,7 @@ impl ElementControllerGen2<DemoCsdDomain> for DemoCsdTransactorView {
                     && uuids.contains(&*e.read().uuid)
                 {
                     let model_uuid = e.read().model_uuid();
-                    if let Some(_) = self.model.write().get_element_pos(&model_uuid) {
+                    if self.model.write().get_element_pos(&model_uuid).is_some() {
                         undo_accumulator.push(InsensitiveCommand::AddDependency {
                             target: *self.uuid,
                             bucket: 0,
@@ -3719,8 +3720,8 @@ impl MulticonnectionAdapter<DemoCsdDomain> for DemoCsdLinkAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoCsdElementView>>,
-        _targets: &Vec<Ending<DemoCsdElementView>>,
+        _sources: &[Ending<DemoCsdElementView>],
+        _targets: &[Ending<DemoCsdElementView>],
     ) {
         let model = self.model.read();
 

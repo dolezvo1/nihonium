@@ -2773,8 +2773,8 @@ impl MulticonnectionAdapter<RdfDomain> for RdfPredicateAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<RdfElementView>>,
-        _targets: &Vec<Ending<RdfElementView>>,
+        _sources: &[Ending<RdfElementView>],
+        _targets: &[Ending<RdfElementView>],
     ) {
         let model = self.model.read();
 

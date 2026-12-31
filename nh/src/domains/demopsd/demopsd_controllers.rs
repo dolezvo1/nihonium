@@ -299,7 +299,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone(), 0, idx));
                         } else {
                             r(e, uuids, undo);
                         }
@@ -318,7 +318,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                                 } else {
                                     DemoPsdTransaction::BEFORE_EXECUTOR_BUCKET
                                 },
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.state.clone().into(), uuids, undo);
@@ -346,7 +346,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                                 } else {
                                     DemoPsdTransaction::AFTER_EXECUTOR_BUCKET
                                 },
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.state.clone().into(), uuids, undo);
@@ -364,7 +364,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
         let mut w = self.model.write();
         for (idx, e) in w.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                undo.push((*w.uuid, e.clone(), 0, idx));
             } else {
                 r(e, uuids, undo);
             }
@@ -2191,7 +2191,7 @@ impl DemoPsdTransactionView {
         };
 
         (
-            (current_state_idx as usize).try_into().unwrap(),
+            (current_state_idx as usize),
             egui::Rect::from_min_size(
                 egui::Pos2::new(selected_state_start_x, start_y),
                 egui::Vec2::new(selected_state_width, Self::MIN_SIZE.y / 2.0),
@@ -3031,16 +3031,12 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
 
                             if !after {
                                 let view_pos = view_pos(&self.before_views);
-                                self.before_views.insert(
-                                    view_pos.try_into().unwrap(),
-                                    DemoPsdStateViewInfo { view: e, executor },
-                                );
+                                self.before_views
+                                    .insert(view_pos, DemoPsdStateViewInfo { view: e, executor });
                             } else {
                                 let view_pos = view_pos(&self.after_views);
-                                self.after_views.insert(
-                                    view_pos.try_into().unwrap(),
-                                    DemoPsdStateViewInfo { view: e, executor },
-                                );
+                                self.after_views
+                                    .insert(view_pos, DemoPsdStateViewInfo { view: e, executor });
                             }
                         }
                     }
@@ -4689,8 +4685,8 @@ impl MulticonnectionAdapter<DemoPsdDomain> for DemoPsdLinkAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoPsdElementView>>,
-        _targets: &Vec<Ending<DemoPsdElementView>>,
+        _sources: &[Ending<DemoPsdElementView>],
+        _targets: &[Ending<DemoPsdElementView>],
     ) {
         let model = self.model.read();
 

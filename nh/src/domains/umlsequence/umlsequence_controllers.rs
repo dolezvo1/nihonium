@@ -2673,7 +2673,7 @@ impl UmlSequenceDiagramView {
             };
 
         (
-            (selected_lifeline_idx as usize).try_into().unwrap(),
+            (selected_lifeline_idx as usize),
             egui::Rect::from_min_size(
                 egui::Pos2::new(selected_lifeline_start_x, self.bounds_rect.min.y),
                 egui::Vec2::new(selected_lifeline_width, self.bounds_rect.height()),
@@ -2714,7 +2714,7 @@ impl UmlSequenceDiagramView {
                 nearest_before = Some(max_y);
             }
             if min_y > pos.y && nearest_after.is_none_or(|e| e > min_y) {
-                insertion_index = Some(idx.try_into().unwrap());
+                insertion_index = Some(idx);
                 nearest_after = Some(min_y);
             }
         }
@@ -3370,7 +3370,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
-                        !self.temporaries.all_elements.get(e).is_some()
+                        !self.temporaries.all_elements.contains_key(e)
                             && !if self.temporaries.highlight.selected {
                                 ehc.all_elements
                                     .get(e)
@@ -3436,7 +3436,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                             ),
                         },
                         |e| {
-                            !self.temporaries.all_elements.get(e).is_some()
+                            !self.temporaries.all_elements.contains_key(e)
                                 && !ehc
                                     .all_elements
                                     .get(e)
@@ -3764,8 +3764,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                                 }
                                 view_pos
                             };
-                            self.lifeline_views
-                                .insert(view_pos.try_into().unwrap(), view.clone());
+                            self.lifeline_views.insert(view_pos, view.clone());
                         }
                     }
                     if (*bucket == 0 || *bucket == HORIZONTALS_BUCKET)
@@ -3826,8 +3825,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                                 }
                                 view_pos
                             };
-                            self.horizontal_element_views
-                                .insert(view_pos.try_into().unwrap(), view);
+                            self.horizontal_element_views.insert(view_pos, view);
                         }
                     }
                     if (*bucket == 0 || *bucket == NONDIAGRAM_STANDALONE_BUCKET)
@@ -4996,8 +4994,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentVie
                                 }
                                 view_pos
                             };
-                            self.sections
-                                .insert(view_pos.try_into().unwrap(), view.clone());
+                            self.sections.insert(view_pos, view.clone());
                         }
                     }
                 }
@@ -5705,8 +5702,7 @@ impl UmlSequenceCombinedFragmentSectionView {
                                 }
                                 view_pos
                             };
-                            self.horizontal_element_views
-                                .insert(view_pos.try_into().unwrap(), view.clone());
+                            self.horizontal_element_views.insert(view_pos, view.clone());
                         }
                     }
                 }
@@ -5848,7 +5844,7 @@ impl UmlSequenceCombinedFragmentSectionView {
                 nearest_before = Some(max_y);
             }
             if min_y > pos.y && nearest_after.is_none_or(|e| e > min_y) {
-                insertion_index = Some(idx.try_into().unwrap());
+                insertion_index = Some(idx);
                 nearest_after = Some(min_y);
             }
         }
@@ -9405,8 +9401,8 @@ impl MulticonnectionAdapter<UmlSequenceDomain> for UmlSequenceNoteLinkAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlSequenceElementView>>,
-        _targets: &Vec<Ending<UmlSequenceElementView>>,
+        _sources: &[Ending<UmlSequenceElementView>],
+        _targets: &[Ending<UmlSequenceElementView>],
     ) {
         let model = self.model.read();
 

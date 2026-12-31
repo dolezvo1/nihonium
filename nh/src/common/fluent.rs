@@ -7,9 +7,9 @@ pub const AVAILABLE_LANGUAGES: &[(LanguageIdentifier, &str)] = &[
 ];
 
 pub fn create_fluent_bundle(
-    desired_languages: &Vec<LanguageIdentifier>,
+    desired_languages: &[LanguageIdentifier],
 ) -> Result<FluentBundle<FluentResource>, String> {
-    let mut bundle = FluentBundle::new(desired_languages.clone());
+    let mut bundle = FluentBundle::new(desired_languages.to_owned());
 
     for l in desired_languages.iter().rev() {
         let Some((_, s)) = AVAILABLE_LANGUAGES.iter().find(|e| e.0 == *l) else {

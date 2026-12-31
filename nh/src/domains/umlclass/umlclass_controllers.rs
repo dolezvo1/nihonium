@@ -6627,8 +6627,8 @@ impl<P: UmlClassProfile> ElementControllerGen2<UmlClassDomain<P>> for UmlClassVi
             .selected_text(self.render_style.as_str())
             .show_ui(ui, |ui| {
                 for e in std::iter::once(UmlClassRenderStyle::Class).chain(
-                    Some(UmlClassRenderStyle::StickFigure)
-                        .filter(|_| P::allows_class_rendering_as_stick_figure()),
+                    P::allows_class_rendering_as_stick_figure()
+                        .then_some(UmlClassRenderStyle::StickFigure),
                 ) {
                     if ui
                         .selectable_value(&mut render_style_buffer, e, e.as_str())
@@ -8715,8 +8715,8 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
     }
     fn refresh_buffers(
         &mut self,
-        sources: &Vec<Ending<UmlClassElementView<P>>>,
-        targets: &Vec<Ending<UmlClassElementView<P>>>,
+        sources: &[Ending<UmlClassElementView<P>>],
+        targets: &[Ending<UmlClassElementView<P>>],
     ) {
         let model = self.model.read();
 
@@ -9064,8 +9064,8 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlClassElementView<P>>>,
-        _targets: &Vec<Ending<UmlClassElementView<P>>>,
+        _sources: &[Ending<UmlClassElementView<P>>],
+        _targets: &[Ending<UmlClassElementView<P>>],
     ) {
         let model = self.model.read();
 
@@ -9678,8 +9678,8 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlClassElementView<P>>>,
-        _targets: &Vec<Ending<UmlClassElementView<P>>>,
+        _sources: &[Ending<UmlClassElementView<P>>],
+        _targets: &[Ending<UmlClassElementView<P>>],
     ) {
         let model = self.model.read();
 
@@ -10074,8 +10074,8 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>>
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlClassElementView<P>>>,
-        _targets: &Vec<Ending<UmlClassElementView<P>>>,
+        _sources: &[Ending<UmlClassElementView<P>>],
+        _targets: &[Ending<UmlClassElementView<P>>],
     ) {
         let model = self.model.read();
 
@@ -10924,8 +10924,8 @@ impl<P: UmlClassProfile> MulticonnectionAdapter<UmlClassDomain<P>> for UmlClassN
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<UmlClassElementView<P>>>,
-        _targets: &Vec<Ending<UmlClassElementView<P>>>,
+        _sources: &[Ending<UmlClassElementView<P>>],
+        _targets: &[Ending<UmlClassElementView<P>>],
     ) {
         let model = self.model.read();
 

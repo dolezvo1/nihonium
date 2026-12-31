@@ -961,7 +961,7 @@ pub trait DiagramView2<DomainT: Domain>: DiagramView {
     fn translate_diagram_command(
         &mut self,
         command: DiagramCommand,
-        clipboard: &Vec<Box<dyn Any>>,
+        clipboard: &[Box<dyn Any>],
     ) -> (
         Vec<
             InsensitiveCommand<
@@ -1144,7 +1144,7 @@ pub trait DiagramController: Any + NhContextSerialize {
         &mut self,
         uuid: &ViewUuid,
         command: DiagramCommand,
-        clipboard: &Vec<Box<dyn Any>>,
+        clipboard: &[Box<dyn Any>],
         project_commands: &mut Vec<ProjectCommand>,
         affected_models: &mut HashSet<ModelUuid>,
     );
@@ -2881,7 +2881,7 @@ where
         &mut self,
         uuid: &ViewUuid,
         command: DiagramCommand,
-        clipboard: &Vec<Box<dyn Any>>,
+        clipboard: &[Box<dyn Any>],
         project_commands: &mut Vec<ProjectCommand>,
         affected_models: &mut HashSet<ModelUuid>,
     ) {
@@ -4749,7 +4749,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
     fn translate_diagram_command(
         &mut self,
         command: DiagramCommand,
-        clipboard: &Vec<Box<dyn Any>>,
+        clipboard: &[Box<dyn Any>],
     ) -> (
         Vec<
             InsensitiveCommand<

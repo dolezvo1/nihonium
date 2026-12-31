@@ -501,17 +501,15 @@ impl UmlStateMachineDiagram {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element_unsafe(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -532,7 +530,7 @@ impl UmlStateMachineDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -544,7 +542,7 @@ impl UmlStateMachineDiagram {
 
                     for (idx, e) in w.internal_transitions.iter().enumerate() {
                         if uuids.contains(&e.read().uuid) {
-                            undo.push((*w.uuid, e.clone().into(), 1, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone().into(), 1, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -554,7 +552,7 @@ impl UmlStateMachineDiagram {
 
                     for (idx, e) in w.regions.iter().enumerate() {
                         if uuids.contains(&e.read().uuid) {
-                            undo.push((*w.uuid, e.clone().into(), 2, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone().into(), 2, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -565,7 +563,7 @@ impl UmlStateMachineDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -578,7 +576,7 @@ impl UmlStateMachineDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                undo.push((*self.uuid, e.clone().into(), 0, idx));
             } else {
                 r(&e.clone().into(), uuids, undo);
             }
@@ -627,7 +625,7 @@ impl ContainerModel for UmlStateMachineDiagram {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -799,17 +797,15 @@ impl UmlStateMachine {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -846,7 +842,7 @@ impl ContainerModel for UmlStateMachine {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -941,7 +937,7 @@ impl UmlStateMachineCompositeState {
                 .find(|e| *e.1.read().uuid() == *element)
         {
             let e = self.regions.remove(idx);
-            self.regions.insert(target_pos.try_into().unwrap(), e);
+            self.regions.insert(target_pos, e);
         }
 
         if within == Self::REGIONS_BUCKET
@@ -952,7 +948,7 @@ impl UmlStateMachineCompositeState {
                 .find(|e| *e.1.read().uuid() == *element)
         {
             let e = self.regions.remove(idx);
-            self.regions.insert(target_pos.try_into().unwrap(), e);
+            self.regions.insert(target_pos, e);
         }
     }
 
@@ -966,20 +962,16 @@ impl UmlStateMachineCompositeState {
             0 | Self::INTERNAL_TRANSITIONS_BUCKET
                 if let UmlStateMachineElement::InternalTransition(element) = element =>
             {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.internal_transitions.len());
+                let pos = position.unwrap_or(self.internal_transitions.len());
                 self.internal_transitions.insert(pos, element);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             0 | Self::REGIONS_BUCKET
                 if let UmlStateMachineElement::CompositeStateRegion(element) = element =>
             {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.regions.len());
+                let pos = position.unwrap_or(self.regions.len());
                 self.regions.insert(pos, element);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             _ => Err(element),
         }
@@ -988,13 +980,13 @@ impl UmlStateMachineCompositeState {
         for (idx, e) in self.internal_transitions.iter().enumerate() {
             if *e.read().uuid() == *uuid {
                 self.internal_transitions.remove(idx);
-                return Some((Self::INTERNAL_TRANSITIONS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::INTERNAL_TRANSITIONS_BUCKET, idx));
             }
         }
         for (idx, e) in self.regions.iter().enumerate() {
             if *e.read().uuid() == *uuid {
                 self.regions.remove(idx);
-                return Some((Self::REGIONS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::REGIONS_BUCKET, idx));
             }
         }
         None
@@ -1036,12 +1028,12 @@ impl ContainerModel for UmlStateMachineCompositeState {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.internal_transitions.iter().enumerate() {
             if *e.read().uuid() == *uuid {
-                return Some((Self::INTERNAL_TRANSITIONS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::INTERNAL_TRANSITIONS_BUCKET, idx));
             }
         }
         for (idx, e) in self.regions.iter().enumerate() {
             if *e.read().uuid() == *uuid {
-                return Some((Self::REGIONS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::REGIONS_BUCKET, idx));
             }
         }
         None
@@ -1112,17 +1104,15 @@ impl UmlStateMachineCompositeStateRegion {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -1159,7 +1149,7 @@ impl ContainerModel for UmlStateMachineCompositeStateRegion {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None

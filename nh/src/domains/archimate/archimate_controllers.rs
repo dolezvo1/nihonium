@@ -4235,8 +4235,8 @@ impl MulticonnectionAdapter<ArchiMateDomain> for ArchiMateRelationshipAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<ArchiMateElementView>>,
-        _targets: &Vec<Ending<ArchiMateElementView>>,
+        _sources: &[Ending<ArchiMateElementView>],
+        _targets: &[Ending<ArchiMateElementView>],
     ) {
         let model = self.model.read();
 

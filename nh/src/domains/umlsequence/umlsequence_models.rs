@@ -581,17 +581,15 @@ impl UmlSequenceDiagramBoard {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.elements.len());
+        let pos = position.unwrap_or(self.elements.len());
         self.elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element_safe(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -613,12 +611,7 @@ impl UmlSequenceDiagramBoard {
 
                     for (idx, e) in w.vertical_elements.iter().enumerate() {
                         if uuids.contains(&e.read().uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().into(),
-                                VERTICALS_BUCKET,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), VERTICALS_BUCKET, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -628,12 +621,7 @@ impl UmlSequenceDiagramBoard {
 
                     for (idx, e) in w.horizontal_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().into(),
-                                HORIZONTALS_BUCKET,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), HORIZONTALS_BUCKET, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -646,7 +634,7 @@ impl UmlSequenceDiagramBoard {
                                 *w.uuid,
                                 e.clone().into(),
                                 NONDIAGRAM_STANDALONE_BUCKET,
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.clone().into(), uuids, undo);
@@ -659,12 +647,7 @@ impl UmlSequenceDiagramBoard {
                     if w.sections.iter().any(|e| !uuids.contains(&e.read().uuid)) {
                         for (idx, e) in w.sections.iter().enumerate() {
                             if uuids.contains(&e.read().uuid()) {
-                                undo.push((
-                                    *w.uuid,
-                                    e.clone().into(),
-                                    HORIZONTALS_BUCKET,
-                                    idx.try_into().unwrap(),
-                                ));
+                                undo.push((*w.uuid, e.clone().into(), HORIZONTALS_BUCKET, idx));
                             } else {
                                 r(&e.clone().into(), uuids, undo);
                             }
@@ -676,12 +659,7 @@ impl UmlSequenceDiagramBoard {
                     let mut w = inner.write();
                     for (idx, e) in w.horizontal_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().into(),
-                                HORIZONTALS_BUCKET,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), HORIZONTALS_BUCKET, idx));
                         } else {
                             r(&e.clone().into(), uuids, undo);
                         }
@@ -699,7 +677,7 @@ impl UmlSequenceDiagramBoard {
 
         for (idx, e) in self.elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
+                undo.push((*self.uuid, e.clone().into(), 0, idx));
             } else {
                 r(&e.clone().into(), uuids, undo);
             }
@@ -748,7 +726,7 @@ impl ContainerModel for UmlSequenceDiagramBoard {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -900,8 +878,7 @@ impl UmlSequenceDiagram {
                 .find(|e| *e.1.read().uuid() == *element)
             {
                 let e = self.vertical_elements.remove(idx);
-                self.vertical_elements
-                    .insert(target_pos.try_into().unwrap(), e);
+                self.vertical_elements.insert(target_pos, e);
             }
         } else if within == HORIZONTALS_BUCKET
             && let Some((idx, _e)) = self
@@ -911,8 +888,7 @@ impl UmlSequenceDiagram {
                 .find(|e| *e.1.uuid() == *element)
         {
             let e = self.horizontal_elements.remove(idx);
-            self.horizontal_elements
-                .insert(target_pos.try_into().unwrap(), e);
+            self.horizontal_elements.insert(target_pos, e);
         }
     }
 
@@ -924,27 +900,21 @@ impl UmlSequenceDiagram {
     ) -> Result<PositionNoT, UmlSequenceElement> {
         match bucket {
             0 | VERTICALS_BUCKET if let UmlSequenceElement::Lifeline(element) = element => {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.vertical_elements.len());
+                let pos = position.unwrap_or(self.vertical_elements.len());
                 self.vertical_elements.insert(pos, element);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             0 | HORIZONTALS_BUCKET if let Some(element) = element.clone().as_horizontal() => {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.horizontal_elements.len());
+                let pos = position.unwrap_or(self.horizontal_elements.len());
                 self.horizontal_elements.insert(pos, element);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             0 | NONDIAGRAM_STANDALONE_BUCKET
                 if let Some(element) = element.clone().as_nondiagram_standalone() =>
             {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.standalone_elements.len());
+                let pos = position.unwrap_or(self.standalone_elements.len());
                 self.standalone_elements.insert(pos, element);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             _ => Err(element),
         }
@@ -953,19 +923,19 @@ impl UmlSequenceDiagram {
         for (idx, e) in self.vertical_elements.iter().enumerate() {
             if *e.read().uuid == *uuid {
                 self.vertical_elements.remove(idx);
-                return Some((VERTICALS_BUCKET, idx.try_into().unwrap()));
+                return Some((VERTICALS_BUCKET, idx));
             }
         }
         for (idx, e) in self.horizontal_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.horizontal_elements.remove(idx);
-                return Some((HORIZONTALS_BUCKET, idx.try_into().unwrap()));
+                return Some((HORIZONTALS_BUCKET, idx));
             }
         }
         for (idx, e) in self.standalone_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.standalone_elements.remove(idx);
-                return Some((NONDIAGRAM_STANDALONE_BUCKET, idx.try_into().unwrap()));
+                return Some((NONDIAGRAM_STANDALONE_BUCKET, idx));
             }
         }
         None
@@ -1014,17 +984,17 @@ impl ContainerModel for UmlSequenceDiagram {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.vertical_elements.iter().enumerate() {
             if *e.read().uuid == *uuid {
-                return Some((VERTICALS_BUCKET, idx.try_into().unwrap()));
+                return Some((VERTICALS_BUCKET, idx));
             }
         }
         for (idx, e) in self.horizontal_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((HORIZONTALS_BUCKET, idx.try_into().unwrap()));
+                return Some((HORIZONTALS_BUCKET, idx));
             }
         }
         for (idx, e) in self.standalone_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((NONDIAGRAM_STANDALONE_BUCKET, idx.try_into().unwrap()));
+                return Some((NONDIAGRAM_STANDALONE_BUCKET, idx));
             }
         }
         None
@@ -1299,12 +1269,12 @@ impl UmlSequenceCombinedFragmentKind {
     }
 
     pub fn takes_argument(&self) -> bool {
-        match self {
+        matches!(
+            self,
             UmlSequenceCombinedFragmentKind::Loop
-            | UmlSequenceCombinedFragmentKind::Ignore
-            | UmlSequenceCombinedFragmentKind::Consider => true,
-            _ => false,
-        }
+                | UmlSequenceCombinedFragmentKind::Ignore
+                | UmlSequenceCombinedFragmentKind::Consider
+        )
     }
 }
 
@@ -1404,7 +1374,7 @@ impl UmlSequenceCombinedFragment {
                 .find(|e| *e.1.read().uuid() == *element)
         {
             let e = self.sections.remove(idx);
-            self.sections.insert(target_pos.try_into().unwrap(), e);
+            self.sections.insert(target_pos, e);
         }
     }
 
@@ -1421,17 +1391,15 @@ impl UmlSequenceCombinedFragment {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.sections.len());
+        let pos = position.unwrap_or(self.sections.len());
         self.sections.insert(pos, section);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.sections.iter().enumerate() {
             if *e.read().uuid() == *uuid {
                 self.sections.remove(idx);
-                return Some((HORIZONTALS_BUCKET, idx.try_into().unwrap()));
+                return Some((HORIZONTALS_BUCKET, idx));
             }
         }
         None
@@ -1467,7 +1435,7 @@ impl ContainerModel for UmlSequenceCombinedFragment {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.sections.iter().enumerate() {
             if *e.read().uuid() == *uuid {
-                return Some((HORIZONTALS_BUCKET, idx.try_into().unwrap()));
+                return Some((HORIZONTALS_BUCKET, idx));
             }
         }
         None
@@ -1545,8 +1513,7 @@ impl UmlSequenceCombinedFragmentSection {
                 .find(|e| *e.1.uuid() == *element)
         {
             let e = self.horizontal_elements.remove(idx);
-            self.horizontal_elements
-                .insert(target_pos.try_into().unwrap(), e);
+            self.horizontal_elements.insert(target_pos, e);
         }
     }
 
@@ -1563,17 +1530,15 @@ impl UmlSequenceCombinedFragmentSection {
             return Err(element);
         };
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.horizontal_elements.len());
+        let pos = position.unwrap_or(self.horizontal_elements.len());
         self.horizontal_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.horizontal_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.horizontal_elements.remove(idx);
-                return Some((HORIZONTALS_BUCKET, idx.try_into().unwrap()));
+                return Some((HORIZONTALS_BUCKET, idx));
             }
         }
         None
@@ -1609,7 +1574,7 @@ impl ContainerModel for UmlSequenceCombinedFragmentSection {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.horizontal_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((HORIZONTALS_BUCKET, idx.try_into().unwrap()));
+                return Some((HORIZONTALS_BUCKET, idx));
             }
         }
         None

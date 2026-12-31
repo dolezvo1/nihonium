@@ -253,8 +253,8 @@ pub trait MulticonnectionAdapter<DomainT: Domain>:
     );
     fn refresh_buffers(
         &mut self,
-        sources: &Vec<Ending<DomainT::CommonElementViewT>>,
-        targets: &Vec<Ending<DomainT::CommonElementViewT>>,
+        sources: &[Ending<DomainT::CommonElementViewT>],
+        targets: &[Ending<DomainT::CommonElementViewT>],
     );
 
     fn deep_copy_init(
@@ -397,7 +397,7 @@ where
         fn a<'a>(
             color: egui::Color32,
             central_point: (ViewUuid, egui::Pos2),
-            points: &'a Vec<(ViewUuid, egui::Pos2)>,
+            points: &'a [(ViewUuid, egui::Pos2)],
             ad: &ArrowData,
         ) -> (
             canvas::ArrowheadType,

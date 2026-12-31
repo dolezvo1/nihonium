@@ -601,7 +601,7 @@ where
                         inner: translated_bounds,
                     };
                     let coerced_pos = ehc.snap_manager.coerce(translated_real_shape, |e| {
-                        !self.all_children_status.get(e).is_some()
+                        !self.all_children_status.contains_key(e)
                             && !if self.highlight.selected {
                                 ehc.all_elements
                                     .get(e)
@@ -667,7 +667,7 @@ where
                             ),
                         },
                         |e| {
-                            !self.all_children_status.get(e).is_some()
+                            !self.all_children_status.contains_key(e)
                                 && !ehc
                                     .all_elements
                                     .get(e)

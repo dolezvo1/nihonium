@@ -372,17 +372,15 @@ impl DemoPsdDiagram {
             return Err(element);
         }
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element_unsafe(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -428,7 +426,7 @@ impl ContainerModel for DemoPsdDiagram {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -566,17 +564,15 @@ impl DemoPsdPackage {
             return Err(element);
         }
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -612,7 +608,7 @@ impl ContainerModel for DemoPsdPackage {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -731,7 +727,7 @@ impl DemoPsdTransaction {
             .find(|e| *e.1.state.uuid() == *element)
         {
             let e = self.before.remove(idx);
-            self.before.insert(pos.try_into().unwrap(), e);
+            self.before.insert(pos, e);
         }
         if let Some((idx, _e)) = self
             .after
@@ -740,7 +736,7 @@ impl DemoPsdTransaction {
             .find(|e| *e.1.state.uuid() == *element)
         {
             let e = self.after.remove(idx);
-            self.after.insert(pos.try_into().unwrap(), e);
+            self.after.insert(pos, e);
         }
     }
 
@@ -771,18 +767,14 @@ impl DemoPsdTransaction {
                 _ => unreachable!(),
             };
             if !after {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.before.len());
+                let pos = position.unwrap_or(self.before.len());
                 self.before
                     .insert(pos, DemoPsdStateInfo { state, executor });
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             } else {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.after.len());
+                let pos = position.unwrap_or(self.after.len());
                 self.after.insert(pos, DemoPsdStateInfo { state, executor });
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
         } else {
             Err(element)
@@ -799,7 +791,7 @@ impl DemoPsdTransaction {
                     } else {
                         Self::BEFORE_EXECUTOR_BUCKET
                     },
-                    idx.try_into().unwrap(),
+                    idx,
                 ));
             }
         }
@@ -819,7 +811,7 @@ impl DemoPsdTransaction {
                     } else {
                         Self::AFTER_EXECUTOR_BUCKET
                     },
-                    idx.try_into().unwrap(),
+                    idx,
                 ));
             }
         }
@@ -876,7 +868,7 @@ impl ContainerModel for DemoPsdTransaction {
                     } else {
                         Self::BEFORE_EXECUTOR_BUCKET
                     },
-                    idx.try_into().unwrap(),
+                    idx,
                 ));
             }
         }
@@ -893,7 +885,7 @@ impl ContainerModel for DemoPsdTransaction {
                     } else {
                         Self::AFTER_EXECUTOR_BUCKET
                     },
-                    idx.try_into().unwrap(),
+                    idx,
                 ));
             }
         }

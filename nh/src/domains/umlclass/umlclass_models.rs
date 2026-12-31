@@ -503,17 +503,15 @@ impl UmlClassDiagram {
             return Err(element);
         }
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element_unsafe(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -534,7 +532,7 @@ impl UmlClassDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone(), 0, idx));
                         } else {
                             r(e, uuids, undo);
                         }
@@ -552,7 +550,7 @@ impl UmlClassDiagram {
                                 *w.uuid,
                                 e.clone().into(),
                                 UmlClass::PROPERTIES_BUCKET,
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.clone().into(), uuids, undo);
@@ -565,7 +563,7 @@ impl UmlClassDiagram {
                                 *w.uuid,
                                 e.clone().into(),
                                 UmlClass::OPERATIONS_BUCKET,
-                                idx.try_into().unwrap(),
+                                idx,
                             ));
                         } else {
                             r(&e.clone().into(), uuids, undo);
@@ -585,7 +583,7 @@ impl UmlClassDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*self.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                undo.push((*self.uuid, e.clone(), 0, idx));
             } else {
                 r(e, uuids, undo);
             }
@@ -634,7 +632,7 @@ impl ContainerModel for UmlClassDiagram {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -880,17 +878,15 @@ impl UmlClassPackage {
             return Err(element);
         }
 
-        let pos = position
-            .map(|e| e.try_into().unwrap())
-            .unwrap_or(self.contained_elements.len());
+        let pos = position.unwrap_or(self.contained_elements.len());
         self.contained_elements.insert(pos, element);
-        Ok(pos.try_into().unwrap())
+        Ok(pos)
     }
     fn remove_element(&mut self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
                 self.contained_elements.remove(idx);
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -926,7 +922,7 @@ impl ContainerModel for UmlClassPackage {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if *e.uuid() == *uuid {
-                return Some((0, idx.try_into().unwrap()));
+                return Some((0, idx));
             }
         }
         None
@@ -1324,7 +1320,7 @@ impl UmlClass {
                 .find(|e| *e.1.read().uuid() == *element)
             {
                 let e = self.properties.remove(idx);
-                self.properties.insert(target_pos.try_into().unwrap(), e);
+                self.properties.insert(target_pos, e);
             }
         } else if within == Self::OPERATIONS_BUCKET
             && let Some((idx, _e)) = self
@@ -1334,7 +1330,7 @@ impl UmlClass {
                 .find(|e| *e.1.read().uuid() == *element)
         {
             let e = self.operations.remove(idx);
-            self.operations.insert(target_pos.try_into().unwrap(), e);
+            self.operations.insert(target_pos, e);
         }
     }
 
@@ -1347,19 +1343,15 @@ impl UmlClass {
         if (bucket == 0 || bucket == Self::PROPERTIES_BUCKET)
             && let UmlClassElement::Property(p) = element
         {
-            let pos = position
-                .map(|e| e.try_into().unwrap())
-                .unwrap_or(self.properties.len());
+            let pos = position.unwrap_or(self.properties.len());
             self.properties.insert(pos, p);
-            Ok(pos.try_into().unwrap())
+            Ok(pos)
         } else if (bucket == 0 || bucket == Self::OPERATIONS_BUCKET)
             && let UmlClassElement::Operation(o) = element
         {
-            let pos = position
-                .map(|e| e.try_into().unwrap())
-                .unwrap_or(self.operations.len());
+            let pos = position.unwrap_or(self.operations.len());
             self.operations.insert(pos, o);
-            Ok(pos.try_into().unwrap())
+            Ok(pos)
         } else {
             Err(element)
         }
@@ -1368,13 +1360,13 @@ impl UmlClass {
         for (idx, e) in self.properties.iter().enumerate() {
             if *e.read().uuid == *uuid {
                 self.properties.remove(idx);
-                return Some((Self::PROPERTIES_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::PROPERTIES_BUCKET, idx));
             }
         }
         for (idx, e) in self.operations.iter().enumerate() {
             if *e.read().uuid == *uuid {
                 self.operations.remove(idx);
-                return Some((Self::OPERATIONS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::OPERATIONS_BUCKET, idx));
             }
         }
         None
@@ -1412,12 +1404,12 @@ impl ContainerModel for UmlClass {
     fn get_element_pos(&self, uuid: &ModelUuid) -> Option<(BucketNoT, PositionNoT)> {
         for (idx, e) in self.properties.iter().enumerate() {
             if *e.read().uuid == *uuid {
-                return Some((Self::PROPERTIES_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::PROPERTIES_BUCKET, idx));
             }
         }
         for (idx, e) in self.operations.iter().enumerate() {
             if *e.read().uuid == *uuid {
-                return Some((Self::OPERATIONS_BUCKET, idx.try_into().unwrap()));
+                return Some((Self::OPERATIONS_BUCKET, idx));
             }
         }
         None
@@ -1592,18 +1584,14 @@ impl UmlClassGeneralization {
     ) -> Result<PositionNoT, UmlClassElement> {
         match bucket {
             MULTICONNECTION_SOURCE_BUCKET if let UmlClassElement::Class(c) = element => {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.sources.len());
+                let pos = position.unwrap_or(self.sources.len());
                 self.sources.insert(pos, c);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             MULTICONNECTION_TARGET_BUCKET if let UmlClassElement::Class(c) = element => {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.targets.len());
+                let pos = position.unwrap_or(self.targets.len());
                 self.targets.insert(pos, c);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             _ => Err(element),
         }
@@ -1613,7 +1601,7 @@ impl UmlClassGeneralization {
             for (idx, e) in self.sources.iter().enumerate() {
                 if *e.read().uuid == *uuid {
                     self.sources.remove(idx);
-                    return Some((MULTICONNECTION_SOURCE_BUCKET, idx.try_into().unwrap()));
+                    return Some((MULTICONNECTION_SOURCE_BUCKET, idx));
                 }
             }
         }
@@ -1621,7 +1609,7 @@ impl UmlClassGeneralization {
             for (idx, e) in self.targets.iter().enumerate() {
                 if *e.read().uuid == *uuid {
                     self.targets.remove(idx);
-                    return Some((MULTICONNECTION_TARGET_BUCKET, idx.try_into().unwrap()));
+                    return Some((MULTICONNECTION_TARGET_BUCKET, idx));
                 }
             }
         }
@@ -1973,18 +1961,14 @@ impl UmlUseCaseGeneralization {
     ) -> Result<PositionNoT, UmlClassElement> {
         match bucket {
             MULTICONNECTION_SOURCE_BUCKET if let UmlClassElement::UseCase(c) = element => {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.sources.len());
+                let pos = position.unwrap_or(self.sources.len());
                 self.sources.insert(pos, c);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             MULTICONNECTION_TARGET_BUCKET if let UmlClassElement::UseCase(c) = element => {
-                let pos = position
-                    .map(|e| e.try_into().unwrap())
-                    .unwrap_or(self.targets.len());
+                let pos = position.unwrap_or(self.targets.len());
                 self.targets.insert(pos, c);
-                Ok(pos.try_into().unwrap())
+                Ok(pos)
             }
             _ => Err(element),
         }
@@ -1994,7 +1978,7 @@ impl UmlUseCaseGeneralization {
             for (idx, e) in self.sources.iter().enumerate() {
                 if *e.read().uuid == *uuid {
                     self.sources.remove(idx);
-                    return Some((MULTICONNECTION_SOURCE_BUCKET, idx.try_into().unwrap()));
+                    return Some((MULTICONNECTION_SOURCE_BUCKET, idx));
                 }
             }
         }
@@ -2002,7 +1986,7 @@ impl UmlUseCaseGeneralization {
             for (idx, e) in self.targets.iter().enumerate() {
                 if *e.read().uuid == *uuid {
                     self.targets.remove(idx);
-                    return Some((MULTICONNECTION_TARGET_BUCKET, idx.try_into().unwrap()));
+                    return Some((MULTICONNECTION_TARGET_BUCKET, idx));
                 }
             }
         }

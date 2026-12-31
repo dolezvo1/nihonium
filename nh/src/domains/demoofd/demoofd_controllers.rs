@@ -236,7 +236,7 @@ impl ControllerAdapter<DemoOfdDomain> for DemoOfdControllerAdapter {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                            undo.push((*w.uuid, e.clone(), 0, idx));
                         } else {
                             r(e, uuids, undo);
                         }
@@ -265,7 +265,7 @@ impl ControllerAdapter<DemoOfdDomain> for DemoOfdControllerAdapter {
         let mut w = self.model.write();
         for (idx, e) in w.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((*w.uuid, e.clone(), 0, idx.try_into().unwrap()));
+                undo.push((*w.uuid, e.clone(), 0, idx));
             } else {
                 r(e, uuids, undo);
             }
@@ -4069,8 +4069,8 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPropertyTypeAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoOfdElementView>>,
-        _targets: &Vec<Ending<DemoOfdElementView>>,
+        _sources: &[Ending<DemoOfdElementView>],
+        _targets: &[Ending<DemoOfdElementView>],
     ) {
         let model = self.model.read();
 
@@ -4284,8 +4284,8 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdSpecializationAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoOfdElementView>>,
-        _targets: &Vec<Ending<DemoOfdElementView>>,
+        _sources: &[Ending<DemoOfdElementView>],
+        _targets: &[Ending<DemoOfdElementView>],
     ) {
         let model = self.model.read();
 
@@ -4543,8 +4543,8 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdAggregationAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoOfdElementView>>,
-        _targets: &Vec<Ending<DemoOfdElementView>>,
+        _sources: &[Ending<DemoOfdElementView>],
+        _targets: &[Ending<DemoOfdElementView>],
     ) {
         let model = self.model.read();
 
@@ -4745,8 +4745,8 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdPrecedenceAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoOfdElementView>>,
-        _targets: &Vec<Ending<DemoOfdElementView>>,
+        _sources: &[Ending<DemoOfdElementView>],
+        _targets: &[Ending<DemoOfdElementView>],
     ) {
         let model = self.model.read();
 
@@ -4990,8 +4990,8 @@ impl MulticonnectionAdapter<DemoOfdDomain> for DemoOfdExclusionAdapter {
     }
     fn refresh_buffers(
         &mut self,
-        _sources: &Vec<Ending<DemoOfdElementView>>,
-        _targets: &Vec<Ending<DemoOfdElementView>>,
+        _sources: &[Ending<DemoOfdElementView>],
+        _targets: &[Ending<DemoOfdElementView>],
     ) {
         let model = self.model.read();
 

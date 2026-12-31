@@ -606,57 +606,55 @@ fn validate_structure(
 
     // Subtyping and identity providers validation
     fn valid_direct_subtyping(child: &str, parent: &str) -> bool {
-        match (child, parent) {
+        matches!(
+            (child, parent),
             (
                 ontouml_models::KIND
-                | ontouml_models::COLLECTIVE
-                | ontouml_models::QUANTITY
-                | ontouml_models::RELATOR
-                | ontouml_models::QUALITY
-                | ontouml_models::MODE
-                | ontouml_models::CATEGORY
-                | ontouml_models::MIXIN,
+                    | ontouml_models::COLLECTIVE
+                    | ontouml_models::QUANTITY
+                    | ontouml_models::RELATOR
+                    | ontouml_models::QUALITY
+                    | ontouml_models::MODE
+                    | ontouml_models::CATEGORY
+                    | ontouml_models::MIXIN,
                 ontouml_models::CATEGORY | ontouml_models::MIXIN,
-            ) => true,
-            (
+            ) | (
                 ontouml_models::SUBKIND | ontouml_models::ROLE,
                 ontouml_models::KIND
-                | ontouml_models::SUBKIND
-                | ontouml_models::COLLECTIVE
-                | ontouml_models::QUANTITY
-                | ontouml_models::RELATOR
-                | ontouml_models::CATEGORY
-                | ontouml_models::MIXIN
-                | ontouml_models::MODE
-                | ontouml_models::QUALITY,
-            ) => true,
-            (
+                    | ontouml_models::SUBKIND
+                    | ontouml_models::COLLECTIVE
+                    | ontouml_models::QUANTITY
+                    | ontouml_models::RELATOR
+                    | ontouml_models::CATEGORY
+                    | ontouml_models::MIXIN
+                    | ontouml_models::MODE
+                    | ontouml_models::QUALITY,
+            ) | (
                 ontouml_models::PHASE,
                 ontouml_models::KIND
-                | ontouml_models::SUBKIND
-                | ontouml_models::COLLECTIVE
-                | ontouml_models::QUANTITY
-                | ontouml_models::RELATOR
-                | ontouml_models::MIXIN
-                | ontouml_models::MODE
-                | ontouml_models::QUALITY
-                | ontouml_models::PHASE
-                | ontouml_models::PHASE_MIXIN,
-            ) => true,
-            (ontouml_models::ROLE, ontouml_models::ROLE | ontouml_models::ROLE_MIXIN) => true,
-            (
+                    | ontouml_models::SUBKIND
+                    | ontouml_models::COLLECTIVE
+                    | ontouml_models::QUANTITY
+                    | ontouml_models::RELATOR
+                    | ontouml_models::MIXIN
+                    | ontouml_models::MODE
+                    | ontouml_models::QUALITY
+                    | ontouml_models::PHASE
+                    | ontouml_models::PHASE_MIXIN,
+            ) | (
+                ontouml_models::ROLE,
+                ontouml_models::ROLE | ontouml_models::ROLE_MIXIN
+            ) | (
                 ontouml_models::PHASE_MIXIN,
                 ontouml_models::MIXIN | ontouml_models::PHASE_MIXIN | ontouml_models::CATEGORY,
-            ) => true,
-            (
+            ) | (
                 ontouml_models::ROLE_MIXIN,
                 ontouml_models::MIXIN
-                | ontouml_models::ROLE_MIXIN
-                | ontouml_models::CATEGORY
-                | ontouml_models::PHASE_MIXIN,
-            ) => true,
-            _ => false,
-        }
+                    | ontouml_models::ROLE_MIXIN
+                    | ontouml_models::CATEGORY
+                    | ontouml_models::PHASE_MIXIN,
+            )
+        )
     }
     fn is_identity_provider(s: &str) -> bool {
         [
@@ -1284,27 +1282,27 @@ enum AntiPatternType {
 }
 
 fn is_rigid(stereotype: &str) -> bool {
-    match stereotype {
+    matches!(
+        stereotype,
         ontouml_models::KIND
-        | ontouml_models::SUBKIND
-        | ontouml_models::COLLECTIVE
-        | ontouml_models::QUANTITY
-        | ontouml_models::RELATOR
-        | ontouml_models::CATEGORY
-        | ontouml_models::MODE
-        | ontouml_models::QUALITY => true,
-        _ => false,
-    }
+            | ontouml_models::SUBKIND
+            | ontouml_models::COLLECTIVE
+            | ontouml_models::QUANTITY
+            | ontouml_models::RELATOR
+            | ontouml_models::CATEGORY
+            | ontouml_models::MODE
+            | ontouml_models::QUALITY
+    )
 }
 
 fn is_anti_rigid(stereotype: &str) -> bool {
-    match stereotype {
+    matches!(
+        stereotype,
         ontouml_models::ROLE
-        | ontouml_models::PHASE
-        | ontouml_models::PHASE_MIXIN
-        | ontouml_models::ROLE_MIXIN => true,
-        _ => false,
-    }
+            | ontouml_models::PHASE
+            | ontouml_models::PHASE_MIXIN
+            | ontouml_models::ROLE_MIXIN
+    )
 }
 
 // BinOver (Binary Relation between Overlapping Types)

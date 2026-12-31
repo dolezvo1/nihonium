@@ -3574,7 +3574,7 @@ impl NhApp {
             .map(|e| (e.type_indentifier.to_owned(), e.deserializer))
             .collect();
 
-        let languages_order = common::fluent::AVAILABLE_LANGUAGES
+        let languages_order: Vec<_> = common::fluent::AVAILABLE_LANGUAGES
             .iter()
             .map(|e| e.0.clone())
             .collect();

@@ -246,7 +246,7 @@ impl NhProjectSerialization {
         project_meta: &ProjectMeta,
         sources_root: &str,
         new_diagram_no_counter: usize,
-        hierarchy: &Vec<HierarchyNode>,
+        hierarchy: &[HierarchyNode],
         global_colors: &ColorBundle,
         diagram_controllers: &HashMap<ViewUuid, ERef<dyn DiagramController>>,
         resources: &HashMap<ResourceUuid, (String, Vec<u8>)>,
