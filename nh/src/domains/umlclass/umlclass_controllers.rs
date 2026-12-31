@@ -117,8 +117,8 @@ impl StereotypeController for UnrestrictedStereotypeController {
 }
 
 #[derive(Clone, Default)]
-pub struct UmlClassNullProfile;
-impl UmlClassProfile for UmlClassNullProfile {
+pub struct UmlClassStandardProfile;
+impl UmlClassProfile for UmlClassStandardProfile {
     fn diagram_type() -> &'static str {
         "umlclass"
     }
@@ -343,10 +343,10 @@ pub struct UmlClassControllerAdapter {
     model: ERef<UmlClassDiagram>,
 }
 
-impl ControllerAdapter<UmlClassDomain<UmlClassNullProfile>> for UmlClassControllerAdapter {
+impl ControllerAdapter<UmlClassDomain<UmlClassStandardProfile>> for UmlClassControllerAdapter {
     type DiagramViewT = DiagramControllerGen2<
-        UmlClassDomain<UmlClassNullProfile>,
-        UmlClassDiagramAdapter<UmlClassNullProfile>,
+        UmlClassDomain<UmlClassStandardProfile>,
+        UmlClassDiagramAdapter<UmlClassStandardProfile>,
     >;
 
     fn model(&self) -> ERef<UmlClassDiagram> {
@@ -895,7 +895,7 @@ impl CustomTab for PlantUmlTab {
 fn new_controlller(
     model: ERef<UmlClassDiagram>,
     name: String,
-    elements: Vec<UmlClassElementView<UmlClassNullProfile>>,
+    elements: Vec<UmlClassElementView<UmlClassStandardProfile>>,
 ) -> (ViewUuid, ERef<dyn DiagramController>) {
     let uuid = ViewUuid::now_v7();
     (
@@ -908,7 +908,7 @@ fn new_controlller(
             vec![DiagramControllerGen2::new(
                 uuid.into(),
                 name.into(),
-                UmlClassDiagramAdapter::<UmlClassNullProfile>::new(model),
+                UmlClassDiagramAdapter::<UmlClassStandardProfile>::new(model),
                 elements,
             )],
         )),
@@ -932,7 +932,7 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
         is_abstract: bool,
     ) -> Vec<(
         ERef<UmlClassOperation>,
-        ERef<UmlClassOperationView<UmlClassNullProfile>>,
+        ERef<UmlClassOperationView<UmlClassStandardProfile>>,
     )> {
         [
             ("createProductA", "ProductA"),
@@ -1368,11 +1368,11 @@ pub fn deserializer(
     d: &mut NhDeserializer,
 ) -> Result<ERef<dyn DiagramController>, NhDeserializeError> {
     Ok(d.get_entity::<MultiDiagramController<
-        UmlClassDomain<UmlClassNullProfile>,
+        UmlClassDomain<UmlClassStandardProfile>,
         UmlClassControllerAdapter,
         DiagramControllerGen2<
-            UmlClassDomain<UmlClassNullProfile>,
-            UmlClassDiagramAdapter<UmlClassNullProfile>,
+            UmlClassDomain<UmlClassStandardProfile>,
+            UmlClassDiagramAdapter<UmlClassStandardProfile>,
         >,
     >>(&uuid)?)
 }
@@ -2169,7 +2169,7 @@ mod buttons {
     ) -> (
         UmlClassToolStage,
         UmlClassToolStage,
-        PartialUmlClassElement<UmlClassNullProfile>,
+        PartialUmlClassElement<UmlClassStandardProfile>,
         bool,
     ) {
         (
@@ -2188,7 +2188,7 @@ mod buttons {
             true,
         )
     }
-    type NullInstanceButtonF = InstanceButtonF<UmlClassNullProfile>;
+    type NullInstanceButtonF = InstanceButtonF<UmlClassStandardProfile>;
     pub const INSTANCE_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NullInstanceButtonF)>,
     > = LazyLock::new(|| vec![(0, 0, "\\", &instance_association as &NullInstanceButtonF)]);
@@ -2197,7 +2197,7 @@ mod buttons {
     ) -> (
         UmlClassToolStage,
         UmlClassToolStage,
-        PartialUmlClassElement<UmlClassNullProfile>,
+        PartialUmlClassElement<UmlClassStandardProfile>,
         bool,
     ) {
         (
@@ -2221,7 +2221,7 @@ mod buttons {
     ) -> (
         UmlClassToolStage,
         UmlClassToolStage,
-        PartialUmlClassElement<UmlClassNullProfile>,
+        PartialUmlClassElement<UmlClassStandardProfile>,
         bool,
     ) {
         (
@@ -2243,7 +2243,7 @@ mod buttons {
     ) -> (
         UmlClassToolStage,
         UmlClassToolStage,
-        PartialUmlClassElement<UmlClassNullProfile>,
+        PartialUmlClassElement<UmlClassStandardProfile>,
         bool,
     ) {
         let stage = UmlClassToolStage::ClassProperty {
@@ -2258,7 +2258,7 @@ mod buttons {
     ) -> (
         UmlClassToolStage,
         UmlClassToolStage,
-        PartialUmlClassElement<UmlClassNullProfile>,
+        PartialUmlClassElement<UmlClassStandardProfile>,
         bool,
     ) {
         let stage = UmlClassToolStage::ClassOperation {
@@ -2268,7 +2268,7 @@ mod buttons {
         };
         (stage.clone(), stage, PartialUmlClassElement::None, false)
     }
-    type NullClassButtonF = ClassButtonF<UmlClassNullProfile>;
+    type NullClassButtonF = ClassButtonF<UmlClassStandardProfile>;
     pub const CLASS_BUTTONS: LazyLock<
         Vec<(usize, usize, &'static str, &'static NullClassButtonF)>,
     > = LazyLock::new(|| {
@@ -2422,7 +2422,7 @@ pub fn default_settings() -> Box<dyn DiagramSettings> {
         ),
     ];
 
-    default_settings_helper::<UmlClassNullProfile>(
+    default_settings_helper::<UmlClassStandardProfile>(
         palette_items,
         buttons::INSTANCE_BUTTONS.clone(),
         buttons::CLASS_BUTTONS.clone(),
@@ -2500,7 +2500,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
-    clipboard_visualizer: &(draw_clipboard_elements::<UmlClassDomain<UmlClassNullProfile>> as ShowClipboardF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlClassDomain<UmlClassStandardProfile>> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
