@@ -161,7 +161,9 @@ pub enum ProjectCommand {
 
     SetInsertionTargetFolder(FolderUuid),
     SetClipboard {
-        source: ViewUuid,
+        diagram_type: &'static str,
+        source_view: ViewUuid,
+        total_elements: usize,
         contents: Arc<Vec<Box<dyn Any>>>,
     },
     OpenAndFocusTab(NhTab, Option<egui::Pos2>),
@@ -181,8 +183,8 @@ pub enum ProjectCommand {
     },
     DuplicateResource(ResourceUuid),
     DeleteProjectElements {
+        total_elements: usize,
         targets: HashSet<EntityUuid>,
-        total_deleted_elements: usize,
     },
 }
 
@@ -3148,6 +3150,7 @@ where
 pub trait DiagramAdapter<DomainT: Domain>:
     serde::Serialize + NhContextSerialize + NhContextDeserialize + 'static
 {
+    fn diagram_type(&self) -> &'static str;
     fn model(&self) -> ERef<DomainT::DiagramModelT>;
     fn model_uuid(&self) -> Arc<ModelUuid>;
     fn model_name(&self) -> Arc<str>;
@@ -4791,10 +4794,11 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                     ),
                     DiagramCommand::CutSelectedElements(_) => {
                         let se: HashSet<_> = se!();
+                        let total_elements = se.len();
                         (
                             vec![InsensitiveCommand::Macro(
                                 "nh-viewcommand-cutelements".to_owned().into(),
-                                se.len(),
+                                total_elements,
                                 vec![InsensitiveCommand::DeleteSpecificElements(
                                     se,
                                     DeleteKind::DeleteAll,
@@ -4802,7 +4806,9 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                                 .into(),
                             )],
                             vec![ProjectCommand::SetClipboard {
-                                source: *self.uuid,
+                                diagram_type: self.adapter.diagram_type(),
+                                source_view: *self.uuid,
+                                total_elements,
                                 contents: self.get_selected_for_clipboard().into(),
                             }],
                         )
@@ -4932,10 +4938,13 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                 );
             }
             DiagramCommand::CopySelectedElements => {
+                let se: HashSet<_> = se!();
                 return (
                     Vec::new(),
                     vec![ProjectCommand::SetClipboard {
-                        source: *self.uuid,
+                        diagram_type: self.adapter.diagram_type(),
+                        source_view: *self.uuid,
+                        total_elements: se.len(),
                         contents: self.get_selected_for_clipboard().into(),
                     }],
                 );
@@ -5251,4 +5260,49 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
         let (new_adapter, models) = self.adapter.enumerate_models();
         self.some_kind_of_copy(new_adapter, models)
     }
+}
+
+pub fn draw_clipboard_elements<DomainT: Domain>(
+    ui: &mut egui::Ui,
+    target_rect: egui::Rect,
+    gdc: &GlobalDrawingContext,
+    settings: &dyn DiagramSettings,
+    views: &[Box<dyn Any>],
+) {
+    let Some(settings) = (settings as &dyn Any).downcast_ref::<DomainT::SettingsT>() else {
+        return;
+    };
+
+    let (empty_a, empty_b, empty_c) = (HashMap::new(), HashMap::new(), HashMap::new());
+    let empty_q = DomainT::QueryableT::new(ViewUuid::nil(), &empty_a, &empty_b, &empty_c);
+
+    let painter = ui.painter().with_clip_rect(target_rect);
+    let mut mc = canvas::MeasuringCanvas::new(&painter);
+    views
+        .iter()
+        .filter_map(|e| e.downcast_ref::<DomainT::CommonElementViewT>())
+        .for_each(|v| {
+            v.clone().draw_in(&empty_q, gdc, settings, &mut mc, &None);
+        });
+    let (scale, offset) = mc.scale_offset_to_fit(target_rect.size());
+    let mut c = canvas::UiCanvas::new(
+        painter,
+        target_rect,
+        offset,
+        scale,
+        None,
+        None,
+        Highlight::NONE,
+        (
+            canvas::HeaderMode::Expanding(0),
+            canvas::HeaderMode::Expanding(0),
+        ),
+    );
+    c.clear(egui::Color32::GRAY);
+    views
+        .iter()
+        .filter_map(|e| e.downcast_ref::<DomainT::CommonElementViewT>())
+        .for_each(|v| {
+            v.clone().draw_in(&empty_q, gdc, settings, &mut c, &None);
+        });
 }

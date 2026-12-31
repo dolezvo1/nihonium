@@ -4,7 +4,7 @@ use crate::common::controller::{
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
-    Queryable, SelectionStatus, TargettingStatus, Tool, TryMerge, View,
+    Queryable, SelectionStatus, TargettingStatus, Tool, TryMerge, View, draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -31,7 +31,7 @@ use crate::domains::network::network_models::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::egui;
 use std::collections::HashSet;
@@ -245,6 +245,9 @@ impl NetworkDiagramAdapter {
 }
 
 impl DiagramAdapter<NetworkDomain> for NetworkDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "network"
+    }
     fn model(&self) -> ERef<NetworkDiagram> {
         self.model.clone()
     }
@@ -1590,6 +1593,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<NetworkDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

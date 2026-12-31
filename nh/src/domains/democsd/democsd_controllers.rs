@@ -13,6 +13,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -35,7 +36,7 @@ use crate::domains::demo::DemoPackageKind;
 use crate::domains::democsd::democsd_models::DemoCsdNote;
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::egui;
 use std::collections::HashSet;
@@ -282,6 +283,9 @@ impl DemoCsdDiagramAdapter {
 }
 
 impl DiagramAdapter<DemoCsdDomain> for DemoCsdDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "democsd"
+    }
     fn model(&self) -> ERef<DemoCsdDiagram> {
         self.model.clone()
     }
@@ -1254,6 +1258,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<DemoCsdDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

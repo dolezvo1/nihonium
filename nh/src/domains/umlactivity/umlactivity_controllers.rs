@@ -5,6 +5,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -33,7 +34,7 @@ use crate::domains::umlactivity::umlactivity_models::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::egui;
 use std::collections::HashSet;
@@ -281,6 +282,9 @@ impl UmlActivityDiagramAdapter {
 }
 
 impl DiagramAdapter<UmlActivityDomain> for UmlActivityDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "umlactivity"
+    }
     fn model(&self) -> ERef<UmlActivityDiagram> {
         self.model.clone()
     }
@@ -1838,6 +1842,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlActivityDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

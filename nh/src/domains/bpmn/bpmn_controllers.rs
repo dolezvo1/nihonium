@@ -5,6 +5,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -34,7 +35,7 @@ use crate::domains::bpmn::bpmn_models::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::{egui, epaint};
 use std::collections::HashSet;
@@ -279,6 +280,9 @@ impl BpmnDiagramAdapter {
 }
 
 impl DiagramAdapter<BpmnDomain> for BpmnDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "bpmn"
+    }
     fn model(&self) -> ERef<BpmnDiagram> {
         self.model.clone()
     }
@@ -2052,6 +2056,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<BpmnDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, serde::Serialize, serde::Deserialize)]

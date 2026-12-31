@@ -13,6 +13,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -35,7 +36,7 @@ use crate::domains::demo::DemoPackageKind;
 use crate::domains::demopsd::demopsd_models::{DemoPsdNote, DemoPsdState, DemoPsdStateInfo};
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::{egui, epaint};
 use std::collections::HashSet;
@@ -421,6 +422,9 @@ impl DemoPsdDiagramAdapter {
 }
 
 impl DiagramAdapter<DemoPsdDomain> for DemoPsdDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "demopsd"
+    }
     fn model(&self) -> ERef<DemoPsdDiagram> {
         self.model.clone()
     }
@@ -1344,6 +1348,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<DemoPsdDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

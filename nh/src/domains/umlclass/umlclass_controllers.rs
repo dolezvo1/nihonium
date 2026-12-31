@@ -9,7 +9,7 @@ use crate::common::controller::{
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
-    Queryable, SelectionStatus, TargettingStatus, Tool, TryMerge, View,
+    Queryable, SelectionStatus, TargettingStatus, Tool, TryMerge, View, draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -34,7 +34,7 @@ use crate::domains::umlclass::umlclass_models::{
 };
 use crate::{
     CustomTab, DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::egui;
 use std::collections::HashSet;
@@ -69,6 +69,7 @@ pub trait UmlClassProfile: Default + Clone + Send + Sync + 'static {
     type PackageStereotypeController: StereotypeController = UnrestrictedStereotypeController;
     type NoteStereotypeController: StereotypeController = UnrestrictedStereotypeController;
 
+    fn diagram_type() -> &'static str;
     fn menubar_options_fun(
         model: &ERef<UmlClassDiagram>,
         _view_uuid: &ViewUuid,
@@ -117,7 +118,11 @@ impl StereotypeController for UnrestrictedStereotypeController {
 
 #[derive(Clone, Default)]
 pub struct UmlClassNullProfile;
-impl UmlClassProfile for UmlClassNullProfile {}
+impl UmlClassProfile for UmlClassNullProfile {
+    fn diagram_type() -> &'static str {
+        "umlclass"
+    }
+}
 
 pub struct UmlClassDomain<P: UmlClassProfile> {
     _profile: PhantomData<P>,
@@ -420,6 +425,9 @@ impl<P: UmlClassProfile> UmlClassDiagramAdapter<P> {
 }
 
 impl<P: UmlClassProfile> DiagramAdapter<UmlClassDomain<P>> for UmlClassDiagramAdapter<P> {
+    fn diagram_type(&self) -> &'static str {
+        P::diagram_type()
+    }
     fn model(&self) -> ERef<UmlClassDiagram> {
         self.model.clone()
     }
@@ -2492,6 +2500,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlClassDomain<UmlClassNullProfile>> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

@@ -7,7 +7,7 @@ use crate::common::controller::{
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus, Queryable,
-    SelectionStatus, TargettingStatus, Tool, TryMerge, View,
+    SelectionStatus, TargettingStatus, Tool, TryMerge, View, draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -27,7 +27,7 @@ use crate::common::views::multiconnection_view::{
 use crate::common::views::package_view::{PackageAdapter, PackageView};
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::egui;
 use std::collections::HashSet;
@@ -239,6 +239,9 @@ impl RdfDiagramAdapter {
 }
 
 impl DiagramAdapter<RdfDomain> for RdfDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "rdf"
+    }
     fn model(&self) -> ERef<RdfDiagram> {
         self.model.clone()
     }
@@ -984,6 +987,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<RdfDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

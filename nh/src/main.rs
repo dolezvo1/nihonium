@@ -302,6 +302,8 @@ type DeserializeControllerF = fn(
     ControllerUuid,
     &mut NhDeserializer,
 ) -> Result<ERef<dyn DiagramController>, NhDeserializeError>;
+type ShowClipboardF =
+    fn(&mut egui::Ui, egui::Rect, &GlobalDrawingContext, &dyn DiagramSettings, &[Box<dyn Any>]);
 
 #[derive(Clone)]
 struct DiagramCreationData {
@@ -352,7 +354,9 @@ struct NhContext {
     diagram_deserializers: HashMap<String, &'static DeserializeControllerF>,
     new_diagram_no: u32,
     document_buffers: HashMap<ResourceUuid, Option<String>>,
-    clipboards: Vec<(ViewUuid, Arc<Vec<Box<dyn Any>>>)>,
+    clipboard_empty: bool,
+    clipboards: Vec<(&'static str, ViewUuid, usize, Arc<Vec<Box<dyn Any>>>)>,
+    clipboard_history_item_height: u32,
     pub custom_tabs: HashMap<uuid::Uuid, Arc<RwLock<dyn CustomTab>>>,
     custom_modal: Option<Box<dyn CustomModal>>,
 
@@ -360,8 +364,15 @@ struct NhContext {
     zoom_factor: f32,
     zoom_with_keyboard: bool,
     diagram_type_hierarchy: DiagramTypeHierarchyNode,
-    diagram_settings: HashMap<&'static str, (Box<dyn DiagramSettings>, Box<dyn DiagramSettings>)>,
-    diagram_settings_functions: HashMap<&'static str, &'static DefaultSettingsF>,
+    diagram_settings: HashMap<
+        &'static str,
+        (
+            Box<dyn DiagramSettings>,
+            Box<dyn DiagramSettings>,
+            &'static DefaultSettingsF,
+            &'static ShowClipboardF,
+        ),
+    >,
     shades_profiles: Vec<ShadesProfile>,
     selected_shades_profile: usize,
     selected_language: usize,
@@ -1663,7 +1674,7 @@ impl NhContext {
 
                     self.confirm_modal_reason = Some(ProjectCommand::DeleteProjectElements {
                         targets,
-                        total_deleted_elements: total_elements.len(),
+                        total_elements: total_elements.len(),
                     });
                 }
             }
@@ -1770,37 +1781,66 @@ impl NhContext {
             return;
         };
         let ctype = c.read().controller_type();
-        let Some((s, _)) = self.diagram_settings.get(ctype) else {
+        let Some(s) = self.diagram_settings.get(ctype) else {
             return;
         };
-        c.write()
-            .show_toolbar(last_focused_diagram, &self.drawing_context, s.as_ref(), ui);
+        c.write().show_toolbar(
+            last_focused_diagram,
+            &self.drawing_context,
+            s.0.as_ref(),
+            ui,
+        );
     }
 
     fn show_clipboard_history(&mut self, ui: &mut egui::Ui) {
-        let mut new_clipboard = None;
+        let button_height = self.clipboard_history_item_height as f32;
+        if self.clipboard_empty {
+            ui.add_enabled_ui(false, |ui| {
+                let size = (ui.available_width(), button_height);
+                let _ = ui.add_sized(size, egui::Button::new("[clipboard is empty]"));
+            });
+        }
+        let mut selected_clipboard = None;
         for (idx, e) in self.clipboards.iter().rev().enumerate() {
-            ui.add_enabled_ui(idx != 0, |ui| {
-                let size = (ui.available_width(), 20.0);
+            ui.add_enabled_ui(idx != 0 || self.clipboard_empty, |ui| {
+                let Some(s) = self.diagram_settings.get(&e.0) else {
+                    return;
+                };
+
+                let view_name = self
+                    .diagram_controllers
+                    .get(&e.1)
+                    .map(|c| c.read().view_name(&e.1));
+                let size = (ui.available_width(), button_height);
                 let resp = ui.add_sized(
                     size,
                     egui::Button::new(format!(
                         "{} elements\nfrom: {}",
-                        e.1.len(),
-                        self.diagram_controllers
-                            .get(&e.0)
-                            .map(|c| c.read().view_name(&e.0))
-                            .unwrap_or("unknown".into()),
+                        e.2,
+                        view_name
+                            .as_ref()
+                            .map(|e| &**e)
+                            .unwrap_or("unknown diagram"),
                     )),
                 );
+
+                s.3(
+                    ui,
+                    egui::Rect::from_min_size(resp.rect.min, egui::Vec2::splat(button_height)),
+                    &self.drawing_context,
+                    s.0.as_ref(),
+                    &*e.3,
+                );
+
                 if resp.clicked() {
-                    new_clipboard = Some(idx);
+                    selected_clipboard = Some(idx);
                 }
             });
         }
-        if let Some(idx) = new_clipboard {
+        if let Some(idx) = selected_clipboard {
             let clipboard = self.clipboards.remove(self.clipboards.len() - idx - 1);
             self.clipboards.push(clipboard);
+            self.clipboard_empty = false;
         }
     }
 
@@ -2147,12 +2187,17 @@ impl NhContext {
         };
         let mut c = c.write();
         let ctype = c.controller_type();
-        let Some((s, _)) = self.diagram_settings.get(ctype) else {
+        let Some(s) = self.diagram_settings.get(ctype) else {
             return;
         };
         let outline_rect = ui.content_rect();
 
-        c.show_outline(last_focused_diagram, &self.drawing_context, s.as_ref(), ui);
+        c.show_outline(
+            last_focused_diagram,
+            &self.drawing_context,
+            s.0.as_ref(),
+            ui,
+        );
 
         let shade_color = self.shades_profiles[self.selected_shades_profile].get(ctype);
         ui.painter().rect(
@@ -2830,10 +2875,12 @@ impl NhContext {
 
         ui.collapsing("Diagram specific settings", |ui| {
             for (ctype, ctypename) in self.diagram_type_hierarchy.iter_diagrams() {
-                if let (Some((settings, _)), Some((ctype, d))) = (
-                    self.diagram_settings.get_mut(ctype),
-                    self.diagram_settings_functions.get_key_value(ctype),
-                ) {
+                if let Some((ctype, (settings, _, d, _))) = self
+                    .diagram_settings
+                    .iter_mut()
+                    .filter(|e| *e.0 == ctype)
+                    .next()
+                {
                     ui.collapsing(ctypename, |ui| {
                         match settings.show(&mut self.drawing_context, ui, &self.shortcut_being_set)
                         {
@@ -2904,6 +2951,12 @@ impl NhContext {
             ui.label("Tool palette item height");
             ui.add(egui::Slider::new(
                 &mut self.drawing_context.tool_palette_item_height,
+                TOOL_PALETTE_MIN_HEIGHT..=TOOL_PALETTE_MAX_HEIGHT,
+            ));
+
+            ui.label("Clipboard history item height");
+            ui.add(egui::Slider::new(
+                &mut self.clipboard_history_item_height,
                 TOOL_PALETTE_MIN_HEIGHT..=TOOL_PALETTE_MAX_HEIGHT,
             ));
 
@@ -3144,6 +3197,7 @@ impl NhContext {
                 if ui.button("Reset 'Keys and Shortcuts' settings").clicked() {
                     self.shortcut_being_set = None;
                     self.drawing_context.tool_palette_item_height = Self::DEFAULT_TOOL_ITEM_HEIGHT;
+                    self.clipboard_history_item_height = Self::DEFAULT_TOOL_ITEM_HEIGHT;
                     self.modifier_settings = Self::default_modifier_settings();
                     self.drawing_context.shortcuts = Self::default_shortcuts();
                     self.sort_shortcuts();
@@ -3158,7 +3212,7 @@ impl NhContext {
         };
         let mut diagram_controller = v.write();
         let ctype = diagram_controller.controller_type();
-        let Some((settings, _)) = self.diagram_settings.get(ctype) else {
+        let Some(s) = self.diagram_settings.get(ctype) else {
             return;
         };
 
@@ -3171,14 +3225,14 @@ impl NhContext {
         let (mut ui_canvas, response, pos) = diagram_controller.new_ui_canvas(
             tab_uuid,
             &self.drawing_context,
-            settings.as_ref(),
+            s.0.as_ref(),
             ui,
             ui_scale,
         );
         diagram_controller.draw_initialize(
             tab_uuid,
             &self.drawing_context,
-            settings.as_ref(),
+            s.0.as_ref(),
             ui_canvas.as_mut(),
             true,
             true,
@@ -3201,7 +3255,7 @@ impl NhContext {
         diagram_controller.draw_elements(
             tab_uuid,
             &self.drawing_context,
-            settings.as_ref(),
+            s.0.as_ref(),
             ui_canvas.as_mut(),
             pos,
         );
@@ -3219,7 +3273,7 @@ impl NhContext {
             ui,
             &response,
             self.modifier_settings,
-            settings.as_ref(),
+            s.0.as_ref(),
             &mut self.affected_models,
         );
     }
@@ -3309,6 +3363,7 @@ struct DiagramInfo {
     settings_deserializer: &'static DeserializeSettingsF,
     diagram_creation_data: DiagramCreationData,
     deserializer: &'static DeserializeControllerF,
+    clipboard_visualizer: &'static ShowClipboardF,
 }
 inventory::collect!(DiagramInfo);
 
@@ -3513,14 +3568,13 @@ impl NhApp {
                     .and_then(|s| (e.settings_deserializer)(s.1.clone()).ok())
                     .unwrap_or_else(|| (e.default_settings)());
 
-                (e.type_indentifier, (s1, s2))
+                (
+                    e.type_indentifier,
+                    (s1, s2, e.default_settings, e.clipboard_visualizer),
+                )
             })
             .collect();
 
-        let diagram_settings_functions = diagram_infos
-            .iter()
-            .map(|e| (e.type_indentifier, e.default_settings))
-            .collect();
         let diagram_deserializers = diagram_infos
             .iter()
             .map(|e| (e.type_indentifier.to_owned(), e.deserializer))
@@ -3554,7 +3608,9 @@ impl NhApp {
             diagram_deserializers,
             new_diagram_no: 1,
             document_buffers: HashMap::new(),
+            clipboard_empty: true,
             clipboards: Vec::new(),
+            clipboard_history_item_height: NhContext::DEFAULT_TOOL_ITEM_HEIGHT,
             custom_tabs: HashMap::new(),
             custom_modal: None,
 
@@ -3563,7 +3619,6 @@ impl NhApp {
             zoom_with_keyboard: false,
             diagram_type_hierarchy,
             diagram_settings,
-            diagram_settings_functions,
             shades_profiles,
             selected_shades_profile,
             selected_language: 0,
@@ -4181,10 +4236,10 @@ impl eframe::App for NhApp {
                             {
                                 let mut w = d.1.write();
                                 let t = w.controller_type();
-                                let Some((s, _)) = self.context.diagram_settings.get(t) else {
+                                let Some(s) = self.context.diagram_settings.get(t) else {
                                     break;
                                 };
-                                w.try_handle_custom_shortcut(&d.0, s.as_ref(), *modifiers, *key);
+                                w.try_handle_custom_shortcut(&d.0, s.0.as_ref(), *modifiers, *key);
                             }
                         }
                         egui::Event::MouseWheel {
@@ -4195,21 +4250,36 @@ impl eframe::App for NhApp {
                         } if !input_probably_blocked
                             && modifiers.matches_logically(egui::Modifiers::COMMAND) =>
                         {
+                            let delta: f32 = match unit {
+                                egui::MouseWheelUnit::Point => delta.y,
+                                egui::MouseWheelUnit::Line => delta.y * 5.0,
+                                egui::MouseWheelUnit::Page => delta.y * 20.0,
+                            }
+                            .clamp(-20.0, 20.0);
+
                             if let Some(pos) = &interact_pos
                                 && let Some(t) = self.tree.find_tab(&NhTab::Toolbar)
                                 && let Ok(ln) = self.tree.leaf(t.node_path())
                                 && ln.active == t.tab
                                 && ln.viewport.contains(*pos)
                             {
-                                let delta: f32 = match unit {
-                                    egui::MouseWheelUnit::Point => delta.y,
-                                    egui::MouseWheelUnit::Line => delta.y * 5.0,
-                                    egui::MouseWheelUnit::Page => delta.y * 20.0,
-                                }
-                                .clamp(-20.0, 20.0);
                                 self.context.drawing_context.tool_palette_item_height =
                                     (self.context.drawing_context.tool_palette_item_height as f32
                                         + delta)
+                                        .clamp(
+                                            TOOL_PALETTE_MIN_HEIGHT as f32,
+                                            TOOL_PALETTE_MAX_HEIGHT as f32,
+                                        ) as u32;
+                            }
+
+                            if let Some(pos) = &interact_pos
+                                && let Some(t) = self.tree.find_tab(&NhTab::ClipboardHistory)
+                                && let Ok(ln) = self.tree.leaf(t.node_path())
+                                && ln.active == t.tab
+                                && ln.viewport.contains(*pos)
+                            {
+                                self.context.clipboard_history_item_height =
+                                    (self.context.clipboard_history_item_height as f32 + delta)
                                         .clamp(
                                             TOOL_PALETTE_MIN_HEIGHT as f32,
                                             TOOL_PALETTE_MAX_HEIGHT as f32,
@@ -4382,7 +4452,7 @@ impl eframe::App for NhApp {
                         return;
                     };
                     let ctype = c.read().controller_type();
-                    let Some((s, _)) = self.context.diagram_settings.get(ctype) else {
+                    let Some(s) = self.context.diagram_settings.get(ctype) else {
                         return;
                     };
                     let mut c = c.write();
@@ -4390,7 +4460,7 @@ impl eframe::App for NhApp {
                     c.show_menubar_view_options(
                         &v,
                         &self.context.drawing_context,
-                        s.as_ref(),
+                        s.0.as_ref(),
                         ui,
                         &mut commands,
                     );
@@ -4511,7 +4581,8 @@ impl eframe::App for NhApp {
             self.context.svg_export_menu.as_mut()
         {
             let ctype = c.read().controller_type();
-            let Some((s_full, s_reduced)) = self.context.diagram_settings.get_mut(ctype) else {
+            let Some((s_full, s_reduced, _, _)) = self.context.diagram_settings.get_mut(ctype)
+            else {
                 return;
             };
             let mut controller = c.write();
@@ -4991,7 +5062,7 @@ impl eframe::App for NhApp {
                             .modifier_settings
                             .unintended_cut_deletes_behavior
                     );
-                } else if let ProjectCommand::DeleteProjectElements { targets, total_deleted_elements } = confirm_reason {
+                } else if let ProjectCommand::DeleteProjectElements { targets, total_elements: total_deleted_elements } = confirm_reason {
                     ui.label(format!("Are you sure you want to delete {} specified elements? This will result in {} total deletions. Note that this operation cannot be undone.", targets.len(), total_deleted_elements));
 
                     ui.horizontal(|ui| {
@@ -5079,11 +5150,11 @@ impl eframe::App for NhApp {
                     ac.write().apply_diagram_command(
                         $uuid,
                         $command,
-                        self.context
-                            .clipboards
-                            .last()
-                            .map(|e| &*e.1)
-                            .unwrap_or(&Vec::new()),
+                        match self.context.clipboard_empty {
+                            true => None,
+                            false => self.context.clipboards.last().map(|e| &*e.3),
+                        }
+                        .unwrap_or(&Vec::new()),
                         &mut self.context.unprocessed_commands,
                         &mut self.context.affected_models,
                     );
@@ -5149,7 +5220,10 @@ impl eframe::App for NhApp {
                                             ac.write().apply_diagram_command(
                                                 uuid,
                                                 DiagramCommand::DeleteSelectedElements(otherwise, u),
-                                                self.context.clipboards.last().map(|e| &*e.1).unwrap_or(&Vec::new()),
+                                                match self.context.clipboard_empty {
+                                                    true => None,
+                                                    false => self.context.clipboards.last().map(|e| &*e.3),
+                                                }.unwrap_or(&Vec::new()),
                                                 &mut self.context.unprocessed_commands,
                                                 &mut self.context.affected_models,
                                             );
@@ -5334,10 +5408,22 @@ impl eframe::App for NhApp {
                     self.context.new_diagram_target_folder = uuid;
                 }
                 ProjectCommand::SetClipboard {
-                    source,
-                    contents: new_contents,
+                    diagram_type,
+                    source_view,
+                    total_elements,
+                    contents,
                 } => {
-                    self.context.clipboards.push((source, new_contents));
+                    if total_elements == 0 {
+                        self.context.clipboard_empty = true;
+                    } else {
+                        self.context.clipboard_empty = false;
+                        self.context.clipboards.push((
+                            diagram_type,
+                            source_view,
+                            total_elements,
+                            contents,
+                        ));
+                    }
                 }
                 ProjectCommand::OpenAndFocusTab(..) => {
                     unreachable!("this really should not happen")
@@ -5356,7 +5442,7 @@ impl eframe::App for NhApp {
                 }
                 ProjectCommand::DeleteProjectElements {
                     targets,
-                    total_deleted_elements: _,
+                    total_elements: _,
                 } => {
                     self.delete_elements(&targets);
                 }

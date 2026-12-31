@@ -386,25 +386,11 @@ where
         let sources = self.sources.iter().map(|e| {
             let ad = arrow_data
                 .get(&(false, *e.element.model_uuid()))
-                .unwrap_or_else(|| {
-                    panic!(
-                        "cannot find source view for {:?} in {}",
-                        e.element.model_uuid(),
-                        std::any::type_name::<Self>()
-                    )
-                });
+                .ok_or(false);
             (e, ad)
         });
         let destinations = self.targets.iter().map(|e| {
-            let ad = arrow_data
-                .get(&(true, *e.element.model_uuid()))
-                .unwrap_or_else(|| {
-                    panic!(
-                        "cannot find destination view for {:?} in {}",
-                        e.element.model_uuid(),
-                        std::any::type_name::<Self>()
-                    )
-                });
+            let ad = arrow_data.get(&(true, *e.element.model_uuid())).ok_or(true);
             (e, ad)
         });
 
@@ -439,10 +425,33 @@ where
             )
         }
 
-        for (ah, ls, fp, iter) in sources
+        let endings: Vec<_> = sources
+            .chain(destinations)
+            .filter_map(|e| match e.1 {
+                Ok(ad) => Some((e.0, ad)),
+                Err(b) => {
+                    canvas.draw_text(
+                        central_point.1,
+                        egui::Align2::CENTER_CENTER,
+                        &format!(
+                            "Error: cannot find {} view for {:?} in {:?}",
+                            match b {
+                                false => "source",
+                                true => "destination",
+                            },
+                            e.0.element.model_uuid(),
+                            *self.uuid,
+                            // std::any::type_name::<Self>(),
+                        ),
+                        canvas::CLASS_MIDDLE_FONT_SIZE,
+                        egui::Color32::RED,
+                    );
+                    None
+                }
+            })
             .map(|e| a(primary_color, central_point, &e.0.points, e.1))
-            .chain(destinations.map(|e| a(primary_color, central_point, &e.0.points, e.1)))
-        {
+            .collect();
+        for (ah, ls, fp, iter) in endings {
             let mut iter_peekable = iter.peekable();
             let mut first = true;
 

@@ -4,7 +4,7 @@ use crate::common::controller::{
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus, Queryable,
-    SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View, draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -29,7 +29,7 @@ use crate::domains::archimate::archimate_models::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::egui;
 use std::collections::HashSet;
@@ -225,6 +225,9 @@ impl ArchiMateDiagramAdapter {
 }
 
 impl DiagramAdapter<ArchiMateDomain> for ArchiMateDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "archimate"
+    }
     fn model(&self) -> ERef<ArchiMateDiagram> {
         self.model.clone()
     }
@@ -1438,6 +1441,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<ArchiMateDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

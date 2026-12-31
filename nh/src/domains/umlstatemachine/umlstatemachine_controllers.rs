@@ -5,6 +5,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -32,7 +33,7 @@ use crate::domains::umlstatemachine::umlstatemachine_models::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::{egui, epaint};
 use std::collections::HashSet;
@@ -271,6 +272,9 @@ impl UmlStateMachineDiagramAdapter {
 }
 
 impl DiagramAdapter<UmlStateMachineDomain> for UmlStateMachineDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "umlstatemachine"
+    }
     fn model(&self) -> ERef<UmlStateMachineDiagram> {
         self.model.clone()
     }
@@ -1640,6 +1644,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlStateMachineDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

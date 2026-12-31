@@ -6,7 +6,6 @@ use super::demoofd_models::{
     DemoOfdDiagram, DemoOfdElement, DemoOfdEntityType, DemoOfdEventType, DemoOfdPackage,
     DemoOfdPropertyType,
 };
-use crate::DefaultNameF;
 use crate::common::canvas::{self, Highlight, NhCanvas, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DiagramAdapter, DiagramController,
@@ -14,6 +13,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -37,6 +37,7 @@ use crate::domains::demoofd::demoofd_models::{
     DemoOfdAggregation, DemoOfdExclusion, DemoOfdNote, DemoOfdPrecedence, DemoOfdSpecialization,
     DemoOfdType,
 };
+use crate::{DefaultNameF, ShowClipboardF};
 use crate::{
     DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF, DiagramConstructorF,
     DiagramCreationData, DiagramInfo, SetShortcut,
@@ -322,6 +323,9 @@ impl DemoOfdDiagramAdapter {
 }
 
 impl DiagramAdapter<DemoOfdDomain> for DemoOfdDiagramAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "demoofd"
+    }
     fn model(&self) -> ERef<DemoOfdDiagram> {
         self.model.clone()
     }
@@ -1339,6 +1343,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<DemoOfdDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]

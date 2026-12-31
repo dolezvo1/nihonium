@@ -8,12 +8,12 @@ use super::super::umlclass::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, ShowClipboardF,
     common::{
         controller::{
             ControllerAdapter, DiagramController, DiagramControllerGen2, Domain,
             ElementControllerGen2, GlobalDrawingContext, InsensitiveCommand, MGlobalColor,
-            MultiDiagramController, ProjectCommand, View,
+            MultiDiagramController, ProjectCommand, View, draw_clipboard_elements,
         },
         diagram_settings::DiagramSettings,
         eref::ERef,
@@ -43,6 +43,9 @@ impl UmlClassProfile for OntoUmlProfile {
     type ClassStereotypeController = OntoUmlClassStereotypeController;
     type AssociationStereotypeController = OntoUmlAssociationStereotypeController;
 
+    fn diagram_type() -> &'static str {
+        "umlclass-ontouml"
+    }
     fn menubar_options_fun(
         model: &ERef<UmlClassDiagram>,
         view_uuid: &ViewUuid,
@@ -647,6 +650,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlClassDomain<OntoUmlProfile>> as ShowClipboardF),
 }}
 
 #[derive(Clone, Default)]

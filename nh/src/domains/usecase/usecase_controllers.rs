@@ -8,11 +8,12 @@ use super::super::umlclass::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, ShowClipboardF,
     common::{
         controller::{
             ControllerAdapter, DiagramController, DiagramControllerGen2, ElementControllerGen2,
             GlobalDrawingContext, InsensitiveCommand, MGlobalColor, MultiDiagramController, View,
+            draw_clipboard_elements,
         },
         diagram_settings::DiagramSettings,
         eref::ERef,
@@ -38,6 +39,9 @@ use std::collections::HashSet;
 #[derive(Clone, Default)]
 pub struct UseCaseProfile;
 impl UmlClassProfile for UseCaseProfile {
+    fn diagram_type() -> &'static str {
+        "umlclass-usecase"
+    }
     fn allows_class_rendering_as_stick_figure() -> bool {
         true
     }
@@ -514,4 +518,5 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlClassDomain<UseCaseProfile>> as ShowClipboardF),
 }}

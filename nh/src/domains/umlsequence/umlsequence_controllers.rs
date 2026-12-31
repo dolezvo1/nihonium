@@ -10,6 +10,7 @@ use crate::common::controller::{
     EventHandlingStatus, GenericQueryable, GlobalDrawingContext, InputEvent, InsensitiveCommand,
     LabelProvider, MGlobalColor, MultiDiagramController, ProjectCommand, PropertiesStatus,
     Queryable, SelectionStatus, SnapManager, TargettingStatus, Tool, TryMerge, View,
+    draw_clipboard_elements,
 };
 use crate::common::diagram_settings::{
     DiagramSettings, DiagramSettings2, GroupDisplayStyle, PaletteEditBuffer, ShortCutStatus,
@@ -36,7 +37,7 @@ use crate::domains::umlsequence::umlsequence_models::{
 };
 use crate::{
     DefaultNameF, DefaultSettingsF, DeserializeControllerF, DeserializeSettingsF,
-    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut,
+    DiagramConstructorF, DiagramCreationData, DiagramInfo, SetShortcut, ShowClipboardF,
 };
 use eframe::{egui, epaint};
 use std::collections::HashSet;
@@ -637,6 +638,9 @@ impl UmlSequenceDiagramBoardAdapter {
 }
 
 impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
+    fn diagram_type(&self) -> &'static str {
+        "umlsequence"
+    }
     fn model(&self) -> ERef<UmlSequenceDiagramBoard> {
         self.model.clone()
     }
@@ -1865,6 +1869,7 @@ inventory::submit! {DiagramInfo {
         ],
     },
     deserializer: &(deserializer as DeserializeControllerF),
+    clipboard_visualizer: &(draw_clipboard_elements::<UmlSequenceDomain> as ShowClipboardF),
 }}
 
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
