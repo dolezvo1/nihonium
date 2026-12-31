@@ -1012,7 +1012,8 @@ pub fn demo(name: &str) -> (ViewUuid, ERef<dyn DiagramController>) {
             &mut a,
         );
     }
-    for e in [BpmnElementView::from(compensation_event_view)] {
+    {
+        let e = BpmnElementView::from(compensation_event_view);
         let mut w = paid_subprocess_view.write();
         let uuid = *w.uuid;
         w.apply_command(

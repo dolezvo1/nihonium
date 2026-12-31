@@ -1673,7 +1673,7 @@ impl<'a, DomainT: Domain> Queryable<'a, DomainT> for GenericQueryable<'a, Domain
     {
         self.flattened_views_status
             .iter()
-            .filter(|e| predicate(&e.0, &e.1))
+            .filter(|e| predicate(e.0, e.1))
             .map(|e| *e.0)
             .collect()
     }
@@ -2504,7 +2504,7 @@ where
                 ModelHierarchyNode::Complex(model_uuid, model_hierarchy_nodes) => {
                     show_element(
                         true,
-                        &**model_uuid,
+                        model_uuid,
                         gdc,
                         diagram_uuid,
                         cma,
@@ -2531,7 +2531,7 @@ where
                 ModelHierarchyNode::Simple(model_uuid) => {
                     show_element(
                         false,
-                        &**model_uuid,
+                        model_uuid,
                         gdc,
                         diagram_uuid,
                         cma,
@@ -2888,7 +2888,7 @@ where
         let view = self.views.get(uuid).unwrap();
         let (local_commands, new_project_commands) =
             view.write().translate_diagram_command(command, clipboard);
-        project_commands.extend(new_project_commands.into_iter());
+        project_commands.extend(new_project_commands);
         self.apply_commands(uuid, local_commands, true, affected_models);
     }
     fn calculate_unintended_deletes(
@@ -2912,7 +2912,7 @@ where
         let view = self.views.get(uuid).unwrap();
         let (mut local_commands, _) = view.write().translate_diagram_command(
             DiagramCommand::DeleteSelectedElements(Some(delete_kind), None),
-            &mut Vec::new(),
+            &Vec::new(),
         );
         let intended = collect_deleted_views(&local_commands);
         local_commands = local_commands

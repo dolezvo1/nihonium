@@ -242,7 +242,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 {
                     problems.push(ValidationProblem::Error {
                         uuid: *r.uuid,
-                        text: format!("Non-interrupting Start Event cannot be located outside of an event subprocess"),
+                        text: "Non-interrupting Start Event cannot be located outside of an event subprocess".to_string(),
                     });
                 }
 
@@ -390,7 +390,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     if !is_valid_target {
                         problems.push(ValidationProblem::Error {
                             uuid: *r.uuid,
-                            text: format!("Sequence Flow edge with source in an Event-Based Gateway must have a Cathing Intermediate Event or Receive Task as its target"),
+                            text: "Sequence Flow edge with source in an Event-Based Gateway must have a Cathing Intermediate Event or Receive Task as its target".to_string(),
                         });
                     }
                 }
@@ -406,7 +406,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     if !may_have_outgoing_conditional_flow {
                         problems.push(ValidationProblem::Error {
                             uuid: *r.uuid,
-                            text: format!("Parallel/Event Gateway is not a valid source of a conditional sequence flow edge"),
+                            text: "Parallel/Event Gateway is not a valid source of a conditional sequence flow edge".to_string(),
                         });
                     }
                 }
@@ -425,7 +425,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     if !may_have_outgoing_default_flow {
                         problems.push(ValidationProblem::Error {
                             uuid: *r.uuid,
-                            text: format!("Source element is not a valid source of a default sequence flow edge (valid options: Activity, Exclusive Gateway, Inclusive Gateway, Complex Gateway)"),
+                            text: "Source element is not a valid source of a default sequence flow edge (valid options: Activity, Exclusive Gateway, Inclusive Gateway, Complex Gateway)".to_string(),
                         });
                     }
                 }
@@ -443,7 +443,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 {
                     problems.push(ValidationProblem::Warning {
                         uuid: *r.uuid,
-                        text: format!("Non-Default Sequence Flow edge from a non-Parallel, non-Event-Based Gateway should have a description"),
+                        text: "Non-Default Sequence Flow edge from a non-Parallel, non-Event-Based Gateway should have a description".to_string(),
                     });
                 }
             }
@@ -453,13 +453,18 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 if r.kind == BpmnMessageEdgeKind::Throwing && r.name.is_empty() {
                     problems.push(ValidationProblem::Warning {
                         uuid: *r.uuid,
-                        text: format!("Outgoing Message Flow should have a name"),
+                        text: "Outgoing Message Flow should have a name".to_string(),
                     });
                 }
 
                 fn is_black_box(p: &BpmnPool) -> bool {
                     p.swimlanes.len() == 1
-                        && p.swimlanes.first().unwrap().read().contained_elements.len() == 0
+                        && p.swimlanes
+                            .first()
+                            .unwrap()
+                            .read()
+                            .contained_elements
+                            .is_empty()
                 }
                 let message_source_valid = match &r.source {
                     BpmnMessageableElement::Task(inner) => {
@@ -482,7 +487,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 if !message_source_valid {
                     problems.push(ValidationProblem::Error {
                         uuid: *r.uuid,
-                        text: format!("Invalid source element (valid options: Message/Multiple Throwing Intermediate/End Event, Message Send Activity, or a Black-Box Pool)"),
+                        text: "Invalid source element (valid options: Message/Multiple Throwing Intermediate/End Event, Message Send Activity, or a Black-Box Pool)".to_string(),
                     });
                 }
 
@@ -512,7 +517,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 if !message_target_valid {
                     problems.push(ValidationProblem::Error {
                         uuid: *r.uuid,
-                        text: format!("Invalid target element (valid options: Message/Multiple Start/Catching Intermediate/Boundary Event, Message Receive Activity, or a Black-Box Pool)"),
+                        text: "Invalid target element (valid options: Message/Multiple Start/Catching Intermediate/Boundary Event, Message Receive Activity, or a Black-Box Pool)".to_string(),
                     });
                 }
             }
@@ -536,7 +541,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 if !is_valid {
                     problems.push(ValidationProblem::Error {
                         uuid: *r.uuid,
-                        text: format!("An association must either connect a Data Object with an Activity (or vice versa), or a Compensation Boundary Event with its handler Activity"),
+                        text: "An association must either connect a Data Object with an Activity (or vice versa), or a Compensation Boundary Event with its handler Activity".to_string(),
                     });
                 }
             }
@@ -651,15 +656,14 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
         if info.outgoing_conditional_sequence_flows == 1 && info.outgoing_sequence_flows == 1 {
             problems.push(ValidationProblem::Error {
                 uuid,
-                text: format!("A Conditional Sequence Flow edge cannot be the only outgoing Sequence Flow edge"),
+                text: "A Conditional Sequence Flow edge cannot be the only outgoing Sequence Flow edge".to_string(),
             });
         }
         if info.outgoing_default_sequence_flows > 1 {
             problems.push(ValidationProblem::Error {
                 uuid,
-                text: format!(
-                    "An element may not have more than one outgoing Default Sequence Flow edge"
-                ),
+                text: "An element may not have more than one outgoing Default Sequence Flow edge"
+                    .to_string(),
             });
         }
 
@@ -669,22 +673,22 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 if matches!(r.kind, BpmnTaskKind::Send) && info.outgoing_message_flows == 0 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!("Message Send Activity must have outgoing Message Flow edge"),
+                        text: "Message Send Activity must have outgoing Message Flow edge"
+                            .to_string(),
                     });
                 }
                 if matches!(r.kind, BpmnTaskKind::Receive) && info.incoming_message_flows == 0 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!(
-                            "Message Receive Activity must have incoming Message Flow edge"
-                        ),
+                        text: "Message Receive Activity must have incoming Message Flow edge"
+                            .to_string(),
                     });
                 }
 
                 if info.incoming_sequence_flows > 1 || info.outgoing_sequence_flows > 1 {
                     problems.push(ValidationProblem::Warning {
                         uuid,
-                        text: format!("An Activity should have exactly 1 incoming and 1 outgoing sequence flow edge"),
+                        text: "An Activity should have exactly 1 incoming and 1 outgoing sequence flow edge".to_string(),
                     });
                 }
 
@@ -719,9 +723,8 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!(
-                            "Message Start Event must have an incoming Message Flow edge"
-                        ),
+                        text: "Message Start Event must have an incoming Message Flow edge"
+                            .to_string(),
                     });
                 }
             }
@@ -733,7 +736,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     {
                         problems.push(ValidationProblem::Error {
                             uuid,
-                            text: format!("Intermediate Message Throw Event must have an outgoing Message Flow edge"),
+                            text: "Intermediate Message Throw Event must have an outgoing Message Flow edge".to_string(),
                         });
                     }
                     if matches!(r.subkind, BpmnIntermediateEventKind::Catching)
@@ -741,7 +744,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     {
                         problems.push(ValidationProblem::Error {
                             uuid,
-                            text: format!("Intermediate Message Catch Event must have an incoming Message Flow edge"),
+                            text: "Intermediate Message Catch Event must have an incoming Message Flow edge".to_string(),
                         });
                     }
                 }
@@ -752,7 +755,8 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!("Message End Event must have an outgoing Message Flow edge"),
+                        text: "Message End Event must have an outgoing Message Flow edge"
+                            .to_string(),
                     });
                 }
             }
@@ -763,7 +767,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                         if info.outgoing_sequence_flows != 0 {
                             problems.push(ValidationProblem::Error {
                                 uuid,
-                                text: format!("Compensation Boundary Event must not have any outgoing Message Flow edges (its handler should be connected via an association)"),
+                                text: "Compensation Boundary Event must not have any outgoing Message Flow edges (its handler should be connected via an association)".to_string(),
                             });
                         }
                     }
@@ -771,13 +775,13 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                         if info.outgoing_sequence_flows == 0 {
                             problems.push(ValidationProblem::Error {
                                 uuid,
-                                text: format!("Non-Compensation Boundary Event must have at least one outgoing Message Flow edge (as per BPMN specification)"),
+                                text: "Non-Compensation Boundary Event must have at least one outgoing Message Flow edge (as per BPMN specification)".to_string(),
                             });
                         }
                         if info.outgoing_sequence_flows > 1 {
                             problems.push(ValidationProblem::Warning {
                                 uuid,
-                                text: format!("Non-Compensation Boundary Event must have exactly one outgoing Message Flow edge (as per BPMN Method & Style)"),
+                                text: "Non-Compensation Boundary Event must have exactly one outgoing Message Flow edge (as per BPMN Method & Style)".to_string(),
                             });
                         }
                     }
@@ -788,7 +792,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 if info.incoming_sequence_flows <= 1 && info.outgoing_sequence_flows <= 1 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!("A Gateway must either split (have more than 1 outgoing sequence flow edge) or merge (have more than 1 incoming sequence flow edge)"),
+                        text: "A Gateway must either split (have more than 1 outgoing sequence flow edge) or merge (have more than 1 incoming sequence flow edge)".to_string(),
                     });
                 }
                 if r.kind == BpmnGatewayKind::EventBased
@@ -796,13 +800,13 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!("An Event-Based Gateway must have exactly 1 incoming sequence flow edge and at least 2 outgoing sequence flow edges"),
+                        text: "An Event-Based Gateway must have exactly 1 incoming sequence flow edge and at least 2 outgoing sequence flow edges".to_string(),
                     });
                 }
                 if info.incoming_sequence_flows > 1 && info.outgoing_sequence_flows > 1 {
                     problems.push(ValidationProblem::Warning {
                         uuid,
-                        text: format!("A Gateway should not be both converging (more than 1 incoming sequence flow edge) and diverging (more than 1 outgoing sequence flow edge)"),
+                        text: "A Gateway should not be both converging (more than 1 incoming sequence flow edge) and diverging (more than 1 outgoing sequence flow edge)".to_string(),
                     });
                 }
             }
@@ -839,9 +843,8 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
             ) {
                 problems.push(ValidationProblem::Error {
                     uuid: *e.uuid(),
-                    text: format!(
-                        "Element cannot be outside of a Pool (in a process containing Pools)"
-                    ),
+                    text: "Element cannot be outside of a Pool (in a process containing Pools)"
+                        .to_string(),
                 });
             }
         }
@@ -964,13 +967,13 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!("In presence of a Start Event, non-Initial Sequence Nodes must have an incoming Sequence Flow edge"),
+                        text: "In presence of a Start Event, non-Initial Sequence Nodes must have an incoming Sequence Flow edge".to_string(),
                     });
                 }
                 if e.as_sequence_nonfinal().is_some() && info.outgoing_sequence_flows == 0 {
                     problems.push(ValidationProblem::Error {
                         uuid,
-                        text: format!("In presence of a Start Event, non-Final Sequence Nodes must have an outgoing Sequence Flow edge"),
+                        text: "In presence of a Start Event, non-Final Sequence Nodes must have an outgoing Sequence Flow edge".to_string(),
                     });
                 }
 
@@ -1003,13 +1006,13 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
         if !has_activity {
             problems.push(ValidationProblem::Error {
                 uuid,
-                text: format!("A process must contain at least one Activity"),
+                text: "A process must contain at least one Activity".to_string(),
             });
         }
         if !has_start_event || !has_end_event {
             problems.push(ValidationProblem::Warning {
                 uuid,
-                text: format!("A process should contain at least one Start and End events"),
+                text: "A process should contain at least one Start and End events".to_string(),
             });
         }
     }

@@ -65,7 +65,7 @@ fn check_model(expr: &ast::Expr, fields: &[&str]) -> bool {
             search_term,
             search_insensitively,
         } => fields.iter().any(|e| match *search_insensitively {
-            true => caseless::default_case_fold_str(*e).contains(search_term),
+            true => caseless::default_case_fold_str(e).contains(search_term),
             false => e.contains(search_term),
         }),
         ast::Expr::Not(expr) => !check_model(expr, fields),
@@ -272,14 +272,14 @@ fn check_resource(
             (None, None) => None,
             (None, Some(rhs)) => Some(rhs),
             (Some(lhs), None) => Some(lhs),
-            (Some(lhs), Some(rhs)) => Some(lhs.into_iter().chain(rhs.into_iter()).collect()),
+            (Some(lhs), Some(rhs)) => Some(lhs.into_iter().chain(rhs).collect()),
         },
         ast::Expr::And(lhs, rhs) => match (
             check_resource(lhs, contents, contents_insensitive),
             check_resource(rhs, contents, contents_insensitive),
         ) {
             (None, None) | (None, Some(_)) | (Some(_), None) => None,
-            (Some(lhs), Some(rhs)) => Some(lhs.into_iter().chain(rhs.into_iter()).collect()),
+            (Some(lhs), Some(rhs)) => Some(lhs.into_iter().chain(rhs).collect()),
         },
     }
 }

@@ -1011,7 +1011,7 @@ impl NhContext {
                             .flat_map(|e| h(e, resources, filter_string))
                             .collect();
                         match !matching_children.is_empty()
-                            || caseless::default_case_fold_str(&folder_name).contains(filter_string)
+                            || caseless::default_case_fold_str(folder_name).contains(filter_string)
                         {
                             true => Some(HierarchyNode::Folder(
                                 *folder_uuid,
@@ -1817,10 +1817,7 @@ impl NhContext {
                     egui::Button::new(format!(
                         "{} elements\nfrom: {}",
                         e.2,
-                        view_name
-                            .as_ref()
-                            .map(|e| &**e)
-                            .unwrap_or("unknown diagram"),
+                        view_name.as_deref().unwrap_or("unknown diagram"),
                     )),
                 );
 
@@ -1829,7 +1826,7 @@ impl NhContext {
                     egui::Rect::from_min_size(resp.rect.min, egui::Vec2::splat(button_height)),
                     &self.drawing_context,
                     s.0.as_ref(),
-                    &*e.3,
+                    &e.3,
                 );
 
                 if resp.clicked() {
@@ -2875,11 +2872,8 @@ impl NhContext {
 
         ui.collapsing("Diagram specific settings", |ui| {
             for (ctype, ctypename) in self.diagram_type_hierarchy.iter_diagrams() {
-                if let Some((ctype, (settings, _, d, _))) = self
-                    .diagram_settings
-                    .iter_mut()
-                    .filter(|e| *e.0 == ctype)
-                    .next()
+                if let Some((ctype, (settings, _, d, _))) =
+                    self.diagram_settings.iter_mut().find(|e| *e.0 == ctype)
                 {
                     ui.collapsing(ctypename, |ui| {
                         match settings.show(&mut self.drawing_context, ui, &self.shortcut_being_set)
