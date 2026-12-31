@@ -2073,13 +2073,10 @@ impl Tool<UmlStateMachineDomain> for NaiveUmlStateMachineTool {
                     UmlStateMachineToolStage::LinkEnd,
                     PartialUmlStateMachineElement::Link { source, dest, .. },
                 ) if let Some(e) = e.as_noninitial() => {
-                    if source
-                        .clone()
-                        .to_element()
+                    if UmlStateMachineElement::from(source.clone())
                         .find_element(&e.uuid())
                         .is_some()
-                        || e.clone()
-                            .to_element()
+                        || UmlStateMachineElement::from(e.clone())
                             .find_element(&source.uuid())
                             .is_some()
                     {
@@ -6669,8 +6666,8 @@ impl MulticonnectionAdapter<UmlStateMachineDomain> for UmlStateMachineEdgeAdapte
 
     fn flip_multiconnection(&mut self) -> Result<(), ()> {
         let mut w = self.model.write();
-        if let Some(new_source) = w.target.clone().to_element().as_nonfinal()
-            && let Some(new_target) = w.source.clone().to_element().as_noninitial()
+        if let Some(new_source) = UmlStateMachineElement::from(w.target.clone()).as_nonfinal()
+            && let Some(new_target) = UmlStateMachineElement::from(w.source.clone()).as_noninitial()
         {
             w.source = new_source;
             w.target = new_target;

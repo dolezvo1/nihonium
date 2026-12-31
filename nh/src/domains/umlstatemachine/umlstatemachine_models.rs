@@ -37,7 +37,7 @@ pub fn deep_copy_diagram(
 pub fn enumerate_diagram(d: &UmlStateMachineDiagram) -> HashMap<ModelUuid, UmlStateMachineElement> {
     let mut all_models = HashMap::new();
     for e in &d.contained_elements {
-        enumerate_elements(&e.clone().to_element(), &mut all_models);
+        enumerate_elements(&e.clone().into(), &mut all_models);
     }
     all_models
 }
@@ -49,7 +49,7 @@ fn enumerate_elements(
     match e {
         UmlStateMachineElement::StateMachine(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         UmlStateMachineElement::CompositeState(inner) => {
@@ -62,7 +62,7 @@ fn enumerate_elements(
         }
         UmlStateMachineElement::CompositeStateRegion(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         _ => {}
@@ -84,7 +84,7 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                     }
                 }
@@ -111,14 +111,14 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                     }
                 }
                 _ => {}
             }
         }
-        walk(&e.clone().to_element(), &mut when_deleting);
+        walk(&e.clone().into(), &mut when_deleting);
     }
 
     let mut also_delete = HashSet::new();
@@ -131,7 +131,7 @@ pub fn transitive_closure(
             match e {
                 UmlStateMachineElement::StateMachine(inner) => {
                     for e in &inner.read().contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlStateMachineElement::CompositeState(inner) => {
@@ -145,7 +145,7 @@ pub fn transitive_closure(
                 }
                 UmlStateMachineElement::CompositeStateRegion(inner) => {
                     for e in &inner.read().contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlStateMachineElement::InternalTransition(..)
@@ -174,7 +174,7 @@ pub fn transitive_closure(
             }
         }
         for e in &d.contained_elements {
-            walk(&e.clone().to_element(), &when_deleting, &mut also_delete);
+            walk(&e.clone().into(), &when_deleting, &mut also_delete);
         }
         if also_delete.is_empty() {
             break;
@@ -195,7 +195,7 @@ pub fn top_sort_info(m: &UmlStateMachineElement) -> ModelTopSortInfo {
         match e {
             UmlStateMachineElement::StateMachine(inner) => {
                 for e in &inner.read().contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlStateMachineElement::CompositeState(inner) => {
@@ -209,7 +209,7 @@ pub fn top_sort_info(m: &UmlStateMachineElement) -> ModelTopSortInfo {
             }
             UmlStateMachineElement::CompositeStateRegion(inner) => {
                 for e in &inner.read().contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlStateMachineElement::InternalTransition(_)
@@ -323,9 +323,9 @@ pub enum UmlStateMachineStandaloneElement {
     NoteLink(ERef<UmlStateMachineNoteLink>),
 }
 
-impl UmlStateMachineStandaloneElement {
-    pub fn to_element(self) -> UmlStateMachineElement {
-        match self {
+impl From<UmlStateMachineStandaloneElement> for UmlStateMachineElement {
+    fn from(value: UmlStateMachineStandaloneElement) -> Self {
+        match value {
             UmlStateMachineStandaloneElement::StateMachine(inner) => inner.into(),
             UmlStateMachineStandaloneElement::CompositeState(inner) => inner.into(),
             UmlStateMachineStandaloneElement::InitialPseudostate(inner) => inner.into(),
@@ -336,7 +336,9 @@ impl UmlStateMachineStandaloneElement {
             UmlStateMachineStandaloneElement::NoteLink(inner) => inner.into(),
         }
     }
+}
 
+impl UmlStateMachineStandaloneElement {
     fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -395,17 +397,17 @@ impl UmlStateMachineElement {
         }
     }
 }
-impl UmlStateMachineNonFinalNode {
-    pub fn to_element(self) -> UmlStateMachineElement {
-        match self {
+impl From<UmlStateMachineNonFinalNode> for UmlStateMachineElement {
+    fn from(value: UmlStateMachineNonFinalNode) -> Self {
+        match value {
             UmlStateMachineNonFinalNode::CompositeState(inner) => inner.into(),
             UmlStateMachineNonFinalNode::InitialPseudostate(inner) => inner.into(),
         }
     }
 }
-impl UmlStateMachineNonInitialNode {
-    pub fn to_element(self) -> UmlStateMachineElement {
-        match self {
+impl From<UmlStateMachineNonInitialNode> for UmlStateMachineElement {
+    fn from(value: UmlStateMachineNonInitialNode) -> Self {
+        match value {
             UmlStateMachineNonInitialNode::CompositeState(inner) => inner.into(),
             UmlStateMachineNonInitialNode::TerminatePseudostate(inner) => inner.into(),
             UmlStateMachineNonInitialNode::FinalState(inner) => inner.into(),
@@ -422,7 +424,7 @@ impl VisitableElement for UmlStateMachineElement {
             UmlStateMachineElement::StateMachine(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    UmlStateMachineElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -439,7 +441,7 @@ impl VisitableElement for UmlStateMachineElement {
             UmlStateMachineElement::CompositeStateRegion(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    UmlStateMachineElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -530,14 +532,9 @@ impl UmlStateMachineDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().to_element(),
-                                0,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -568,14 +565,9 @@ impl UmlStateMachineDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().to_element(),
-                                0,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -586,14 +578,9 @@ impl UmlStateMachineDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((
-                    *self.uuid,
-                    e.clone().to_element(),
-                    0,
-                    idx.try_into().unwrap(),
-                ));
+                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
             } else {
-                r(&e.clone().to_element(), uuids, undo);
+                r(&e.clone().into(), uuids, undo);
             }
         }
         self.contained_elements
@@ -617,7 +604,7 @@ impl VisitableDiagram for UmlStateMachineDiagram {
     fn accept(&self, v: &mut dyn DiagramVisitor<Self>) {
         v.open_diagram(self);
         for e in &self.contained_elements {
-            e.clone().to_element().accept(v);
+            UmlStateMachineElement::from(e.clone()).accept(v);
         }
         v.close_diagram(self);
     }
@@ -629,7 +616,7 @@ impl ContainerModel for UmlStateMachineDiagram {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(UmlStateMachineElement, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -847,7 +834,7 @@ impl ContainerModel for UmlStateMachine {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1160,7 +1147,7 @@ impl ContainerModel for UmlStateMachineCompositeStateRegion {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);

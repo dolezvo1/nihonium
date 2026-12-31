@@ -700,7 +700,7 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
                     .horizontal_elements
                     .iter()
                     .map(|e| {
-                        self.create_new_view_for(q, e.clone().to_element())
+                        self.create_new_view_for(q, e.clone().into())
                             .map(|e| e.as_horizontal().unwrap())
                     })
                     .collect();

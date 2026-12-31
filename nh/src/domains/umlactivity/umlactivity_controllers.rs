@@ -7898,8 +7898,8 @@ impl MulticonnectionAdapter<UmlActivityDomain> for UmlActivityEdgeAdapter {
 
     fn flip_multiconnection(&mut self) -> Result<(), ()> {
         let mut w = self.model.write();
-        if let Some(new_source) = w.target.clone().to_element().as_nonfinal()
-            && let Some(new_target) = w.source.clone().to_element().as_noninitial()
+        if let Some(new_source) = UmlActivityElement::from(w.target.clone()).as_nonfinal()
+            && let Some(new_target) = UmlActivityElement::from(w.source.clone()).as_noninitial()
         {
             w.source = new_source;
             w.target = new_target;

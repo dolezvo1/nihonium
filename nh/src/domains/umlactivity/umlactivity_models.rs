@@ -37,7 +37,7 @@ pub fn deep_copy_diagram(
 pub fn enumerate_diagram(d: &UmlActivityDiagram) -> HashMap<ModelUuid, UmlActivityElement> {
     let mut all_models = HashMap::new();
     for e in &d.contained_elements {
-        enumerate_elements(&e.clone().to_element(), &mut all_models);
+        enumerate_elements(&e.clone().into(), &mut all_models);
     }
     all_models
 }
@@ -46,12 +46,12 @@ fn enumerate_elements(e: &UmlActivityElement, into: &mut HashMap<ModelUuid, UmlA
     match e {
         UmlActivityElement::Activity(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         UmlActivityElement::InterruptibleRegion(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         UmlActivityElement::Partition(inner) => {
@@ -61,7 +61,7 @@ fn enumerate_elements(e: &UmlActivityElement, into: &mut HashMap<ModelUuid, UmlA
         }
         UmlActivityElement::PartitionSection(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         _ => {}
@@ -83,7 +83,7 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                     }
                 }
@@ -95,7 +95,7 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                     }
                 }
@@ -119,14 +119,14 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                     }
                 }
                 _ => {}
             }
         }
-        walk(&e.clone().to_element(), &mut when_deleting);
+        walk(&e.clone().into(), &mut when_deleting);
     }
 
     let mut also_delete = HashSet::new();
@@ -139,12 +139,12 @@ pub fn transitive_closure(
             match e {
                 UmlActivityElement::Activity(inner) => {
                     for e in &inner.read().contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlActivityElement::InterruptibleRegion(inner) => {
                     for e in &inner.read().contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlActivityElement::Partition(inner) => {
@@ -154,7 +154,7 @@ pub fn transitive_closure(
                 }
                 UmlActivityElement::PartitionSection(inner) => {
                     for e in &inner.read().contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlActivityElement::ActionNode(..)
@@ -185,7 +185,7 @@ pub fn transitive_closure(
             }
         }
         for e in &d.contained_elements {
-            walk(&e.clone().to_element(), &when_deleting, &mut also_delete);
+            walk(&e.clone().into(), &when_deleting, &mut also_delete);
         }
         if also_delete.is_empty() {
             break;
@@ -206,12 +206,12 @@ pub fn top_sort_info(m: &UmlActivityElement) -> ModelTopSortInfo {
         match e {
             UmlActivityElement::Activity(inner) => {
                 for e in &inner.read().contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlActivityElement::InterruptibleRegion(inner) => {
                 for e in &inner.read().contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlActivityElement::Partition(inner) => {
@@ -221,7 +221,7 @@ pub fn top_sort_info(m: &UmlActivityElement) -> ModelTopSortInfo {
             }
             UmlActivityElement::PartitionSection(inner) => {
                 for e in &inner.read().contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlActivityElement::ActionNode(_)
@@ -352,24 +352,26 @@ pub enum UmlActivityStandaloneElement {
     NoteLink(ERef<UmlActivityNoteLink>),
 }
 
-impl UmlActivityStandaloneElement {
-    pub fn to_element(self) -> UmlActivityElement {
-        match self {
-            Self::Activity(inner) => inner.into(),
-            Self::InterruptibleRegion(inner) => inner.into(),
-            Self::Partition(inner) => inner.into(),
-            Self::ActionNode(inner) => inner.into(),
-            Self::InitialNode(inner) => inner.into(),
-            Self::FinalNode(inner) => inner.into(),
-            Self::DecisionNode(inner) => inner.into(),
-            Self::ForkNode(inner) => inner.into(),
-            Self::ObjectNode(inner) => inner.into(),
-            Self::Edge(inner) => inner.into(),
-            Self::Note(inner) => inner.into(),
-            Self::NoteLink(inner) => inner.into(),
+impl From<UmlActivityStandaloneElement> for UmlActivityElement {
+    fn from(value: UmlActivityStandaloneElement) -> Self {
+        match value {
+            UmlActivityStandaloneElement::Activity(inner) => inner.into(),
+            UmlActivityStandaloneElement::InterruptibleRegion(inner) => inner.into(),
+            UmlActivityStandaloneElement::Partition(inner) => inner.into(),
+            UmlActivityStandaloneElement::ActionNode(inner) => inner.into(),
+            UmlActivityStandaloneElement::InitialNode(inner) => inner.into(),
+            UmlActivityStandaloneElement::FinalNode(inner) => inner.into(),
+            UmlActivityStandaloneElement::DecisionNode(inner) => inner.into(),
+            UmlActivityStandaloneElement::ForkNode(inner) => inner.into(),
+            UmlActivityStandaloneElement::ObjectNode(inner) => inner.into(),
+            UmlActivityStandaloneElement::Edge(inner) => inner.into(),
+            UmlActivityStandaloneElement::Note(inner) => inner.into(),
+            UmlActivityStandaloneElement::NoteLink(inner) => inner.into(),
         }
     }
+}
 
+impl UmlActivityStandaloneElement {
     pub fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -438,9 +440,9 @@ impl UmlActivityElement {
         }
     }
 }
-impl UmlActivityNonFinalNode {
-    pub fn to_element(self) -> UmlActivityElement {
-        match self {
+impl From<UmlActivityNonFinalNode> for UmlActivityElement {
+    fn from(value: UmlActivityNonFinalNode) -> Self {
+        match value {
             UmlActivityNonFinalNode::ActionNode(inner) => inner.into(),
             UmlActivityNonFinalNode::InitialNode(inner) => inner.into(),
             UmlActivityNonFinalNode::DecisionNode(inner) => inner.into(),
@@ -449,9 +451,9 @@ impl UmlActivityNonFinalNode {
         }
     }
 }
-impl UmlActivityNonInitialNode {
-    pub fn to_element(self) -> UmlActivityElement {
-        match self {
+impl From<UmlActivityNonInitialNode> for UmlActivityElement {
+    fn from(value: UmlActivityNonInitialNode) -> Self {
+        match value {
             UmlActivityNonInitialNode::ActionNode(inner) => inner.into(),
             UmlActivityNonInitialNode::FinalNode(inner) => inner.into(),
             UmlActivityNonInitialNode::DecisionNode(inner) => inner.into(),
@@ -470,14 +472,14 @@ impl VisitableElement for UmlActivityElement {
             UmlActivityElement::Activity(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    UmlActivityElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
             UmlActivityElement::InterruptibleRegion(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    UmlActivityElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -491,7 +493,7 @@ impl VisitableElement for UmlActivityElement {
             UmlActivityElement::PartitionSection(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    UmlActivityElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -582,14 +584,9 @@ impl UmlActivityDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().to_element(),
-                                0,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -598,14 +595,9 @@ impl UmlActivityDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().to_element(),
-                                0,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -625,14 +617,9 @@ impl UmlActivityDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().to_element(),
-                                0,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -643,14 +630,9 @@ impl UmlActivityDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((
-                    *self.uuid,
-                    e.clone().to_element(),
-                    0,
-                    idx.try_into().unwrap(),
-                ));
+                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
             } else {
-                r(&e.clone().to_element(), uuids, undo);
+                r(&e.clone().into(), uuids, undo);
             }
         }
         self.contained_elements
@@ -674,7 +656,7 @@ impl VisitableDiagram for UmlActivityDiagram {
     fn accept(&self, v: &mut dyn DiagramVisitor<Self>) {
         v.open_diagram(self);
         for e in &self.contained_elements {
-            e.clone().to_element().accept(v);
+            UmlActivityElement::from(e.clone()).accept(v);
         }
         v.close_diagram(self);
     }
@@ -686,7 +668,7 @@ impl ContainerModel for UmlActivityDiagram {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(UmlActivityElement, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -910,7 +892,7 @@ impl ContainerModel for UmlActivity {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1040,7 +1022,7 @@ impl ContainerModel for UmlActivityInterruptibleRegion {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1295,7 +1277,7 @@ impl ContainerModel for UmlActivityPartitionSection {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);

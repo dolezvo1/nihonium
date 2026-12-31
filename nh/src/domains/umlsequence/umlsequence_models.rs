@@ -111,10 +111,10 @@ impl VisitableElement for UmlSequenceElement {
                     UmlSequenceElement::from(e.clone()).accept(v);
                 }
                 for e in &inner.read().horizontal_elements {
-                    e.clone().to_element().accept(v);
+                    UmlSequenceElement::from(e.clone()).accept(v);
                 }
                 for e in &inner.read().standalone_elements {
-                    e.clone().to_element().accept(v);
+                    UmlSequenceElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -128,7 +128,7 @@ impl VisitableElement for UmlSequenceElement {
             UmlSequenceElement::CombinedFragmentSection(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().horizontal_elements {
-                    e.clone().to_element().accept(v);
+                    UmlSequenceElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -164,7 +164,7 @@ pub fn deep_copy_diagram(
 pub fn enumerate_diagram(d: &UmlSequenceDiagramBoard) -> HashMap<ModelUuid, UmlSequenceElement> {
     let mut all_models = HashMap::new();
     for e in &d.elements {
-        enumerate_elements(&e.clone().to_element(), &mut all_models);
+        enumerate_elements(&e.clone().into(), &mut all_models);
     }
     all_models
 }
@@ -177,10 +177,10 @@ fn enumerate_elements(e: &UmlSequenceElement, into: &mut HashMap<ModelUuid, UmlS
                 enumerate_elements(&e.clone().into(), into);
             }
             for e in &r.horizontal_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
             for e in &r.standalone_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         UmlSequenceElement::CombinedFragment(inner) => {
@@ -190,7 +190,7 @@ fn enumerate_elements(e: &UmlSequenceElement, into: &mut HashMap<ModelUuid, UmlS
         }
         UmlSequenceElement::CombinedFragmentSection(inner) => {
             for e in &inner.read().horizontal_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         UmlSequenceElement::Lifeline(..)
@@ -219,10 +219,10 @@ pub fn transitive_closure(
                         walk(&e.clone().into(), when_deleting);
                     }
                     for e in &r.horizontal_elements {
-                        walk(&e.clone().to_element(), when_deleting);
+                        walk(&e.clone().into(), when_deleting);
                     }
                     for e in &r.standalone_elements {
-                        walk(&e.clone().to_element(), when_deleting);
+                        walk(&e.clone().into(), when_deleting);
                     }
                 }
             }
@@ -246,7 +246,7 @@ pub fn transitive_closure(
                     when_deleting.extend(c.into_keys());
                 } else {
                     for e in &r.horizontal_elements {
-                        walk(&e.clone().to_element(), when_deleting);
+                        walk(&e.clone().into(), when_deleting);
                     }
                 }
             }
@@ -260,7 +260,7 @@ pub fn transitive_closure(
     }
 
     for e in &d.elements {
-        walk(&e.clone().to_element(), &mut when_deleting);
+        walk(&e.clone().into(), &mut when_deleting);
     }
 
     let mut also_delete = HashSet::new();
@@ -277,10 +277,10 @@ pub fn transitive_closure(
                         walk(&e.clone().into(), when_deleting, also_delete);
                     }
                     for e in &r.horizontal_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                     for e in &r.standalone_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlSequenceElement::CombinedFragment(inner) => {
@@ -290,7 +290,7 @@ pub fn transitive_closure(
                 }
                 UmlSequenceElement::CombinedFragmentSection(inner) => {
                     for e in &inner.read().horizontal_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 UmlSequenceElement::Lifeline(..) => {}
@@ -326,7 +326,7 @@ pub fn transitive_closure(
             }
         }
         for e in &d.elements {
-            walk(&e.clone().to_element(), &when_deleting, &mut also_delete);
+            walk(&e.clone().into(), &when_deleting, &mut also_delete);
         }
         if also_delete.is_empty() {
             break;
@@ -351,10 +351,10 @@ pub fn top_sort_info(m: &UmlSequenceElement) -> ModelTopSortInfo {
                     walk(&e.clone().into(), required_models, provided_models);
                 }
                 for e in &r.horizontal_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
                 for e in &r.standalone_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlSequenceElement::CombinedFragment(inner) => {
@@ -364,7 +364,7 @@ pub fn top_sort_info(m: &UmlSequenceElement) -> ModelTopSortInfo {
             }
             UmlSequenceElement::CombinedFragmentSection(inner) => {
                 for e in &inner.read().horizontal_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             UmlSequenceElement::Lifeline(_) => {}
@@ -419,15 +419,17 @@ pub enum UmlSequenceStandaloneElement {
     Note(ERef<UmlSequenceNote>),
 }
 
-impl UmlSequenceStandaloneElement {
-    pub fn to_element(self) -> UmlSequenceElement {
-        match self {
+impl From<UmlSequenceStandaloneElement> for UmlSequenceElement {
+    fn from(value: UmlSequenceStandaloneElement) -> Self {
+        match value {
             UmlSequenceStandaloneElement::Diagram(inner) => inner.into(),
             UmlSequenceStandaloneElement::DurationConstraint(inner) => inner.into(),
             UmlSequenceStandaloneElement::Note(inner) => inner.into(),
         }
     }
+}
 
+impl UmlSequenceStandaloneElement {
     pub fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -460,14 +462,16 @@ pub enum UmlSequenceNonDiagramStandaloneElement {
     DurationConstraint(ERef<UmlSequenceDurationConstraint>),
 }
 
-impl UmlSequenceNonDiagramStandaloneElement {
-    pub fn to_element(self) -> UmlSequenceElement {
-        match self {
+impl From<UmlSequenceNonDiagramStandaloneElement> for UmlSequenceElement {
+    fn from(value: UmlSequenceNonDiagramStandaloneElement) -> Self {
+        match value {
             UmlSequenceNonDiagramStandaloneElement::Note(inner) => inner.into(),
             UmlSequenceNonDiagramStandaloneElement::DurationConstraint(inner) => inner.into(),
         }
     }
+}
 
+impl UmlSequenceNonDiagramStandaloneElement {
     pub fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -499,14 +503,17 @@ pub enum UmlSequenceHorizontalElement {
     Ref(ERef<UmlSequenceRef>),
 }
 
-impl UmlSequenceHorizontalElement {
-    pub fn to_element(self) -> UmlSequenceElement {
-        match self {
+impl From<UmlSequenceHorizontalElement> for UmlSequenceElement {
+    fn from(value: UmlSequenceHorizontalElement) -> Self {
+        match value {
             UmlSequenceHorizontalElement::CombinedFragment(inner) => inner.into(),
             UmlSequenceHorizontalElement::Message(inner) => inner.into(),
             UmlSequenceHorizontalElement::Ref(inner) => inner.into(),
         }
     }
+}
+
+impl UmlSequenceHorizontalElement {
     pub fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -623,12 +630,12 @@ impl UmlSequenceDiagramBoard {
                         if uuids.contains(&e.uuid()) {
                             undo.push((
                                 *w.uuid,
-                                e.clone().to_element(),
+                                e.clone().into(),
                                 HORIZONTALS_BUCKET,
                                 idx.try_into().unwrap(),
                             ));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.horizontal_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -637,12 +644,12 @@ impl UmlSequenceDiagramBoard {
                         if uuids.contains(&e.uuid()) {
                             undo.push((
                                 *w.uuid,
-                                e.clone().to_element(),
+                                e.clone().into(),
                                 NONDIAGRAM_STANDALONE_BUCKET,
                                 idx.try_into().unwrap(),
                             ));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.standalone_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -671,12 +678,12 @@ impl UmlSequenceDiagramBoard {
                         if uuids.contains(&e.uuid()) {
                             undo.push((
                                 *w.uuid,
-                                e.clone().to_element(),
+                                e.clone().into(),
                                 HORIZONTALS_BUCKET,
                                 idx.try_into().unwrap(),
                             ));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.horizontal_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -692,14 +699,9 @@ impl UmlSequenceDiagramBoard {
 
         for (idx, e) in self.elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((
-                    *self.uuid,
-                    e.clone().to_element(),
-                    0,
-                    idx.try_into().unwrap(),
-                ));
+                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
             } else {
-                r(&e.clone().to_element(), uuids, undo);
+                r(&e.clone().into(), uuids, undo);
             }
         }
         self.elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -722,7 +724,7 @@ impl VisitableDiagram for UmlSequenceDiagramBoard {
     fn accept(&self, v: &mut dyn DiagramVisitor<Self>) {
         v.open_diagram(self);
         for e in &self.elements {
-            e.clone().to_element().accept(v);
+            UmlSequenceElement::from(e.clone()).accept(v);
         }
         v.close_diagram(self);
     }
@@ -734,7 +736,7 @@ impl ContainerModel for UmlSequenceDiagramBoard {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -993,7 +995,7 @@ impl ContainerModel for UmlSequenceDiagram {
         }
         for e in &self.horizontal_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1001,7 +1003,7 @@ impl ContainerModel for UmlSequenceDiagram {
         }
         for e in &self.standalone_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1040,10 +1042,10 @@ impl FullTextSearchable for UmlSequenceDiagram {
             e.read().full_text_search(acc);
         }
         for e in &self.horizontal_elements {
-            e.clone().to_element().full_text_search(acc);
+            UmlSequenceElement::from(e.clone()).full_text_search(acc);
         }
         for e in &self.standalone_elements {
-            e.clone().to_element().full_text_search(acc);
+            UmlSequenceElement::from(e.clone()).full_text_search(acc);
         }
     }
 }
@@ -1596,7 +1598,7 @@ impl ContainerModel for UmlSequenceCombinedFragmentSection {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(UmlSequenceElement, ModelUuid)> {
         for e in &self.horizontal_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1619,7 +1621,7 @@ impl FullTextSearchable for UmlSequenceCombinedFragmentSection {
         acc.check_element(*self.uuid, &[&self.uuid.to_string(), &self.guard]);
 
         for e in &self.horizontal_elements {
-            e.clone().to_element().full_text_search(acc);
+            UmlSequenceElement::from(e.clone()).full_text_search(acc);
         }
     }
 }

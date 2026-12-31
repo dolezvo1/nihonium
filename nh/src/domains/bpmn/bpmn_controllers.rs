@@ -7350,7 +7350,7 @@ impl View for BpmnEventView {
 
 impl ElementController<BpmnElement> for BpmnEventView {
     fn model(&self) -> BpmnElement {
-        self.model.clone().to_element()
+        self.model.clone().into()
     }
 
     fn min_shape(&self) -> NhShape {
@@ -7899,7 +7899,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                 canvas,
                 self.buttons_origin(),
                 ui_scale,
-                &self.model.clone().to_element(),
+                &self.model.clone().into(),
             );
         }
 
@@ -7910,7 +7910,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
             canvas.draw_ellipse(
                 self.position,
                 egui::Vec2::splat(Self::CIRCLE_RADIUS),
-                tool.targetting_for_section(Ok(self.model.clone().to_element())),
+                tool.targetting_for_section(Ok(self.model.clone().into())),
                 canvas::Stroke::new_solid(1.0, egui::Color32::TRANSPARENT),
                 canvas::Highlight::NONE,
             );
@@ -7960,7 +7960,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnEventView {
                             self.buttons_origin(),
                             ehc.ui_scale,
                             pos,
-                            self.model.clone().to_element(),
+                            self.model.clone().into(),
                         ) =>
             {
                 *tool = Some(NaiveBpmnTool {
@@ -9611,8 +9611,8 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnSequenceEdgeAdapter {
 
     fn flip_multiconnection(&mut self) -> Result<(), ()> {
         let mut w = self.model.write();
-        if let Some(new_source) = w.target.clone().to_element().as_sequence_nonfinal()
-            && let Some(new_target) = w.source.clone().to_element().as_sequence_noninitial()
+        if let Some(new_source) = BpmnElement::from(w.target.clone()).as_sequence_nonfinal()
+            && let Some(new_target) = BpmnElement::from(w.source.clone()).as_sequence_noninitial()
         {
             w.source = new_source;
             w.target = new_target;
@@ -9916,8 +9916,8 @@ impl MulticonnectionAdapter<BpmnDomain> for BpmnMessageEdgeAdapter {
 
     fn flip_multiconnection(&mut self) -> Result<(), ()> {
         let mut w = self.model.write();
-        if let Some(new_source) = w.target.clone().to_element().as_messageable()
-            && let Some(new_target) = w.source.clone().to_element().as_messageable()
+        if let Some(new_source) = BpmnElement::from(w.target.clone()).as_messageable()
+            && let Some(new_target) = BpmnElement::from(w.source.clone()).as_messageable()
         {
             w.source = new_source;
             w.target = new_target;

@@ -312,7 +312,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                         if uuids.contains(&e.state.uuid()) {
                             undo.push((
                                 *w.uuid,
-                                e.state.clone().to_element(),
+                                e.state.clone().into(),
                                 if !e.executor {
                                     DemoPsdTransaction::BEFORE_INITIATOR_BUCKET
                                 } else {
@@ -321,7 +321,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                                 idx.try_into().unwrap(),
                             ));
                         } else {
-                            r(&e.state.clone().to_element(), uuids, undo);
+                            r(&e.state.clone().into(), uuids, undo);
                         }
                     }
                     w.before.retain(|e| !uuids.contains(&e.state.uuid()));
@@ -340,7 +340,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                         if uuids.contains(&e.state.uuid()) {
                             undo.push((
                                 *w.uuid,
-                                e.state.clone().to_element(),
+                                e.state.clone().into(),
                                 if !e.executor {
                                     DemoPsdTransaction::AFTER_INITIATOR_BUCKET
                                 } else {
@@ -349,7 +349,7 @@ impl ControllerAdapter<DemoPsdDomain> for DemoPsdControllerAdapter {
                                 idx.try_into().unwrap(),
                             ));
                         } else {
-                            r(&e.state.clone().to_element(), uuids, undo);
+                            r(&e.state.clone().into(), uuids, undo);
                         }
                     }
                     w.after.retain(|e| !uuids.contains(&e.state.uuid()));

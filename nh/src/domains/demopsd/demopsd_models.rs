@@ -92,13 +92,15 @@ impl DemoPsdElement {
     }
 }
 
-impl DemoPsdState {
-    pub fn to_element(self) -> DemoPsdElement {
-        match self {
-            Self::Fact(inner) => DemoPsdElement::Fact(inner),
-            Self::Act(inner) => DemoPsdElement::Act(inner),
+impl From<DemoPsdState> for DemoPsdElement {
+    fn from(value: DemoPsdState) -> Self {
+        match value {
+            DemoPsdState::Fact(inner) => inner.into(),
+            DemoPsdState::Act(inner) => inner.into(),
         }
     }
+}
+impl DemoPsdState {
     pub fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -128,13 +130,13 @@ impl VisitableElement for DemoPsdElement {
                 v.open_complex(self);
                 let r = inner.read();
                 for e in &r.before {
-                    e.state.clone().to_element().accept(v);
+                    DemoPsdElement::from(e.state.clone()).accept(v);
                 }
                 if let UFOption::Some(e) = &r.p_act {
                     DemoPsdElement::from(e.clone()).accept(v);
                 }
                 for e in &r.after {
-                    e.state.clone().to_element().accept(v);
+                    DemoPsdElement::from(e.state.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -182,13 +184,13 @@ fn enumerate_elements(e: &DemoPsdElement, into: &mut HashMap<ModelUuid, DemoPsdE
         DemoPsdElement::Transaction(inner) => {
             let r = inner.read();
             for e in &r.before {
-                enumerate_elements(&e.state.clone().to_element(), into);
+                enumerate_elements(&e.state.clone().into(), into);
             }
             if let UFOption::Some(e) = &r.p_act {
                 enumerate_elements(&e.clone().into(), into);
             }
             for e in &r.after {
-                enumerate_elements(&e.state.clone().to_element(), into);
+                enumerate_elements(&e.state.clone().into(), into);
             }
         }
         DemoPsdElement::Fact(..)
@@ -225,13 +227,13 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.before {
-                            walk(&e.state.clone().to_element(), when_deleting);
+                            walk(&e.state.clone().into(), when_deleting);
                         }
                         if let UFOption::Some(e) = &r.p_act {
                             walk(&e.clone().into(), when_deleting);
                         }
                         for e in &r.after {
-                            walk(&e.state.clone().to_element(), when_deleting);
+                            walk(&e.state.clone().into(), when_deleting);
                         }
                     }
                 }
@@ -300,21 +302,13 @@ pub fn top_sort_info(m: &DemoPsdElement) -> ModelTopSortInfo {
             DemoPsdElement::Transaction(inner) => {
                 let r = inner.read();
                 for e in &r.before {
-                    walk(
-                        &e.state.clone().to_element(),
-                        required_models,
-                        provided_models,
-                    );
+                    walk(&e.state.clone().into(), required_models, provided_models);
                 }
                 if let Some(e) = r.p_act.as_ref() {
                     walk(&e.clone().into(), required_models, provided_models);
                 }
                 for e in &r.after {
-                    walk(
-                        &e.state.clone().to_element(),
-                        required_models,
-                        provided_models,
-                    );
+                    walk(&e.state.clone().into(), required_models, provided_models);
                 }
             }
             DemoPsdElement::Fact(_) | DemoPsdElement::Act(_) => {}
@@ -851,7 +845,7 @@ impl ContainerModel for DemoPsdTransaction {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(DemoPsdElement, ModelUuid)> {
         for e in &self.before {
             if *e.state.uuid() == *uuid {
-                return Some((e.state.clone().to_element(), *self.uuid));
+                return Some((e.state.clone().into(), *self.uuid));
             }
             if let Some(e) = e.state.find_element(uuid) {
                 return Some(e);
@@ -865,7 +859,7 @@ impl ContainerModel for DemoPsdTransaction {
         }
         for e in &self.after {
             if *e.state.uuid() == *uuid {
-                return Some((e.state.clone().to_element(), *self.uuid));
+                return Some((e.state.clone().into(), *self.uuid));
             }
             if let Some(e) = e.state.find_element(uuid) {
                 return Some(e);

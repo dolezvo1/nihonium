@@ -210,7 +210,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 let r = inner.read();
 
                 for e in &r.contained_elements {
-                    r_basic(problems, &e.clone().to_element(), Some(r.kind));
+                    r_basic(problems, &e.clone().into(), Some(r.kind));
                 }
                 for e in &r.attached_events {
                     r_basic(problems, &e.clone().into(), Some(r.kind));
@@ -227,7 +227,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                 let r = inner.read();
 
                 for e in &r.contained_elements {
-                    r_basic(problems, &e.clone().to_element(), nearest_subprocess_kind);
+                    r_basic(problems, &e.clone().into(), nearest_subprocess_kind);
                 }
             }
             // validate event types
@@ -544,7 +544,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
         }
     }
     for e in &m.contained_elements {
-        r_basic(&mut problems, &e.clone().to_element(), None);
+        r_basic(&mut problems, &e.clone().into(), None);
     }
 
     #[derive(Default)]
@@ -572,7 +572,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
             BpmnElement::Subprocess(inner) => {
                 let r = inner.read();
                 for e in &r.contained_elements {
-                    r_relational_collect(&e.clone().to_element(), infos);
+                    r_relational_collect(&e.clone().into(), infos);
                 }
                 for e in &r.attached_events {
                     r_relational_collect(&e.clone().into(), infos);
@@ -592,7 +592,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
             BpmnElement::PoolSwimlane(inner) => {
                 let r = inner.read();
                 for e in &r.contained_elements {
-                    r_relational_collect(&e.clone().to_element(), infos);
+                    r_relational_collect(&e.clone().into(), infos);
                 }
             }
             BpmnElement::Data(_) => {}
@@ -695,7 +695,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
             BpmnElement::Subprocess(inner) => {
                 let r = inner.read();
                 for e in &r.contained_elements {
-                    r_relational_check(problems, &e.clone().to_element(), infos);
+                    r_relational_check(problems, &e.clone().into(), infos);
                 }
                 for e in &r.attached_events {
                     r_relational_check(problems, &e.clone().into(), infos);
@@ -710,7 +710,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
             BpmnElement::PoolSwimlane(inner) => {
                 let r = inner.read();
                 for e in &r.contained_elements {
-                    r_relational_check(problems, &e.clone().to_element(), infos);
+                    r_relational_check(problems, &e.clone().into(), infos);
                 }
             }
             BpmnElement::StartEvent(inner) => {
@@ -816,10 +816,10 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
 
     let mut infos = HashMap::new();
     for e in &m.contained_elements {
-        r_relational_collect(&e.clone().to_element(), &mut infos);
+        r_relational_collect(&e.clone().into(), &mut infos);
     }
     for e in &m.contained_elements {
-        r_relational_check(&mut problems, &e.clone().to_element(), &infos);
+        r_relational_check(&mut problems, &e.clone().into(), &infos);
     }
 
     // If a process contains any pools, all other (non-connection) elements must be inside pools
@@ -922,7 +922,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     BpmnElement::PoolSwimlane(inner) => {
                         let r = inner.read();
                         for e in &r.contained_elements {
-                            r_relational_collect(&e.clone().to_element(), search_pools, infos);
+                            r_relational_collect(&e.clone().into(), search_pools, infos);
                         }
                     }
                     BpmnElement::SequenceEdge(inner) => {
@@ -984,12 +984,7 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
                     BpmnElement::PoolSwimlane(inner) => {
                         let r = inner.read();
                         for e in &r.contained_elements {
-                            r_relational_check(
-                                problems,
-                                &e.clone().to_element(),
-                                search_pools,
-                                infos,
-                            );
+                            r_relational_check(problems, &e.clone().into(), search_pools, infos);
                         }
                     }
                     _ => {}
@@ -998,10 +993,10 @@ fn validate(model: &ERef<BpmnDiagram>) -> Vec<ValidationProblem> {
 
             let mut infos = HashMap::new();
             for e in contained_elements {
-                r_relational_collect(&e.clone().to_element(), true, &mut infos);
+                r_relational_collect(&e.clone().into(), true, &mut infos);
             }
             for e in contained_elements {
-                r_relational_check(problems, &e.clone().to_element(), true, &infos);
+                r_relational_check(problems, &e.clone().into(), true, &infos);
             }
         }
 

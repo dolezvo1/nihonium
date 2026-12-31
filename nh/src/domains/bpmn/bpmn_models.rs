@@ -35,7 +35,7 @@ pub fn deep_copy_diagram(d: &BpmnDiagram) -> (ERef<BpmnDiagram>, HashMap<ModelUu
 pub fn enumerate_diagram(d: &BpmnDiagram) -> HashMap<ModelUuid, BpmnElement> {
     let mut all_models = HashMap::new();
     for e in &d.contained_elements {
-        enumerate_elements(&e.clone().to_element(), &mut all_models);
+        enumerate_elements(&e.clone().into(), &mut all_models);
     }
     all_models
 }
@@ -49,7 +49,7 @@ fn enumerate_elements(e: &BpmnElement, into: &mut HashMap<ModelUuid, BpmnElement
         }
         BpmnElement::Subprocess(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
             for e in &inner.read().attached_events {
                 enumerate_elements(&e.clone().into(), into);
@@ -62,7 +62,7 @@ fn enumerate_elements(e: &BpmnElement, into: &mut HashMap<ModelUuid, BpmnElement
         }
         BpmnElement::PoolSwimlane(inner) => {
             for e in &inner.read().contained_elements {
-                enumerate_elements(&e.clone().to_element(), into);
+                enumerate_elements(&e.clone().into(), into);
             }
         }
         _ => {}
@@ -96,7 +96,7 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                         for e in &r.attached_events {
                             walk(&e.clone().into(), when_deleting);
@@ -123,14 +123,14 @@ pub fn transitive_closure(
                         when_deleting.extend(c.into_keys());
                     } else {
                         for e in &r.contained_elements {
-                            walk(&e.clone().to_element(), when_deleting);
+                            walk(&e.clone().into(), when_deleting);
                         }
                     }
                 }
                 _ => {}
             }
         }
-        walk(&e.clone().to_element(), &mut when_deleting);
+        walk(&e.clone().into(), &mut when_deleting);
     }
 
     let mut also_delete = HashSet::new();
@@ -149,7 +149,7 @@ pub fn transitive_closure(
                 BpmnElement::Subprocess(inner) => {
                     let r = inner.read();
                     for e in &r.contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                     for e in &r.attached_events {
                         walk(&e.clone().into(), when_deleting, also_delete);
@@ -162,7 +162,7 @@ pub fn transitive_closure(
                 }
                 BpmnElement::PoolSwimlane(inner) => {
                     for e in &inner.read().contained_elements {
-                        walk(&e.clone().to_element(), when_deleting, also_delete);
+                        walk(&e.clone().into(), when_deleting, also_delete);
                     }
                 }
                 BpmnElement::StartEvent(..)
@@ -208,7 +208,7 @@ pub fn transitive_closure(
             }
         }
         for e in &d.contained_elements {
-            walk(&e.clone().to_element(), &when_deleting, &mut also_delete);
+            walk(&e.clone().into(), &when_deleting, &mut also_delete);
         }
         if also_delete.is_empty() {
             break;
@@ -235,7 +235,7 @@ pub fn top_sort_info(m: &BpmnElement) -> ModelTopSortInfo {
             BpmnElement::Subprocess(inner) => {
                 let r = inner.read();
                 for e in &r.contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
                 for e in &r.attached_events {
                     walk(&e.clone().into(), required_models, provided_models);
@@ -253,7 +253,7 @@ pub fn top_sort_info(m: &BpmnElement) -> ModelTopSortInfo {
             }
             BpmnElement::PoolSwimlane(inner) => {
                 for e in &inner.read().contained_elements {
-                    walk(&e.clone().to_element(), required_models, provided_models);
+                    walk(&e.clone().into(), required_models, provided_models);
                 }
             }
             BpmnElement::Data(_) => {}
@@ -425,7 +425,7 @@ impl VisitableElement for BpmnElement {
             BpmnElement::Subprocess(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    BpmnElement::from(e.clone()).accept(v);
                 }
                 for e in &inner.read().attached_events {
                     BpmnElement::from(e.clone()).accept(v);
@@ -442,7 +442,7 @@ impl VisitableElement for BpmnElement {
             BpmnElement::PoolSwimlane(inner) => {
                 v.open_complex(self);
                 for e in &inner.read().contained_elements {
-                    e.clone().to_element().accept(v);
+                    BpmnElement::from(e.clone()).accept(v);
                 }
                 v.close_complex(self);
             }
@@ -492,9 +492,9 @@ pub enum BpmnStandaloneElement {
     Annotation(ERef<BpmnAnnotation>),
 }
 
-impl BpmnStandaloneElement {
-    pub fn to_element(self) -> BpmnElement {
-        match self {
+impl From<BpmnStandaloneElement> for BpmnElement {
+    fn from(value: BpmnStandaloneElement) -> Self {
+        match value {
             BpmnStandaloneElement::Task(inner) => inner.into(),
             BpmnStandaloneElement::Subprocess(inner) => inner.into(),
             BpmnStandaloneElement::StartEvent(inner) => inner.into(),
@@ -509,7 +509,9 @@ impl BpmnStandaloneElement {
             BpmnStandaloneElement::Annotation(inner) => inner.into(),
         }
     }
+}
 
+impl BpmnStandaloneElement {
     pub fn deep_copy_clone(
         &self,
         new_uuid: ModelUuid,
@@ -568,9 +570,9 @@ pub enum BpmnSequenceNonFinalElement {
     Gateway(ERef<BpmnGateway>),
 }
 
-impl BpmnSequenceNonFinalElement {
-    pub fn to_element(self) -> BpmnElement {
-        match self {
+impl From<BpmnSequenceNonFinalElement> for BpmnElement {
+    fn from(value: BpmnSequenceNonFinalElement) -> Self {
+        match value {
             BpmnSequenceNonFinalElement::Task(inner) => inner.into(),
             BpmnSequenceNonFinalElement::Subprocess(inner) => inner.into(),
             BpmnSequenceNonFinalElement::StartEvent(inner) => inner.into(),
@@ -592,9 +594,9 @@ pub enum BpmnSequenceNonInitialElement {
     Gateway(ERef<BpmnGateway>),
 }
 
-impl BpmnSequenceNonInitialElement {
-    pub fn to_element(self) -> BpmnElement {
-        match self {
+impl From<BpmnSequenceNonInitialElement> for BpmnElement {
+    fn from(value: BpmnSequenceNonInitialElement) -> Self {
+        match value {
             BpmnSequenceNonInitialElement::Task(inner) => inner.into(),
             BpmnSequenceNonInitialElement::Subprocess(inner) => inner.into(),
             BpmnSequenceNonInitialElement::IntermediateEvent(inner) => inner.into(),
@@ -617,9 +619,9 @@ pub enum BpmnMessageableElement {
     Pool(ERef<BpmnPool>),
 }
 
-impl BpmnMessageableElement {
-    pub fn to_element(self) -> BpmnElement {
-        match self {
+impl From<BpmnMessageableElement> for BpmnElement {
+    fn from(value: BpmnMessageableElement) -> Self {
+        match value {
             BpmnMessageableElement::Task(inner) => inner.into(),
             BpmnMessageableElement::Subprocess(inner) => inner.into(),
             BpmnMessageableElement::StartEvent(inner) => inner.into(),
@@ -651,9 +653,9 @@ pub enum BpmnEvent {
     EndEvent(ERef<BpmnEndEvent>),
 }
 
-impl BpmnEvent {
-    pub fn to_element(self) -> BpmnElement {
-        match self {
+impl From<BpmnEvent> for BpmnElement {
+    fn from(value: BpmnEvent) -> Self {
+        match value {
             BpmnEvent::StartEvent(inner) => inner.into(),
             BpmnEvent::IntermediateEvent(inner) => inner.into(),
             BpmnEvent::BoundaryIntermediateEvent(inner) => inner.into(),
@@ -763,12 +765,12 @@ impl BpmnDiagram {
                         if uuids.contains(&e.uuid()) {
                             undo.push((
                                 *w.uuid,
-                                e.clone().to_element(),
+                                e.clone().into(),
                                 BpmnSubprocess::STANDALONE_ELEMENTS_BUCKET,
                                 idx.try_into().unwrap(),
                             ));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -807,14 +809,9 @@ impl BpmnDiagram {
                     let mut w = inner.write();
                     for (idx, e) in w.contained_elements.iter().enumerate() {
                         if uuids.contains(&e.uuid()) {
-                            undo.push((
-                                *w.uuid,
-                                e.clone().to_element(),
-                                0,
-                                idx.try_into().unwrap(),
-                            ));
+                            undo.push((*w.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
                         } else {
-                            r(&e.clone().to_element(), uuids, undo);
+                            r(&e.clone().into(), uuids, undo);
                         }
                     }
                     w.contained_elements.retain(|e| !uuids.contains(&e.uuid()));
@@ -829,14 +826,9 @@ impl BpmnDiagram {
 
         for (idx, e) in self.contained_elements.iter().enumerate() {
             if uuids.contains(&e.uuid()) {
-                undo.push((
-                    *self.uuid,
-                    e.clone().to_element(),
-                    0,
-                    idx.try_into().unwrap(),
-                ));
+                undo.push((*self.uuid, e.clone().into(), 0, idx.try_into().unwrap()));
             } else {
-                r(&e.clone().to_element(), uuids, undo);
+                r(&e.clone().into(), uuids, undo);
             }
         }
         self.contained_elements
@@ -860,7 +852,7 @@ impl VisitableDiagram for BpmnDiagram {
     fn accept(&self, v: &mut dyn DiagramVisitor<Self>) {
         v.open_diagram(self);
         for e in &self.contained_elements {
-            e.clone().to_element().accept(v);
+            BpmnElement::from(e.clone()).accept(v);
         }
         v.close_diagram(self);
     }
@@ -872,7 +864,7 @@ impl ContainerModel for BpmnDiagram {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(BpmnElement, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1269,7 +1261,7 @@ impl ContainerModel for BpmnSubprocess {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
@@ -1948,7 +1940,7 @@ impl ContainerModel for BpmnPoolSwimlane {
     fn find_element(&self, uuid: &ModelUuid) -> Option<(Self::ElementT, ModelUuid)> {
         for e in &self.contained_elements {
             if *e.uuid() == *uuid {
-                return Some((e.clone().to_element(), *self.uuid));
+                return Some((e.clone().into(), *self.uuid));
             }
             if let Some(e) = e.find_element(uuid) {
                 return Some(e);
