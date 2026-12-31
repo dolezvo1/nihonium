@@ -69,7 +69,8 @@ fn derive_enum(
             let arm_matcher = &e.0;
             match e.1.as_str() {
                 "eref" => quote! { #arm_matcher => inner.read() },
-                "bare" | _ => quote! { #arm_matcher => inner },
+                "bare" => quote! { #arm_matcher => inner },
+                e => panic!("unrecognized passthrough: {}", e),
             }
         })
         .collect::<Vec<_>>();
@@ -122,7 +123,7 @@ fn derive_struct(
                         match kind.as_str() {
                             "to_string_ref" => quote! { & self. #field . to_string(), },
                             "as_str_ref" => quote! { & self. #field . as_str(), },
-                            "as_ref" | _ => quote! { & self . #field, },
+                            /* "as_ref" | */ _ => quote! { & self . #field, },
                         }
                     }
                 })

@@ -223,7 +223,7 @@ pub enum UmlSequenceElementView {
 }
 
 impl UmlSequenceElementView {
-    fn as_horizontal(self) -> Option<UmlSequenceHorizontalElementView> {
+    fn into_horizontal(self) -> Option<UmlSequenceHorizontalElementView> {
         match self {
             UmlSequenceElementView::CombinedFragment(inner) => Some(inner.into()),
             UmlSequenceElementView::Message(inner) => Some(inner.into()),
@@ -242,15 +242,17 @@ pub enum UmlSequenceHorizontalElementView {
     Ref(ERef<UmlSequenceRefView>),
 }
 
-impl UmlSequenceHorizontalElementView {
-    fn as_element_view(self) -> UmlSequenceElementView {
-        match self {
+impl From<UmlSequenceHorizontalElementView> for UmlSequenceElementView {
+    fn from(value: UmlSequenceHorizontalElementView) -> Self {
+        match value {
             UmlSequenceHorizontalElementView::CombinedFragment(inner) => inner.into(),
             UmlSequenceHorizontalElementView::Message(inner) => inner.into(),
             UmlSequenceHorizontalElementView::Ref(inner) => inner.into(),
         }
     }
+}
 
+impl UmlSequenceHorizontalElementView {
     fn count_activations(&self, ac: &mut ActivationsCounter) {
         match self {
             UmlSequenceHorizontalElementView::CombinedFragment(inner) => {
@@ -701,7 +703,7 @@ impl DiagramAdapter<UmlSequenceDomain> for UmlSequenceDiagramBoardAdapter {
                     .iter()
                     .map(|e| {
                         self.create_new_view_for(q, e.clone().into())
-                            .map(|e| e.as_horizontal().unwrap())
+                            .map(|e| e.into_horizontal().unwrap())
                     })
                     .collect();
                 new_umlsequence_combinedfragmentsection_view(
@@ -3670,7 +3672,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                         target: *self.uuid,
                         bucket: b,
                         position: pos,
-                        element: element.clone().as_element_view().into(),
+                        element: UmlSequenceElementView::from(element.clone()).into(),
                         into_model: false,
                     });
                 }
@@ -3769,7 +3771,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                     }
                     if (*bucket == 0 || *bucket == HORIZONTALS_BUCKET)
                         && let Ok(mut view) = UmlSequenceElementView::try_from(element.clone())
-                            .and_then(|v| v.as_horizontal().ok_or(()))
+                            .and_then(|v| v.into_horizontal().ok_or(()))
                         && view.lifeline_dependencies_met(
                             &self.lifeline_views.iter().map(|e| *e.read().uuid).collect(),
                         )
@@ -3921,7 +3923,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                             target: *self.uuid,
                             bucket: *bucket,
                             position: Some(pos),
-                            element: view.clone().as_element_view().into(),
+                            element: UmlSequenceElementView::from(view.clone()).into(),
                             into_model: *including_model,
                         });
 
@@ -4121,7 +4123,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             flattened_views.insert(*v.read().uuid, (v.clone().into(), *self.uuid));
         });
         self.horizontal_element_views.iter().for_each(|v| {
-            flattened_views.insert(*v.uuid(), (v.clone().as_element_view(), *self.uuid));
+            flattened_views.insert(*v.uuid(), (v.clone().into(), *self.uuid));
         });
         self.standalone_views.iter().for_each(|v| {
             flattened_views.insert(*v.uuid(), (v.clone(), *self.uuid));
@@ -4189,7 +4191,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             .iter()
             .map(|v| {
                 v.deep_copy_clone(uuid_present, &mut inner, c, m);
-                match c.get(&v.uuid()).and_then(|v| v.clone().as_horizontal()) {
+                match c.get(&v.uuid()).and_then(|v| v.clone().into_horizontal()) {
                     Some(e) => e.clone(),
                     _ => v.clone(),
                 }
@@ -5628,7 +5630,7 @@ impl UmlSequenceCombinedFragmentSectionView {
                         target: *self.uuid,
                         bucket: b,
                         position: pos,
-                        element: element.clone().as_element_view().into(),
+                        element: UmlSequenceElementView::from(element.clone()).into(),
                         into_model: false,
                     });
                 }
@@ -5648,7 +5650,7 @@ impl UmlSequenceCombinedFragmentSectionView {
                     let model_uuid = *self.model_uuid();
                     if (*bucket == 0 || *bucket == HORIZONTALS_BUCKET)
                         && let Ok(mut view) = UmlSequenceElementView::try_from(element.clone())
-                            .and_then(|v| v.as_horizontal().ok_or(()))
+                            .and_then(|v| v.into_horizontal().ok_or(()))
                         && view.lifeline_dependencies_met(parent_spanned_lifelines)
                     {
                         let pos = self.model.read().get_element_pos(&view.model_uuid());
@@ -5731,7 +5733,7 @@ impl UmlSequenceCombinedFragmentSectionView {
                             target: *self.uuid,
                             bucket: *bucket,
                             position: Some(pos),
-                            element: view.clone().as_element_view().into(),
+                            element: UmlSequenceElementView::from(view.clone()).into(),
                             into_model: *including_model,
                         });
 
@@ -6050,7 +6052,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentSec
                 flattened_views_status,
                 flattened_represented_models,
             );
-            flattened_views.insert(*v.uuid(), (v.clone().as_element_view(), *self.uuid));
+            flattened_views.insert(*v.uuid(), (v.clone().into(), *self.uuid));
         });
     }
 
@@ -6099,7 +6101,7 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceCombinedFragmentSec
             .iter()
             .map(|v| {
                 v.deep_copy_clone(uuid_present, &mut inner, c, m);
-                let Some(e) = c.get(&v.uuid()).and_then(|e| e.clone().as_horizontal()) else {
+                let Some(e) = c.get(&v.uuid()).and_then(|e| e.clone().into_horizontal()) else {
                     unreachable!()
                 };
                 e.clone()

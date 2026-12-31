@@ -177,7 +177,7 @@ pub enum DemoPsdElementView {
 }
 
 impl DemoPsdElementView {
-    fn as_state_view(self) -> Option<DemoPsdStateView> {
+    fn into_state_view(self) -> Option<DemoPsdStateView> {
         match self {
             DemoPsdElementView::Fact(inner) => Some(inner.into()),
             DemoPsdElementView::Act(inner) => Some(inner.into()),
@@ -203,14 +203,16 @@ pub enum DemoPsdStateView {
     Act(ERef<DemoPsdActView>),
 }
 
-impl DemoPsdStateView {
-    fn as_element_view(self) -> DemoPsdElementView {
-        match self {
-            Self::Fact(inner) => DemoPsdElementView::Fact(inner),
-            Self::Act(inner) => DemoPsdElementView::Act(inner),
+impl From<DemoPsdStateView> for DemoPsdElementView {
+    fn from(value: DemoPsdStateView) -> Self {
+        match value {
+            DemoPsdStateView::Fact(inner) => inner.into(),
+            DemoPsdStateView::Act(inner) => inner.into(),
         }
     }
+}
 
+impl DemoPsdStateView {
     fn draw_inner(
         &mut self,
         q: &<DemoPsdDomain as Domain>::QueryableT<'_>,
@@ -2929,9 +2931,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                                 target: *self.uuid,
                                 bucket: b,
                                 position: Some(pos),
-                                element: DemoPsdElementOrVertex::Element(
-                                    e.view.clone().as_element_view(),
-                                ),
+                                element: DemoPsdElementOrVertex::Element(e.view.clone().into()),
                                 into_model: false,
                             });
                             false
@@ -2972,7 +2972,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                             self.p_act_view = UFOption::Some(e.clone());
                         }
                     } else if let DemoPsdElementOrVertex::Element(e) = element
-                        && let Some(e) = e.clone().as_state_view()
+                        && let Some(e) = e.clone().into_state_view()
                     {
                         let pos = self.model.read().get_element_pos(&e.model_uuid());
                         if let Some(model_pos) = pos.map(|e| e.1).or_else(|| {
@@ -3079,9 +3079,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                                 target: *target,
                                 bucket: b,
                                 position: Some(pos),
-                                element: DemoPsdElementOrVertex::Element(
-                                    e.view.clone().as_element_view(),
-                                ),
+                                element: DemoPsdElementOrVertex::Element(e.view.clone().into()),
                                 into_model: *including_model,
                             });
                             false
@@ -3374,10 +3372,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                 &mut flattened_status_temp,
                 flattened_represented_models,
             );
-            flattened_views.insert(
-                *e.view.uuid(),
-                (e.view.clone().as_element_view(), *self.uuid),
-            );
+            flattened_views.insert(*e.view.uuid(), (e.view.clone().into(), *self.uuid));
         }
         if let UFOption::Some(e) = &self.p_act_view {
             let mut w = e.write();
@@ -3394,10 +3389,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                 &mut flattened_status_temp,
                 flattened_represented_models,
             );
-            flattened_views.insert(
-                *e.view.uuid(),
-                (e.view.clone().as_element_view(), *self.uuid),
-            );
+            flattened_views.insert(*e.view.uuid(), (e.view.clone().into(), *self.uuid));
         }
 
         flattened_status_temp.iter().for_each(|e| {
@@ -3463,7 +3455,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                 DemoPsdStateViewInfo {
                     view: c
                         .get(&e.view.uuid())
-                        .and_then(|e| e.clone().as_state_view())
+                        .and_then(|e| e.clone().into_state_view())
                         .unwrap(),
                     executor: e.executor,
                 }
@@ -3490,7 +3482,7 @@ impl ElementControllerGen2<DemoPsdDomain> for DemoPsdTransactionView {
                 DemoPsdStateViewInfo {
                     view: c
                         .get(&e.view.uuid())
-                        .and_then(|e| e.clone().as_state_view())
+                        .and_then(|e| e.clone().into_state_view())
                         .unwrap(),
                     executor: e.executor,
                 }

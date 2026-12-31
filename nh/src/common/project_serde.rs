@@ -130,7 +130,7 @@ pub struct FsRawReader {
     sources_folder: String,
 }
 
-impl<'a> FsRawReader {
+impl FsRawReader {
     pub fn new(root: PathBuf, project_file_name: OsString) -> Result<Self, std::io::Error> {
         Ok(Self {
             root,
@@ -184,12 +184,16 @@ impl<'a> ZipFsReader<'a> {
 
 impl FsReadAbstraction for ZipFsReader<'_> {
     fn read_manifest_file(&mut self) -> Result<Vec<u8>, std::io::Error> {
-        self.zip.by_name(self.project_file_name)?.bytes().collect()
+        std::io::BufReader::new(self.zip.by_name(self.project_file_name)?)
+            .bytes()
+            .collect()
     }
     fn set_source_folder(&mut self, _sources_folder: &str) {}
     fn read_source_file(&mut self, path: &str) -> Result<Vec<u8>, std::io::Error> {
         let path = format!("{}/{}", self.sources_folder, path);
-        self.zip.by_name(&path)?.bytes().collect()
+        std::io::BufReader::new(self.zip.by_name(&path)?)
+            .bytes()
+            .collect()
     }
 }
 
@@ -427,7 +431,6 @@ impl NhProjectSerialization {
             d: &mut NhDeserializer,
             tlc: &HashMap<ViewUuid, ERef<dyn DiagramController + 'static>>,
             resources: &mut HashMap<ResourceUuid, (String, Vec<u8>)>,
-            cds: &HashMap<String, &'static DeserializeControllerF>,
         ) -> Result<HierarchyNode, NhDeserializeError> {
             match e {
                 NhProjectHierarchyNodeSerialization::Folder {
@@ -439,7 +442,7 @@ impl NhProjectSerialization {
                     name.clone().into(),
                     hierarchy
                         .iter()
-                        .map(|e| h(e, d, tlc, resources, cds))
+                        .map(|e| h(e, d, tlc, resources))
                         .collect::<Result<Vec<_>, NhDeserializeError>>()?,
                 )),
                 NhProjectHierarchyNodeSerialization::Diagram { uuid } => {
@@ -466,7 +469,6 @@ impl NhProjectSerialization {
                 &mut deserializer,
                 &top_level_controllers,
                 &mut resources,
-                diagram_deserializers,
             )?);
         }
 
@@ -475,7 +477,7 @@ impl NhProjectSerialization {
 }
 
 fn format_resource_path(uuid: &ResourceUuid, name: &str) -> String {
-    let mut p = format!("resources/{}", uuid.to_string());
+    let mut p = format!("resources/{}", uuid);
     if let Some(e) = Path::new(&name).extension().and_then(|e| e.to_str()) {
         p.push('.');
         p.push_str(e);
@@ -518,7 +520,7 @@ impl NhSerializer {
                             .collect(),
                     };
                     (
-                        format!("models/{}.nhe", model_uuid.to_string()),
+                        format!("models/{}.nhe", model_uuid),
                         toml::to_string(&subset)?,
                     )
                 }
@@ -532,7 +534,7 @@ impl NhSerializer {
                         other: views.into_iter().map(|e| toml::Value::Table(e.1)).collect(),
                     };
                     (
-                        format!("views/{}.nhe", view_uuid.to_string()),
+                        format!("views/{}.nhe", view_uuid),
                         toml::to_string(&subset)?,
                     )
                 }
@@ -549,7 +551,7 @@ impl NhSerializer {
                             .collect(),
                     };
                     (
-                        format!("controllers/{}.nhe", controller_uuid.to_string()),
+                        format!("controllers/{}.nhe", controller_uuid),
                         toml::to_string(&subset)?,
                     )
                 }
@@ -656,7 +658,7 @@ impl<'a> NhDeserializer<'a> {
         while let Some(uuid) = queue.pop_front() {
             match uuid {
                 EntityUuid::Model(model_uuid) => {
-                    let path = format!("models/{}.nhe", model_uuid.to_string());
+                    let path = format!("models/{}.nhe", model_uuid);
                     let bytes = self.ra.read_source_file(&path)?;
                     let content = str::from_utf8(&bytes)?;
                     let NhEntitySerialization {
@@ -679,7 +681,7 @@ impl<'a> NhDeserializer<'a> {
                     }
                 }
                 EntityUuid::View(view_uuid) => {
-                    let path = format!("views/{}.nhe", view_uuid.to_string());
+                    let path = format!("views/{}.nhe", view_uuid);
                     let bytes = self.ra.read_source_file(&path)?;
                     let content = str::from_utf8(&bytes)?;
                     let NhEntitySerialization {
@@ -702,7 +704,7 @@ impl<'a> NhDeserializer<'a> {
                     }
                 }
                 EntityUuid::Controller(controller_uuid) => {
-                    let path = format!("controllers/{}.nhe", controller_uuid.to_string());
+                    let path = format!("controllers/{}.nhe", controller_uuid);
                     let bytes = self.ra.read_source_file(&path)?;
                     let content = str::from_utf8(&bytes)?;
                     let NhEntitySerialization {

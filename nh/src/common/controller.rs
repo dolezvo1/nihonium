@@ -763,7 +763,7 @@ impl GlobalDrawingContext {
             bytes.hash(&mut hasher);
             hasher.finish()
         };
-        let mut uri = format!("bytes://{}_{version:016x}", uuid.to_string());
+        let mut uri = format!("bytes://{}_{version:016x}", uuid);
         if let Some(ext) = std::path::Path::new(&filename)
             .extension()
             .and_then(|e| e.to_str())
@@ -4169,10 +4169,7 @@ impl<DomainT: Domain, DiagramAdapterT: DiagramAdapter<DomainT>> DiagramView2<Dom
                 let mut parents = HashSet::new();
                 for e in &all_containing_views {
                     let mut it = *e;
-                    'parents: loop {
-                        let Some((_, parent)) = self.temporaries.flattened_views.get(&it) else {
-                            break 'parents;
-                        };
+                    while let Some((_, parent)) = self.temporaries.flattened_views.get(&it) {
                         parents.insert(*parent);
                         it = *parent;
                     }

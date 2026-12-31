@@ -46,7 +46,7 @@ pub enum DemoOfdElement {
 }
 
 impl DemoOfdElement {
-    pub fn as_type(self) -> Option<DemoOfdType> {
+    pub fn into_type(self) -> Option<DemoOfdType> {
         match self {
             DemoOfdElement::EntityType(inner) => Some(inner.into()),
             DemoOfdElement::EventType(inner) => Some(inner.into()),
@@ -1348,11 +1348,11 @@ impl DemoOfdExclusion {
     }
     pub fn deep_copy_relink(&mut self, m: &HashMap<ModelUuid, DemoOfdElement>) {
         let source_uuid = *self.domain_element.uuid();
-        if let Some(de) = m.get(&source_uuid).and_then(|e| e.clone().as_type()) {
+        if let Some(de) = m.get(&source_uuid).and_then(|e| e.clone().into_type()) {
             self.domain_element = de.clone();
         }
         let target_uuid = *self.range_element.uuid();
-        if let Some(re) = m.get(&target_uuid).and_then(|e| e.clone().as_type()) {
+        if let Some(re) = m.get(&target_uuid).and_then(|e| e.clone().into_type()) {
             self.range_element = re.clone();
         }
     }

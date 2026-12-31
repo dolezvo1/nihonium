@@ -59,7 +59,8 @@ pub fn derive_view(input: TokenStream) -> TokenStream {
             let arm_matcher = &e.0;
             match e.1.as_str() {
                 "eref" => quote! { #arm_matcher => inner.read() },
-                "bare" | _ => quote! { #arm_matcher => inner },
+                "bare" => quote! { #arm_matcher => inner },
+                e => panic!("unrecognized passthrough: {}", e),
             }
         })
         .collect::<Vec<_>>();
@@ -69,7 +70,8 @@ pub fn derive_view(input: TokenStream) -> TokenStream {
             let arm_matcher = &e.0;
             match e.1.as_str() {
                 "eref" => quote! { #arm_matcher => inner.write() },
-                "bare" | _ => quote! { #arm_matcher => inner },
+                "bare" => quote! { #arm_matcher => inner },
+                e => panic!("unrecognized passthrough: {}", e),
             }
         })
         .collect::<Vec<_>>();

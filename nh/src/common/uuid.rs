@@ -27,9 +27,9 @@ macro_rules! impl_uuid {
             }
         }
 
-        impl ToString for $struct_name {
-            fn to_string(&self) -> String {
-                self.inner.to_string()
+        impl std::fmt::Display for $struct_name {
+            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                write!(f, "{}", self.inner)
             }
         }
     };

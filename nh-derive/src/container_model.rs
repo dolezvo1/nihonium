@@ -58,7 +58,8 @@ pub fn derive_container_model(input: TokenStream) -> TokenStream {
             match e.1.as_str() {
                 "none" => Err(quote! { #arm_matcher }),
                 "eref" => Ok(quote! { #arm_matcher => inner.read() }),
-                "bare" | _ => Ok(quote! { #arm_matcher => inner }),
+                "bare" => Ok(quote! { #arm_matcher => inner }),
+                e => panic!("unrecognized passthrough: {}", e),
             }
         })
         .collect::<Vec<_>>();

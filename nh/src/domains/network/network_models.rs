@@ -648,7 +648,7 @@ pub enum NetworkNodeOsFamily {
     Unspecified,
     Android,
     Linux,
-    BSD,
+    Bsd,
     Windows,
     Apple,
 }
@@ -658,7 +658,7 @@ impl NetworkNodeOsFamily {
         Self::Unspecified,
         Self::Android,
         Self::Linux,
-        Self::BSD,
+        Self::Bsd,
         Self::Windows,
         Self::Apple,
     ];
@@ -668,7 +668,7 @@ impl NetworkNodeOsFamily {
             NetworkNodeOsFamily::Unspecified => "Unspecified",
             NetworkNodeOsFamily::Android => "Android",
             NetworkNodeOsFamily::Linux => "Linux",
-            NetworkNodeOsFamily::BSD => "BSD",
+            NetworkNodeOsFamily::Bsd => "BSD",
             NetworkNodeOsFamily::Windows => "Windows",
             NetworkNodeOsFamily::Apple => "Apple",
         }

@@ -60,7 +60,7 @@ pub enum DemoPsdState {
 }
 
 impl DemoPsdElement {
-    pub fn to_state(self) -> Option<DemoPsdState> {
+    pub fn into_state(self) -> Option<DemoPsdState> {
         match self {
             Self::Fact(inner) => Some(DemoPsdState::Fact(inner)),
             Self::Act(inner) => Some(DemoPsdState::Act(inner)),
@@ -755,7 +755,7 @@ impl DemoPsdTransaction {
             } else {
                 Err(element)
             }
-        } else if let Some(state) = element.clone().to_state() {
+        } else if let Some(state) = element.clone().into_state() {
             let after = match bucket {
                 0 | Self::BEFORE_INITIATOR_BUCKET | Self::BEFORE_EXECUTOR_BUCKET => false,
                 Self::AFTER_EXECUTOR_BUCKET | Self::AFTER_INITIATOR_BUCKET => true,
