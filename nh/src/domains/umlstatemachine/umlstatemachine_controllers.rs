@@ -2784,7 +2784,7 @@ impl UmlStateMachineCompositeStateView {
         egui::Pos2::new(
             (self.bounds_rect.right() - 2.0 * self.handle_size(ui_scale) / ui_scale)
                 .max((self.bounds_rect.center().x + self.bounds_rect.right()) / 2.0),
-            self.bounds_rect.top(),
+            self.bounds_rect.top() + 5.0 / ui_scale,
         )
     }
 }
@@ -3002,15 +3002,15 @@ impl ElementControllerGen2<UmlStateMachineDomain> for UmlStateMachineCompositeSt
                 c.draw(canvas, h, 8.0 / ui_scale, egui::Color32::BLACK);
             }
 
-            let dc = self.drag_handle_position(ui_scale);
+            let dhc = self.drag_handle_position(ui_scale);
             canvas.draw_rectangle(
-                egui::Rect::from_center_size(dc, egui::Vec2::splat(handle_size / ui_scale)),
+                egui::Rect::from_center_size(dhc, egui::Vec2::splat(handle_size / ui_scale)),
                 egui::CornerRadius::ZERO,
                 egui::Color32::WHITE,
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dhc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         if child_targetting_drawn {

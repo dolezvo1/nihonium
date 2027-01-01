@@ -168,7 +168,7 @@ impl<DomainT: Domain, AdapterT: PackageAdapter<DomainT>> PackageView<DomainT, Ad
         egui::Pos2::new(
             (self.bounds_rect.right() - 2.0 * self.handle_size(ui_scale) / ui_scale)
                 .max((self.bounds_rect.center().x + self.bounds_rect.right()) / 2.0),
-            self.bounds_rect.top(),
+            self.bounds_rect.top() + 5.0 / ui_scale,
         )
     }
 
@@ -384,16 +384,16 @@ where
         // Draw resize/drag handles
         if let Some(ui_scale) = canvas.ui_scale().filter(|_| self.highlight.selected) {
             let handle_size = self.handle_size(ui_scale);
-
+            let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (self.bounds_rect.left_top(), NhIcon::ArrowUpLeft),
-                (self.bounds_rect.center_top(), NhIcon::ArrowUp),
-                (self.bounds_rect.right_top(), NhIcon::ArrowUpRight),
-                (self.bounds_rect.left_center(), NhIcon::ArrowLeft),
-                (self.bounds_rect.right_center(), NhIcon::ArrowRight),
-                (self.bounds_rect.left_bottom(), NhIcon::ArrowDownLeft),
-                (self.bounds_rect.center_bottom(), NhIcon::ArrowDown),
-                (self.bounds_rect.right_bottom(), NhIcon::ArrowDownRight),
+                (handles_rect.left_top(), NhIcon::ArrowUpLeft),
+                (handles_rect.center_top(), NhIcon::ArrowUp),
+                (handles_rect.right_top(), NhIcon::ArrowUpRight),
+                (handles_rect.left_center(), NhIcon::ArrowLeft),
+                (handles_rect.right_center(), NhIcon::ArrowRight),
+                (handles_rect.left_bottom(), NhIcon::ArrowDownLeft),
+                (handles_rect.center_bottom(), NhIcon::ArrowDown),
+                (handles_rect.right_bottom(), NhIcon::ArrowDownRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),

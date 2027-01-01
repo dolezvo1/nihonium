@@ -3097,7 +3097,7 @@ impl BpmnSubprocessView {
         egui::Pos2::new(
             (self.bounds_rect.right() - 2.0 * self.handle_size(ui_scale) / ui_scale)
                 .max((self.bounds_rect.center().x + self.bounds_rect.right()) / 2.0),
-            self.bounds_rect.top(),
+            self.bounds_rect.top() + 5.0 / ui_scale,
         )
     }
 
@@ -3343,22 +3343,16 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
             .filter(|_| self.temporaries.highlight.selected)
         {
             let handle_size = self.handle_size(ui_scale);
-
+            let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (self.bounds_rect.left_top(), canvas::NhIcon::ArrowUpLeft),
-                (self.bounds_rect.center_top(), canvas::NhIcon::ArrowUp),
-                (self.bounds_rect.right_top(), canvas::NhIcon::ArrowUpRight),
-                (self.bounds_rect.left_center(), canvas::NhIcon::ArrowLeft),
-                (self.bounds_rect.right_center(), canvas::NhIcon::ArrowRight),
-                (
-                    self.bounds_rect.left_bottom(),
-                    canvas::NhIcon::ArrowDownLeft,
-                ),
-                (self.bounds_rect.center_bottom(), canvas::NhIcon::ArrowDown),
-                (
-                    self.bounds_rect.right_bottom(),
-                    canvas::NhIcon::ArrowDownRight,
-                ),
+                (handles_rect.left_top(), canvas::NhIcon::ArrowUpLeft),
+                (handles_rect.center_top(), canvas::NhIcon::ArrowUp),
+                (handles_rect.right_top(), canvas::NhIcon::ArrowUpRight),
+                (handles_rect.left_center(), canvas::NhIcon::ArrowLeft),
+                (handles_rect.right_center(), canvas::NhIcon::ArrowRight),
+                (handles_rect.left_bottom(), canvas::NhIcon::ArrowDownLeft),
+                (handles_rect.center_bottom(), canvas::NhIcon::ArrowDown),
+                (handles_rect.right_bottom(), canvas::NhIcon::ArrowDownRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -3370,15 +3364,15 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
                 c.draw(canvas, h, 8.0 / ui_scale, egui::Color32::BLACK);
             }
 
-            let dc = self.drag_handle_position(ui_scale);
+            let dhc = self.drag_handle_position(ui_scale);
             canvas.draw_rectangle(
-                egui::Rect::from_center_size(dc, egui::Vec2::splat(handle_size / ui_scale)),
+                egui::Rect::from_center_size(dhc, egui::Vec2::splat(handle_size / ui_scale)),
                 egui::CornerRadius::ZERO,
                 egui::Color32::WHITE,
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            canvas::NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            canvas::NhIcon::Move.draw(canvas, dhc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
         // Draw buttons
         if let Some(ui_scale) = canvas
@@ -3501,16 +3495,17 @@ impl ElementControllerGen2<BpmnDomain> for BpmnSubprocessView {
             }
             InputEvent::MouseDown(pos) => {
                 let handle_size = self.handle_size(1.0);
+                let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ehc.ui_scale);
                 if self.temporaries.highlight.selected {
                     for (a, h) in [
-                        (egui::Align2::RIGHT_BOTTOM, self.bounds_rect.left_top()),
-                        (egui::Align2::CENTER_BOTTOM, self.bounds_rect.center_top()),
-                        (egui::Align2::LEFT_BOTTOM, self.bounds_rect.right_top()),
-                        (egui::Align2::RIGHT_CENTER, self.bounds_rect.left_center()),
-                        (egui::Align2::LEFT_CENTER, self.bounds_rect.right_center()),
-                        (egui::Align2::RIGHT_TOP, self.bounds_rect.left_bottom()),
-                        (egui::Align2::CENTER_TOP, self.bounds_rect.center_bottom()),
-                        (egui::Align2::LEFT_TOP, self.bounds_rect.right_bottom()),
+                        (egui::Align2::RIGHT_BOTTOM, handles_rect.left_top()),
+                        (egui::Align2::CENTER_BOTTOM, handles_rect.center_top()),
+                        (egui::Align2::LEFT_BOTTOM, handles_rect.right_top()),
+                        (egui::Align2::RIGHT_CENTER, handles_rect.left_center()),
+                        (egui::Align2::LEFT_CENTER, handles_rect.right_center()),
+                        (egui::Align2::RIGHT_TOP, handles_rect.left_bottom()),
+                        (egui::Align2::CENTER_TOP, handles_rect.center_bottom()),
+                        (egui::Align2::LEFT_TOP, handles_rect.right_bottom()),
                     ] {
                         if egui::Rect::from_center_size(
                             h,
@@ -5161,7 +5156,7 @@ impl BpmnPoolSwimlaneView {
         egui::Pos2::new(
             (self.bounds_rect.right() - 2.0 * self.handle_size(ui_scale) / ui_scale)
                 .max((self.bounds_rect.center().x + self.bounds_rect.right()) / 2.0),
-            self.bounds_rect.top(),
+            self.bounds_rect.top() + 5.0 / ui_scale,
         )
     }
 
@@ -5380,15 +5375,15 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                 c.draw(canvas, h, 8.0 / ui_scale, egui::Color32::BLACK);
             }
 
-            let dc = self.drag_handle_position(ui_scale);
+            let dhc = self.drag_handle_position(ui_scale);
             canvas.draw_rectangle(
-                egui::Rect::from_center_size(dc, egui::Vec2::splat(handle_size / ui_scale)),
+                egui::Rect::from_center_size(dhc, egui::Vec2::splat(handle_size / ui_scale)),
                 egui::CornerRadius::ZERO,
                 egui::Color32::WHITE,
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dhc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         macro_rules! draw_header_and_children {

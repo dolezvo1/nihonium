@@ -2652,7 +2652,7 @@ impl UmlSequenceDiagramView {
         egui::Pos2::new(
             (self.bounds_rect.right() - 2.0 * self.handle_size(ui_scale) / ui_scale)
                 .max((self.bounds_rect.center().x + self.bounds_rect.right()) / 2.0),
-            self.bounds_rect.top(),
+            self.bounds_rect.top() + 5.0 / ui_scale,
         )
     }
 
@@ -3051,9 +3051,10 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             .filter(|_| self.temporaries.highlight.selected)
         {
             let handle_size = self.handle_size(ui_scale);
+            let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (self.bounds_rect.left_center(), NhIcon::ArrowLeft),
-                (self.bounds_rect.right_center(), NhIcon::ArrowRight),
+                (handles_rect.left_center(), NhIcon::ArrowLeft),
+                (handles_rect.right_center(), NhIcon::ArrowRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -3065,15 +3066,15 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
                 c.draw(canvas, h, 8.0 / ui_scale, egui::Color32::BLACK);
             }
 
-            let dc = self.drag_handle_position(ui_scale);
+            let dhc = self.drag_handle_position(ui_scale);
             canvas.draw_rectangle(
-                egui::Rect::from_center_size(dc, egui::Vec2::splat(handle_size / ui_scale)),
+                egui::Rect::from_center_size(dhc, egui::Vec2::splat(handle_size / ui_scale)),
                 egui::CornerRadius::ZERO,
                 egui::Color32::WHITE,
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
+            NhIcon::Move.draw(canvas, dhc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         if canvas.ui_scale().is_some() {
@@ -3248,10 +3249,11 @@ impl ElementControllerGen2<UmlSequenceDomain> for UmlSequenceDiagramView {
             }
             InputEvent::MouseDown(pos) => {
                 let handle_size = self.handle_size(1.0);
+                let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ehc.ui_scale);
                 if self.temporaries.highlight.selected {
                     for (a, h) in [
-                        (egui::Align2::RIGHT_CENTER, self.bounds_rect.left_center()),
-                        (egui::Align2::LEFT_CENTER, self.bounds_rect.right_center()),
+                        (egui::Align2::RIGHT_CENTER, handles_rect.left_center()),
+                        (egui::Align2::LEFT_CENTER, handles_rect.right_center()),
                     ] {
                         if egui::Rect::from_center_size(
                             h,
