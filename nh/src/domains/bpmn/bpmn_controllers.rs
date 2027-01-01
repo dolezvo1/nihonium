@@ -1,4 +1,4 @@
-use crate::common::canvas::{self, NhCanvas, NhShape};
+use crate::common::canvas::{self, NhCanvas, NhIcon, NhShape};
 use crate::common::controller::{
     ColorBundle, ColorChangeData, ControllerAdapter, DeleteKind, DiagramAdapter, DiagramController,
     DiagramControllerGen2, Domain, ElementController, ElementControllerGen2, EventHandlingContext,
@@ -5359,16 +5359,16 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
             .filter(|_| self.temporaries.highlight.selected)
         {
             let handle_size = self.handle_size(ui_scale);
-            let handles_rect = self.bounds_rect.shrink(handle_size / 2.0);
+            let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ui_scale);
             for (h, c) in [
-                (handles_rect.left_top(), "↖"),
-                (handles_rect.center_top(), "^"),
-                (handles_rect.right_top(), "↗"),
-                (handles_rect.left_center(), "<"),
-                (handles_rect.right_center(), ">"),
-                (handles_rect.left_bottom(), "↙"),
-                (handles_rect.center_bottom(), "v"),
-                (handles_rect.right_bottom(), "↘"),
+                (handles_rect.left_top(), NhIcon::ArrowUpLeft),
+                (handles_rect.center_top(), NhIcon::ArrowUp),
+                (handles_rect.right_top(), NhIcon::ArrowUpRight),
+                (handles_rect.left_center(), NhIcon::ArrowLeft),
+                (handles_rect.right_center(), NhIcon::ArrowRight),
+                (handles_rect.left_bottom(), NhIcon::ArrowDownLeft),
+                (handles_rect.center_bottom(), NhIcon::ArrowDown),
+                (handles_rect.right_bottom(), NhIcon::ArrowDownRight),
             ] {
                 canvas.draw_rectangle(
                     egui::Rect::from_center_size(h, egui::Vec2::splat(handle_size / ui_scale)),
@@ -5377,13 +5377,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                     canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                     canvas::Highlight::NONE,
                 );
-                canvas.draw_text(
-                    h,
-                    egui::Align2::CENTER_CENTER,
-                    c,
-                    10.0 / ui_scale,
-                    egui::Color32::BLACK,
-                );
+                c.draw(canvas, h, 8.0 / ui_scale, egui::Color32::BLACK);
             }
 
             let dc = self.drag_handle_position(ui_scale);
@@ -5394,24 +5388,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
                 canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
                 canvas::Highlight::NONE,
             );
-
-            let da_radius = (handle_size / 2.0 - 1.0) / ui_scale;
-            canvas.draw_line(
-                [
-                    dc - egui::Vec2::new(0.0, da_radius),
-                    dc + egui::Vec2::new(0.0, da_radius),
-                ],
-                canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                canvas::Highlight::NONE,
-            );
-            canvas.draw_line(
-                [
-                    dc - egui::Vec2::new(da_radius, 0.0),
-                    dc + egui::Vec2::new(da_radius, 0.0),
-                ],
-                canvas::Stroke::new_solid(1.0, egui::Color32::BLACK),
-                canvas::Highlight::NONE,
-            );
+            NhIcon::Move.draw(canvas, dc, 8.0 / ui_scale, egui::Color32::BLACK);
         }
 
         macro_rules! draw_header_and_children {
@@ -5489,7 +5466,7 @@ impl ElementControllerGen2<BpmnDomain> for BpmnPoolSwimlaneView {
             }
             InputEvent::MouseDown(pos) => {
                 let handle_size = self.handle_size(1.0);
-                let handles_rect = self.bounds_rect.shrink(handle_size / 2.0);
+                let handles_rect = self.bounds_rect.shrink(handle_size / 2.0 / ehc.ui_scale);
                 if self.temporaries.highlight.selected {
                     for (a, h) in [
                         (egui::Align2::RIGHT_BOTTOM, handles_rect.left_top()),
